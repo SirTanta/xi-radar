@@ -51,6 +51,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 let zoneNames = {};
 ipcRenderer.on('init', (e, d) => { cfg = d.cfg; nmSet = new Set(d.nmList || []); zoneNames = d.names || {}; dirty = true; });
 ipcRenderer.on('cfg', (e, c) => { cfg = c; dirty = true; });
+ipcRenderer.on('nm', (e, l) => { nmSet = new Set(l || []); dirty = true; });
 ipcRenderer.on('zonemobs', (e, z) => { zone = z.zone; zoneName = z.name || ('Zone ' + z.zone); mobs = z.mobs || []; phz = z.ph || {}; open.clear(); dirty = true; });
 ipcRenderer.on('feed', (e, f) => { if (f && f.me && !f.stale) { feed = f; if (zone == null) zone = f.zone; dirty = true; } });
 $('q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); render(); });
@@ -111,7 +112,13 @@ function renderTod() {
 const OPTS = [['showPC', 'Show other players', true], ['partyOnly', 'Party members only', false], ['showPCNames', 'Show player names', true], ['showMobs', 'Show monsters', true], ['showNPC', 'Show NPCs', true], ['showNames', 'Show names', true],
   ['showId', 'Show IDs (spawn numbers) on labels', false], ['showHP', 'HP bars on monsters', true], ['showDist', 'Distances on hunt / NM / ???', true], ['targetLine', 'Line to target', true], ['hideFloors', 'Hide other floors', false],
   ['showAggro', 'Ring around aggressive monsters', true], ['showLink', 'Dashed ring around linking monsters', false], ['showSight', 'Aggro range circles (approximate)', false],
-  ['camp', 'Camping mode: time of death timers', true], ['campAll', 'Track every monster, not only NMs and hunted', false], ['huntAlert', 'Alert (flash + beep) for hunted monsters', true]];
+  ['camp', 'Camping mode: time of death timers', true], ['campAll', 'Track every monster, not only NMs and hunted', false], ['huntAlert', 'Alert (flash + beep) for hunted monsters', true],
+  ['hideTargetInCombat', 'Hide the target info panel while you are engaged', false], ['targetPanel', 'Target and player info panel (level, flags, job, MP, TP)', true],
+  ['hideObjects', 'Hide objects and doors (door, gate, lamp, switch...)', false], ['showLamps', 'Keep lamps on the radar and show lit / unlit (Nyzul Isle)', true],
+  ['showClock', "Vana'diel clock and zone timer on the radar", false], ['smooth', 'Smooth movement between feed updates (adds up to one update of lag)', false],
+  ['hideAltTab', 'Hide radar windows from Alt-Tab (windows are rebuilt)', false]];
+const SELECTS = [['refreshMs', 'Read the feed every', [[50, '50 ms'], [100, '100 ms (default)'], [200, '200 ms'], [500, '500 ms']]], ['fps', 'Redraw at most', [[15, '15 per second'], [30, '30 per second'], [60, '60 per second (default)']]],
+  ['textQuality', 'Text quality', [['low', 'low (fastest)'], ['normal', 'normal'], ['high', 'high (crisp)']]]];
 function renderOpts() {
   if (document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName) && !dirty0) return;
   $('sub').textContent = 'Radar display and filters';
@@ -127,13 +134,19 @@ function renderOpts() {
     html.push('<div class="row">' + label + ' <select data-fm="' + g + '"><option value="off"' + (v.mode === 'off' ? ' selected' : '') + '>no filter</option><option value="show"' + (v.mode === 'show' ? ' selected' : '') + '>show only</option><option value="hide"' + (v.mode === 'hide' ? ' selected' : '') + '>hide</option></select>'
       + ' <input class="fin" data-ft="' + g + '" value="' + esc(v.text || '') + '" placeholder="e.g. Rabbit, #268, /^Goblin/" spellcheck="false"></div>');
   }
+  html.push('<div class="row"><b>Refresh rate and look</b></div>');
+  for (const [k, label, opts] of SELECTS) html.push('<div class="row">' + esc(label) + ' <select data-sel="' + k + '">' + opts.map(([v, l]) => '<option value="' + v + '"' + (String(c[k] == null ? opts.find((o) => /default/.test(o[1]))[0] : c[k]) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></div>');
+  html.push('<div class="row">Camped monster colour <input type="color" data-camp="1" value="' + esc(c.campColor || '#4fbf86') + '"> <button data-act="nm">Edit NM list...</button></div>');
   const list = $('list'), top = list.scrollTop; list.innerHTML = html.join(''); list.scrollTop = top;
+  for (const b of list.querySelectorAll('[data-act="nm"]')) b.onclick = () => ipcRenderer.send('nm:open');
 }
 let dirty0 = false;
 $('list').addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.opt) ipcRenderer.send('cfg:set', { key: t.dataset.opt, value: t.checked });
   else if (t.dataset.blip) ipcRenderer.send('cfg:set', { key: 'blipSize', value: Number(t.value) });
+  else if (t.dataset.sel) ipcRenderer.send('cfg:set', { key: t.dataset.sel, value: t.value });
+  else if (t.dataset.camp) ipcRenderer.send('cfg:set', { key: 'campColor', value: t.value });
   else if (t.dataset.fm || t.dataset.ft) {
     const g = t.dataset.fm || t.dataset.ft;
     const mode = document.querySelector('[data-fm="' + g + '"]').value, text = document.querySelector('[data-ft="' + g + '"]').value;
@@ -170,6 +183,7 @@ function renderAlerts() {
   h.push('<div class="row"><input class="fin" id="ruletext" placeholder="e.g. Leaping Lizzy, #268, /^Goblin/" spellcheck="false"> ' + snd('rs', A.sound) + ' <button id="ruleadd">Add</button></div>');
   h.push('<div class="row"><b>Sound</b> ' + snd('as', A.sound) + ' volume <input type="range" min="0" max="1" step="0.05" value="' + (A.volume == null ? 0.7 : A.volume) + '" data-vol="1"> <button id="atest">Test</button></div>');
   h.push(cb('mute', 'Mute (banners only)') + cb('flash', 'Flash the radar edge') + cb('toast', 'Windows notification (toast) too'));
+  h.push('<div class="row"><b>Toast timeout</b> banner on the radar and the Windows notification stay <input class="fin" style="width:50px" data-tsec="1" value="' + (A.toastSec || 8) + '"> seconds (1 to 60)</div>');
   h.push('<label class="opt"><input type="checkbox" data-al="repeat"' + (A.repeat ? ' checked' : '') + '> Repeat every <input class="fin" style="width:50px" data-rsec="1" value="' + (A.repeatSec || 60) + '"> s while it stays up (off = once per spawn)</label>');
   h.push('<label class="opt"><input type="checkbox" data-al="quiet"' + (A.quiet ? ' checked' : '') + '> Quiet hours from <input class="fin" style="width:50px" data-qf="1" value="' + esc(A.quietFrom || '23:00') + '"> to <input class="fin" style="width:50px" data-qt="1" value="' + esc(A.quietTo || '07:00') + '"></label>');
   h.push('<div class="row"><b>Spawn log</b> (newest first, kept in spawnlog.json) <button id="logclr">Clear log</button></div>');
@@ -185,6 +199,7 @@ $('list').addEventListener('change', (e) => {
   else if (d.as !== undefined) ipcRenderer.send('alerts:set', { sound: t.value });
   else if (d.vol) ipcRenderer.send('alerts:set', { volume: Number(t.value) });
   else if (d.rsec) ipcRenderer.send('alerts:set', { repeatSec: Number(t.value) });
+  else if (d.tsec) ipcRenderer.send('alerts:set', { toastSec: Number(t.value) });
   else if (d.qf) ipcRenderer.send('alerts:set', { quietFrom: t.value });
   else if (d.qt) ipcRenderer.send('alerts:set', { quietTo: t.value });
   else if (d.rt !== undefined) ipcRenderer.send('alerts:rule', { toggle: Number(d.rt) });
