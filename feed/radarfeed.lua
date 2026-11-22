@@ -1,6 +1,6 @@
 addon.name    = 'radarfeed';
 addon.author  = 'Deed';
-addon.version = '1.0';
+addon.version = '1.1';
 addon.desc    = 'Writes live game positions to feed.json for the external XI Radar app. Draws nothing in game.';
 
 require('common');
@@ -65,6 +65,21 @@ local function kindOf(sf)
     return 'n';
 end
 
+-- 1.1 adds (all optional for readers, old XI Radar builds ignore them):
+--   me.s (own status 0 idle / 1 engaged / 2-3 dead), me.tp, me.mp, me.job, me.lvl, me.sj, me.slvl
+--   e[].anim (entity animation id), e[].flags (render flags, bit 0x200 = drawn)
+local function try(fn, default)
+    local ok, v = pcall(fn);
+    if ok and v ~= nil then return v; end
+    return default;
+end
+-- ',"key":number' when the call works, nothing when it does not (the app then treats the field as unknown, not as 0)
+local function kv(key, fn)
+    local ok, v = pcall(fn);
+    if ok and type(v) == 'number' and v == v then return string.format(',"%s":%d', key, v); end
+    return '';
+end
+
 local function snapshot()
     local mem   = AshitaCore:GetMemoryManager();
     local ent   = mem:GetEntity();
@@ -84,11 +99,21 @@ local function snapshot()
         end
     end
 
+    local meExtra = kv('s', function() return ent:GetStatus(me); end)
+        .. kv('tp', function() return party:GetMemberTP(0); end)
+        .. kv('mp', function() return party:GetMemberMP(0); end)
+        .. kv('job', function() return party:GetMemberMainJob(0); end)
+        .. kv('lvl', function() return party:GetMemberMainJobLevel(0); end)
+        .. kv('sj', function() return party:GetMemberSubJob(0); end)
+        .. kv('slvl', function() return party:GetMemberSubJobLevel(0); end);
+    -- entity animation exists in the Ashita build? ask once per snapshot, not once per entity
+    local hasAnim = pcall(function() return ent:GetAnimation(me); end);
+
     local out = {};
-    out[#out + 1] = string.format('{"t":%.2f,"zone":%d,"me":{"i":%d,"n":"%s","x":%s,"y":%s,"z":%s,"yaw":%s,"hp":%d},"target":%d,"e":[',
+    out[#out + 1] = string.format('{"t":%.2f,"zone":%d,"me":{"i":%d,"n":"%s","x":%s,"y":%s,"z":%s,"yaw":%s,"hp":%d%s},"target":%d,"e":[',
         os.clock(), party:GetMemberZone(0), me, esc(party:GetMemberName(0)),
         num(ent:GetLocalPositionX(me)), num(ent:GetLocalPositionY(me)), num(ent:GetLocalPositionZ(me)),
-        num(ent:GetLocalPositionYaw(me)), party:GetMemberHPPercent(0), tgt);
+        num(ent:GetLocalPositionYaw(me)), party:GetMemberHPPercent(0), meExtra, tgt);
 
     local first = true;
     for i = 1, 0x8FF do
@@ -100,10 +125,12 @@ local function snapshot()
                     local sf   = ent:GetSpawnFlags(i);
                     local st   = ent:GetStatus(i);
                     local kind = partyIdx[i] or kindOf(sf);
-                    out[#out + 1] = string.format('%s{"i":%d,"n":"%s","k":"%s","x":%s,"y":%s,"z":%s,"hp":%d,"s":%d}',
+                    local anim = '';
+                    if hasAnim then anim = kv('anim', function() return ent:GetAnimation(i); end); end
+                    out[#out + 1] = string.format('%s{"i":%d,"n":"%s","k":"%s","x":%s,"y":%s,"z":%s,"hp":%d,"s":%d%s,"flags":%d}',
                         first and '' or ',', i, esc(name), kind,
                         num(ent:GetLocalPositionX(i)), num(ent:GetLocalPositionY(i)), num(ent:GetLocalPositionZ(i)),
-                        ent:GetHPPercent(i) or 0, st or 0);
+                        ent:GetHPPercent(i) or 0, st or 0, anim, rf);
                     first = false;
                 end
             end

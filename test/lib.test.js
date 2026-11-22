@@ -1,0 +1,219 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const lib = require('../src/lib.js');
+
+const fx = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', n), 'utf8');
+
+test('feed: old addon output parses and new fields are null (unknown), not 0', () => {
+  const d = lib.parseFeed(fx('feed-old.json'));
+  assert.equal(d.zone, 100);
+  assert.equal(d.me.hp, 100);
+  for (const k of ['s', 'tp', 'mp', 'job', 'lvl', 'sj', 'slvl']) assert.equal(d.me[k], null, k);
+  assert.equal(d.e[0].anim, null);
+  assert.equal(d.e[0].flags, null);
+  assert.equal(lib.inCombat(d.me), false);
+});
+
+test('feed: new addon output keeps the new fields', () => {
+  const d = lib.parseFeed(fx('feed-new.json'));
+  assert.equal(d.me.s, 1);
+  assert.equal(d.me.tp, 1500);
+  assert.equal(d.me.mp, 321);
+  assert.equal(d.me.job, 7);
+  assert.equal(d.me.lvl, 75);
+  assert.equal(d.e[1].anim, 4);
+  assert.equal(d.e[1].flags, 512);
+  assert.equal(lib.inCombat(d.me), true);
+  assert.equal(lib.jobAbbr(d.me.job), 'PLD');
+});
+
+test('feed: broken input is rejected, missing arrays are repaired', () => {
+  assert.equal(lib.parseFeed(''), null);
+  assert.equal(lib.parseFeed('{"zone":1}'), null);
+  assert.equal(lib.parseFeed('{"zone":1,"me":'), null);
+  const d = lib.parseFeed('{"zone":1,"me":{"i":1,"x":0,"y":0}}');
+  assert.deepEqual(d.e, []);
+  assert.deepEqual(d.cast, []);
+});
+
+test('info panel: level and flags from mobdb, hidden while engaged when asked', () => {
+  const d = lib.parseFeed(fx('feed-new.json'));
+  const mobs = [{ i: null, n: 'Forest Hare', nm: false, lo: 3, hi: 5, r: 300 }];
+  const flags = { 'Forest Hare': { a: true, l: false, si: true, so: false } };
+  const shown = lib.infoPanel(d, { mobs, flags, hideInCombat: false });
+  assert.equal(shown.hidden, false);
+  assert.match(shown.target[1], /Lv 3-5/);
+  assert.match(shown.target[1], /HP 80%/);
+  assert.match(shown.target[2], /aggro/);
+  assert.match(shown.target[2], /respawn 5:00/);
+  assert.match(shown.short, /Forest Hare/);
+  assert.match(shown.self[0], /PLD 75\/RDM 37/);
+  assert.match(shown.self[0], /MP 321/);
+  const hidden = lib.infoPanel(d, { mobs, flags, hideInCombat: true });
+  assert.equal(hidden.hidden, true);
+  assert.equal(hidden.target, null);
+  assert.ok(hidden.self.length, 'own info stays');
+});
+
+test('info panel: old addon (me.s unknown) never hides, works without mobdb', () => {
+  const d = lib.parseFeed(fx('feed-old.json'));
+  const p = lib.infoPanel(d, { hideInCombat: true });
+  assert.equal(p.hidden, false);
+  assert.match(p.target[0], /Forest Hare/);
+  assert.deepEqual(p.self.filter((s) => /MP|TP/.test(s)), []);
+});
+
+test('objects: hide doors but keep lamps, lamp state follows the animation', () => {
+  const door = { k: 'n', n: 'Door' }, lamp = { k: 'n', n: 'Runic Lamp' }, mob = { k: 'm', n: 'Door Mimic' };
+  assert.equal(lib.hideObject(door, { hideObjects: true }), true);
+  assert.equal(lib.hideObject(door, { hideObjects: false }), false);
+  assert.equal(lib.hideObject(lamp, { hideObjects: true, showLamps: true }), false);
+  assert.equal(lib.hideObject(lamp, { hideObjects: true, showLamps: false }), true);
+  assert.equal(lib.hideObject(mob, { hideObjects: true }), false, 'monsters are never objects');
+  const t = lib.createObjTracker();
+  let r = t.update(77, [{ i: 6, n: 'Runic Lamp', k: 'n', anim: 0 }, { i: 7, n: 'Runic Lamp', k: 'n', anim: 0 }]);
+  assert.equal(r.total, 2);
+  assert.equal(r.lit, 0);
+  r = t.update(77, [{ i: 6, n: 'Runic Lamp', k: 'n', anim: 4 }, { i: 7, n: 'Runic Lamp', k: 'n', anim: 0 }]);
+  assert.equal(r.lit, 1);
+  assert.equal(r.states.get(6), true);
+  assert.equal(r.states.get(7), false);
+  r = t.update(78, [{ i: 6, n: 'Runic Lamp', k: 'n', anim: 4 }]);
+  assert.equal(r.lit, 0, 'new zone: baseline starts over');
+  r = t.update(78, [{ i: 9, n: 'Runic Lamp', k: 'n', anim: null, flags: 512 }]);
+  assert.equal(r.total, 1, 'falls back to render flags when there is no animation');
+});
+
+test('ranges: table parsing, bad rows dropped, defaults on broken file, active rings sorted', () => {
+  const ok = lib.parseRangeTable(JSON.stringify({ ranges: [{ name: 'Cure', yalms: 20, color: '#00ff00' }, { name: 'Bad', yalms: -4 }, { name: 'cure', yalms: 9 }, { name: 'Far', yalms: 999 }, { name: 'Ranged', yalms: 25.04, color: 'nope' }, null] }));
+  assert.equal(ok.error, null);
+  assert.deepEqual(ok.table.map((r) => r.name), ['Cure', 'Ranged']);
+  assert.equal(ok.table[1].yalms, 25);
+  assert.equal(ok.table[1].color, '#a0dcff');
+  assert.equal(lib.parseRangeTable('[{"name":"A","yalms":3}]').table.length, 1);
+  const broken = lib.parseRangeTable('{nope');
+  assert.ok(broken.error);
+  assert.equal(broken.table.length, lib.DEFAULT_RANGES.length);
+  const rings = lib.activeRings(lib.DEFAULT_RANGES, ['ranged attack', 'MELEE', 'unknown']);
+  assert.deepEqual(rings.map((r) => r.name), ['Melee', 'Ranged attack']);
+  assert.deepEqual(lib.activeRings(lib.DEFAULT_RANGES, undefined), []);
+});
+
+test('ranges: file is created once and read back', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xir-'));
+  const f = path.join(dir, 'ranges.json');
+  assert.equal(lib.loadRangeTable(f).error, null, 'missing file is not an error');
+  assert.equal(lib.writeDefaultRanges(f), true);
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"yalms": 3', '"yalms": 4'));
+  assert.equal(lib.loadRangeTable(f).table[0].yalms, 4);
+  assert.equal(lib.writeDefaultRanges(f), true);
+  assert.equal(lib.loadRangeTable(f).table[0].yalms, 4, 'an edited table is not overwritten');
+});
+
+test('profiles: save, list, load, delete, names are made safe', () => {
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'xip-')), 'profiles');
+  const cfg = { zoom: 2, overlay: { on: true, range: 80 }, alerts: { mute: true, rules: [{ text: 'x' }] }, tod: { 100: { 5: {} } }, seen: { 1: 1 }, flag: { zone: 1 }, mapsBundled: 'C:\\x', rangesOn: ['Melee'] };
+  assert.equal(lib.saveProfile(dir, 'Camping: Zone/1', cfg), 'Camping Zone1');
+  lib.saveProfile(dir, 'alpha', cfg);
+  assert.deepEqual(lib.listProfiles(dir), ['alpha', 'Camping Zone1']);
+  const p = lib.loadProfile(dir, 'alpha');
+  assert.equal(p.zoom, 2);
+  assert.equal(p.tod, undefined, 'camp timers are not part of a profile');
+  assert.equal(p.mapsBundled, undefined);
+  assert.equal(lib.loadProfile(dir, 'nope'), null);
+  assert.throws(() => lib.saveProfile(dir, '  ?? ', cfg));
+  assert.equal(lib.profileName('con'), '_con');
+  assert.equal(lib.profileName('../../evil'), 'evil');
+  assert.equal(lib.deleteProfile(dir, 'alpha'), true);
+  assert.equal(lib.deleteProfile(dir, 'alpha'), false);
+  assert.deepEqual(lib.listProfiles(path.join(dir, 'missing')), []);
+});
+
+test('profiles: applying keeps runtime keys and merges nested settings', () => {
+  const live = { zoom: 1, overlay: { on: false, range: 60, w: 360 }, tod: { 100: { 5: { t: 1 } } }, seen: { 100: { 5: 'Hare' } }, flag: { zone: 100 }, alerts: { mute: false, sound: 'chime' } };
+  const prof = { zoom: 3, overlay: { on: true }, alerts: { mute: true }, tod: {}, flag: null, newKey: [1, 2] };
+  lib.applyProfile(live, prof);
+  assert.equal(live.zoom, 3);
+  assert.deepEqual(live.overlay, { on: true, range: 60, w: 360 });
+  assert.deepEqual(live.alerts, { mute: true, sound: 'chime' });
+  assert.deepEqual(live.tod, { 100: { 5: { t: 1 } } });
+  assert.deepEqual(live.flag, { zone: 100 });
+  assert.deepEqual(live.newKey, [1, 2]);
+  prof.newKey.push(3);
+  assert.deepEqual(live.newKey, [1, 2], 'a loaded profile is copied, not shared');
+});
+
+test("Vana'diel clock", () => {
+  const e = lib.vanaTime(lib.VANA_EPOCH_MS);
+  assert.deepEqual([e.year, e.month, e.dom, e.hour, e.minute, e.dayName], [886, 1, 1, 0, 0, 'Firesday']);
+  const dayMs = (86400 / 25) * 1000; // one Vana'diel day = 57.6 real minutes
+  const n = lib.vanaTime(lib.VANA_EPOCH_MS + dayMs);
+  assert.deepEqual([n.dom, n.dayName, n.element, n.hour], [2, 'Earthsday', 'Earth', 0]);
+  const noon = lib.vanaTime(lib.VANA_EPOCH_MS + dayMs / 2);
+  assert.equal(noon.hour, 12);
+  assert.equal(noon.phase, 'Day');
+  assert.equal(lib.vanaTime(lib.VANA_EPOCH_MS + dayMs * 0.99).phase, 'Night');
+  assert.equal(lib.vanaTime(lib.VANA_EPOCH_MS + dayMs * 8).dayName, 'Firesday', 'eight day week');
+  assert.equal(lib.vanaTime(lib.VANA_EPOCH_MS + dayMs * 30).month, 2);
+  assert.equal(lib.vanaTime(lib.VANA_EPOCH_MS + dayMs * 360).year, 887);
+  assert.ok(Math.abs(lib.vanaTime(lib.VANA_EPOCH_MS + 1000).nextDayInMs - (dayMs - 1000)) < 50);
+  assert.equal(lib.fmtVana(noon), '12:00 Firesday');
+  assert.equal(lib.fmtDur(75000), '1:15');
+  assert.equal(lib.fmtDur(3725000), '1:02:05');
+});
+
+test('camped colour: valid hex kept, junk falls back, due colour is lighter', () => {
+  assert.deepEqual(lib.campColors(undefined), { normal: '#4fbf86', due: '#7dffb0' });
+  assert.deepEqual(lib.campColors('red'), { normal: '#4fbf86', due: '#7dffb0' });
+  const c = lib.campColors('#FF0000');
+  assert.equal(c.normal, '#ff0000');
+  assert.equal(c.due, '#ff7373');
+});
+
+test('settings clamps: toast timeout, refresh rate, frame rate, text quality', () => {
+  assert.equal(lib.toastMs({ alerts: { toastSec: 5 } }), 5000);
+  assert.equal(lib.toastMs({ alerts: { toastSec: 0 } }), 1000);
+  assert.equal(lib.toastMs({ alerts: { toastSec: 500 } }), 60000);
+  assert.equal(lib.toastMs({}), 8000);
+  assert.equal(lib.toastMs(null), 8000);
+  assert.equal(lib.refreshMs({}), 100);
+  assert.equal(lib.refreshMs({ refreshMs: 5 }), 30);
+  assert.equal(lib.refreshMs({ refreshMs: 99999 }), 1000);
+  assert.equal(lib.frameMs({}), 1000 / 60);
+  assert.equal(lib.frameMs({ fps: 1 }), 200);
+  assert.equal(lib.textRendering({ textQuality: 'high' }), 'geometricPrecision');
+  assert.equal(lib.textRendering({ textQuality: 'what' }), 'auto');
+});
+
+test('smoothing: entities slide between frames, warps and new entities do not', () => {
+  const mk = (x, yaw, extra) => ({ zone: 1, me: { x, y: 0, z: 0, yaw }, e: [{ i: 5, x: x * 2, y: 0, z: 0 }].concat(extra || []) });
+  const f = lib.prepSmooth(mk(0, 0), mk(10, 0.5, [{ i: 6, x: 3, y: 3, z: 0 }]));
+  const half = f(0.5);
+  assert.equal(half.me.x, 5);
+  assert.equal(half.me.yaw, 0.25);
+  assert.equal(half.e[0].x, 10);
+  assert.equal(half.e[1].x, 3, 'new entity is drawn where it is');
+  assert.equal(f(0).me.x, 0);
+  assert.equal(f(7).me.x, 10, 'clamped to the newest frame');
+  const warp = lib.prepSmooth(mk(0, 0), mk(200, 0));
+  assert.equal(warp(0.5).me.x, 200);
+  const wrap = lib.prepSmooth(mk(0, 3.0), mk(0, -3.0))(0.5);
+  assert.ok(Math.abs(Math.abs(wrap.me.yaw) - Math.PI) < 0.01, 'turns the short way round');
+  assert.equal(lib.prepSmooth(mk(0, 0), Object.assign(mk(0, 0), { zone: 2 })), null);
+  assert.equal(lib.prepSmooth(null, mk(0, 0)), null);
+});
+
+test('NM list text: trimmed, deduplicated case-insensitively, written with CRLF', () => {
+  const l = lib.parseNMText('  Leaping Lizzy \r\n\r\nleaping lizzy\nBlack Dragon\n');
+  assert.deepEqual(l, ['Leaping Lizzy', 'Black Dragon']);
+  assert.equal(lib.serializeNM(l), 'Leaping Lizzy\r\nBlack Dragon\r\n');
+  assert.equal(lib.serializeNM([]), '');
+  assert.deepEqual(lib.nmMatchList(l), ['leaping lizzy', 'black dragon']);
+  assert.deepEqual(lib.parseNMText(null), []);
+  const bundled = lib.parseNMText(fs.readFileSync(path.join(__dirname, '..', 'src', 'NMList.txt'), 'utf8'));
+  assert.ok(bundled.length > 100, 'the bundled list survives a parse');
+});

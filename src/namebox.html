@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>XI Radar</title>
+<style>
+  html, body { margin: 0; background: #14120d; color: #e8e0c8; font: 12px Segoe UI, Arial; }
+  body { padding: 14px; }
+  #t { margin-bottom: 8px; font-weight: bold; }
+  input { width: 100%; box-sizing: border-box; background: #0f0d09; color: #fff3c8; border: 1px solid #6b5f40; padding: 5px 7px; font: 13px Segoe UI, Arial; }
+  .r { margin-top: 12px; text-align: right; }
+  button { background: #2a2417; color: #e8e0c8; border: 1px solid #6b5f40; border-radius: 3px; font: 12px Segoe UI, Arial; padding: 3px 14px; margin-left: 6px; cursor: pointer; }
+  button:hover { border-color: #ffd23a; background: #4a3f22; }
+</style></head>
+<body>
+<div id="t"></div><input id="v" maxlength="40" spellcheck="false">
+<div class="r"><button id="c">Cancel</button><button id="o">OK</button></div>
+<script>
+const { ipcRenderer } = require('electron');
+const q = new URLSearchParams(location.search), v = document.getElementById('v');
+document.getElementById('t').textContent = q.get('title') || 'Name';
+v.value = q.get('v') || ''; v.focus(); v.select();
+const done = (x) => ipcRenderer.send('namebox:result', x);
+document.getElementById('o').onclick = () => done(v.value.trim());
+document.getElementById('c').onclick = () => done('');
+v.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(v.value.trim()); else if (e.key === 'Escape') done(''); });
+</script></body></html>
