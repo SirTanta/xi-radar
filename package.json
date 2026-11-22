@@ -1,0 +1,14 @@
+{
+  "name": "xi-radar-source",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Source repo for XI Radar (Electron radar for XI Forever Offline)",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "start": "electron src"
+  },
+  "devDependencies": {
+    "@electron/asar": "^3.2.10",
+    "electron": "33.4.11"
+  }
+}

@@ -1,0 +1,369 @@
+{
+ "labeled": {
+  "label": "Labeled maps",
+  "files": {
+   "82_0": "new"
+  },
+  "sameAsMain": [
+   "27_0",
+   "28_0",
+   "29_0",
+   "2a_0",
+   "2a_1",
+   "2a_2",
+   "86_0",
+   "87_0",
+   "b9_0",
+   "ba_0",
+   "bb_0",
+   "bc_0",
+   "22_0",
+   "22_1",
+   "22_2",
+   "23_0",
+   "23_1",
+   "23_2",
+   "23_3",
+   "b2_0",
+   "b2_1",
+   "b2_2",
+   "b2_3",
+   "b2_4",
+   "b2_5"
+  ],
+  "src": {
+   "82_0": "Apradar3/Labeled Sky Maps"
+  }
+ },
+ "labeled_orig": {
+  "label": "Labeled maps (original backups)",
+  "files": {
+   "27_0": "new",
+   "28_0": "new",
+   "29_0": "new",
+   "2a_0": "new",
+   "2a_1": "new",
+   "2a_2": "new",
+   "86_0": "new",
+   "87_0": "new",
+   "b9_0": "new",
+   "ba_0": "new",
+   "bb_0": "new",
+   "bc_0": "new",
+   "22_0": "new",
+   "22_1": "new",
+   "22_2": "new",
+   "23_0": "new",
+   "23_1": "new",
+   "23_2": "new",
+   "23_3": "new",
+   "82_0": "new",
+   "b2_0": "new",
+   "b2_1": "new",
+   "b2_2": "new",
+   "b2_3": "new",
+   "b2_4": "new",
+   "b2_5": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "27_0": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "28_0": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "29_0": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "2a_0": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "2a_1": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "2a_2": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "86_0": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "87_0": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "b9_0": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "ba_0": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "bb_0": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "bc_0": "Apradar3/Labeled Dynamis Maps/Original Backups",
+   "22_0": "Apradar3/Labeled Sea Maps/Original Backups",
+   "22_1": "Apradar3/Labeled Sea Maps/Original Backups",
+   "22_2": "Apradar3/Labeled Sea Maps/Original Backups",
+   "23_0": "Apradar3/Labeled Sea Maps/Original Backups",
+   "23_1": "Apradar3/Labeled Sea Maps/Original Backups",
+   "23_2": "Apradar3/Labeled Sea Maps/Original Backups",
+   "23_3": "Apradar3/Labeled Sea Maps/Original Backups",
+   "82_0": "Apradar3/Labeled Sky Maps/Original Backups",
+   "b2_0": "Apradar3/Labeled Sky Maps/Original Backups",
+   "b2_1": "Apradar3/Labeled Sky Maps/Original Backups",
+   "b2_2": "Apradar3/Labeled Sky Maps/Original Backups",
+   "b2_3": "Apradar3/Labeled Sky Maps/Original Backups",
+   "b2_4": "Apradar3/Labeled Sky Maps/Original Backups",
+   "b2_5": "Apradar3/Labeled Sky Maps/Original Backups"
+  }
+ },
+ "ship": {
+  "label": "Ship maps",
+  "files": {},
+  "sameAsMain": [
+   "03_0",
+   "2e_0",
+   "2f_0",
+   "3a_0",
+   "3b_0",
+   "dc_0",
+   "dd_0",
+   "df_0",
+   "e0_0",
+   "e1_0",
+   "e2_0",
+   "e3_0",
+   "e4_0"
+  ],
+  "src": {}
+ },
+ "ship_orig": {
+  "label": "Ship maps (original backups)",
+  "files": {
+   "03_0": "new",
+   "2e_0": "new",
+   "2f_0": "new",
+   "3a_0": "new",
+   "3b_0": "new",
+   "dc_0": "new",
+   "dd_0": "new",
+   "df_0": "new",
+   "e0_0": "new",
+   "e1_0": "new",
+   "e2_0": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "03_0": "Apradar3/Ship Maps/Original Backups",
+   "2e_0": "Apradar3/Ship Maps/Original Backups",
+   "2f_0": "Apradar3/Ship Maps/Original Backups",
+   "3a_0": "Apradar3/Ship Maps/Original Backups",
+   "3b_0": "Apradar3/Ship Maps/Original Backups",
+   "dc_0": "Apradar3/Ship Maps/Original Backups",
+   "dd_0": "Apradar3/Ship Maps/Original Backups",
+   "df_0": "Apradar3/Ship Maps/Original Backups",
+   "e0_0": "Apradar3/Ship Maps/Original Backups",
+   "e1_0": "Apradar3/Ship Maps/Original Backups",
+   "e2_0": "Apradar3/Ship Maps/Original Backups"
+  }
+ },
+ "abyssea_simple": {
+  "label": "Simple Abyssea maps",
+  "files": {
+   "0f_0": "new",
+   "2d_0": "new",
+   "84_0": "new",
+   "d7_0": "new",
+   "d8_0": "new",
+   "d9_0": "new",
+   "da_0": "new",
+   "fd_0": "new",
+   "fe_0": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "0f_0": "Apradar3/Simple Abyssea Maps",
+   "2d_0": "Apradar3/Simple Abyssea Maps",
+   "84_0": "Apradar3/Simple Abyssea Maps",
+   "d7_0": "Apradar3/Simple Abyssea Maps",
+   "d8_0": "Apradar3/Simple Abyssea Maps",
+   "d9_0": "Apradar3/Simple Abyssea Maps",
+   "da_0": "Apradar3/Simple Abyssea Maps",
+   "fd_0": "Apradar3/Simple Abyssea Maps",
+   "fe_0": "Apradar3/Simple Abyssea Maps"
+  }
+ },
+ "abyssea_orig": {
+  "label": "Abyssea maps (original backups)",
+  "files": {},
+  "sameAsMain": [
+   "0f_0",
+   "2d_0",
+   "84_0",
+   "d7_0",
+   "d8_0",
+   "d9_0",
+   "da_0",
+   "fd_0",
+   "fe_0"
+  ],
+  "src": {}
+ },
+ "temenos_north": {
+  "label": "Temenos North",
+  "files": {
+   "25_0": "new",
+   "25_1": "new",
+   "25_2": "new",
+   "25_3": "new",
+   "25_4": "new",
+   "25_5": "new",
+   "25_6": "new",
+   "25_7": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "25_0": "Apradar3/Limbus Maps/Temenos North",
+   "25_1": "Apradar3/Limbus Maps/Temenos North",
+   "25_2": "Apradar3/Limbus Maps/Temenos North",
+   "25_3": "Apradar3/Limbus Maps/Temenos North",
+   "25_4": "Apradar3/Limbus Maps/Temenos North",
+   "25_5": "Apradar3/Limbus Maps/Temenos North",
+   "25_6": "Apradar3/Limbus Maps/Temenos North",
+   "25_7": "Apradar3/Limbus Maps/Temenos North"
+  }
+ },
+ "temenos_east": {
+  "label": "Temenos East",
+  "files": {
+   "25_0": "new",
+   "25_1": "new",
+   "25_2": "new",
+   "25_3": "new",
+   "25_4": "new",
+   "25_5": "new",
+   "25_6": "new",
+   "25_7": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "25_0": "Apradar3/Limbus Maps/Temenos East",
+   "25_1": "Apradar3/Limbus Maps/Temenos East",
+   "25_2": "Apradar3/Limbus Maps/Temenos East",
+   "25_3": "Apradar3/Limbus Maps/Temenos East",
+   "25_4": "Apradar3/Limbus Maps/Temenos East",
+   "25_5": "Apradar3/Limbus Maps/Temenos East",
+   "25_6": "Apradar3/Limbus Maps/Temenos East",
+   "25_7": "Apradar3/Limbus Maps/Temenos East"
+  }
+ },
+ "temenos_west": {
+  "label": "Temenos West",
+  "files": {
+   "25_0": "new",
+   "25_1": "new",
+   "25_2": "new",
+   "25_3": "new",
+   "25_4": "new",
+   "25_5": "new",
+   "25_6": "new",
+   "25_7": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "25_0": "Apradar3/Limbus Maps/Temenos West",
+   "25_1": "Apradar3/Limbus Maps/Temenos West",
+   "25_2": "Apradar3/Limbus Maps/Temenos West",
+   "25_3": "Apradar3/Limbus Maps/Temenos West",
+   "25_4": "Apradar3/Limbus Maps/Temenos West",
+   "25_5": "Apradar3/Limbus Maps/Temenos West",
+   "25_6": "Apradar3/Limbus Maps/Temenos West",
+   "25_7": "Apradar3/Limbus Maps/Temenos West"
+  }
+ },
+ "temenos_central": {
+  "label": "Temenos Central",
+  "files": {
+   "25_0": "new",
+   "25_1": "new",
+   "25_2": "new",
+   "25_3": "new",
+   "25_4": "new",
+   "25_5": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "25_0": "Apradar3/Limbus Maps/Temenos Central",
+   "25_1": "Apradar3/Limbus Maps/Temenos Central",
+   "25_2": "Apradar3/Limbus Maps/Temenos Central",
+   "25_3": "Apradar3/Limbus Maps/Temenos Central",
+   "25_4": "Apradar3/Limbus Maps/Temenos Central",
+   "25_5": "Apradar3/Limbus Maps/Temenos Central"
+  }
+ },
+ "limbus_orig": {
+  "label": "Limbus (original backups)",
+  "files": {
+   "25_25": "new"
+  },
+  "sameAsMain": [
+   "25_0",
+   "25_1",
+   "25_10",
+   "25_11",
+   "25_12",
+   "25_13",
+   "25_14",
+   "25_15",
+   "25_16",
+   "25_17",
+   "25_18",
+   "25_19",
+   "25_2",
+   "25_20",
+   "25_21",
+   "25_22",
+   "25_23",
+   "25_24",
+   "25_26",
+   "25_3",
+   "25_4",
+   "25_5",
+   "25_6",
+   "25_7",
+   "25_8",
+   "25_9"
+  ],
+  "src": {
+   "25_25": "Apradar3/Limbus Maps/- Original Backups -"
+  }
+ },
+ "sacrarium_earth_lightning": {
+  "label": "Sacrarium maze: Earth / Lightning",
+  "files": {
+   "1c_0": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "1c_0": "Apradar3/Sacrarium Maze Maps/Earth_Lightning"
+  }
+ },
+ "sacrarium_fire_ice": {
+  "label": "Sacrarium maze: Fire / Ice",
+  "files": {
+   "1c_0": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "1c_0": "Apradar3/Sacrarium Maze Maps/Fire_Ice"
+  }
+ },
+ "sacrarium_water_light": {
+  "label": "Sacrarium maze: Water / Light",
+  "files": {
+   "1c_0": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "1c_0": "Apradar3/Sacrarium Maze Maps/Water_Light"
+  }
+ },
+ "sacrarium_wind_dark": {
+  "label": "Sacrarium maze: Wind / Dark",
+  "files": {
+   "1c_0": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "1c_0": "Apradar3/Sacrarium Maze Maps/Wind_Dark"
+  }
+ },
+ "sacrarium_orig": {
+  "label": "Sacrarium (original backup)",
+  "files": {
+   "1c_0": "new"
+  },
+  "sameAsMain": [],
+  "src": {
+   "1c_0": "Apradar3/Sacrarium Maze Maps/- Original Backup -"
+  }
+ }
+}

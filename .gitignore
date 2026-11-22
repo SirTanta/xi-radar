@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.bak-*
+# map images (about 503 MB, 744 files) live in the installed app, not in git
+maps/
+previews/
+config.json

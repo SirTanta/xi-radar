@@ -1,0 +1,236 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>XI Radar - Hunt</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14120d; color: #e8e0c8; font: 12px Segoe UI, Arial; user-select: none; }
+  body { display: flex; flex-direction: column; }
+  #top { padding: 8px 10px; border-bottom: 1px solid #3a3320; background: #1b1810; }
+  #zone { font-weight: 700; font-size: 14px; color: #e8d9a8; }
+  #sub { color: #9a8f70; margin-top: 2px; }
+  #q { width: 100%; box-sizing: border-box; margin-top: 6px; background: #0f0d09; border: 1px solid #3a3320; color: #e8e0c8; padding: 5px 7px; border-radius: 4px; user-select: text; outline: none; }
+  #q:focus { border-color: #cdbb8a; }
+  #tabs { display: flex; gap: 4px; margin-top: 6px; }
+  .tab { padding: 3px 10px; border: 1px solid #3a3320; border-radius: 10px; cursor: pointer; color: #bfb48f; }
+  .tab.on { background: #cdbb8a; color: #1b1810; border-color: #cdbb8a; }
+  #list { flex: 1; overflow: auto; padding: 4px 6px; }
+  .row { padding: 5px 6px; border-bottom: 1px solid #26221a; border-radius: 4px; }
+  .row.hunted { background: rgba(255,159,26,0.13); }
+  .n { font-weight: 600; cursor: pointer; }
+  .n:hover { color: #fff; }
+  .row.hunted .n { color: #ffb84d; }
+  .tag { font-size: 10px; padding: 0 6px; border-radius: 7px; margin-left: 6px; background: #3a3320; color: #cdbb8a; }
+  .tag.nmt { background: #7a2a55; color: #ffd0ea; }
+  .tag.up { background: #1f4a2a; color: #b6f5c4; }
+  .ids { margin-top: 3px; display: flex; flex-wrap: wrap; gap: 3px; }
+  .id { padding: 1px 6px; border: 1px solid #3a3320; border-radius: 4px; cursor: pointer; color: #bfb48f; font-size: 11px; }
+  .id.up { border-color: #4be06a; color: #b6f5c4; }
+  .id.sel { background: #ff9f1a; color: #1b1810; border-color: #ff9f1a; }
+  .id:hover, .more:hover { border-color: #fff; }
+  .more { padding: 1px 6px; border: 1px dashed #5a4f33; border-radius: 4px; cursor: pointer; color: #9a8f70; font-size: 11px; }
+  #empty { padding: 20px; color: #9a8f70; text-align: center; }
+  #foot { padding: 6px 10px; border-top: 1px solid #3a3320; background: #1b1810; color: #9a8f70; display: flex; gap: 10px; align-items: center; }
+  #foot span { flex: 1; font-size: 11px; line-height: 1.35; }
+  button { background: #2a2417; color: #e8e0c8; border: 1px solid #5a4f33; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+  button:hover { background: #3a3320; }
+.tag.ph{background:#3a2a55;color:#e0c8ff}.phrow{margin-top:4px;font-size:12px;color:#d9c7ff}.phrow .phn{color:#ffd9a0;cursor:pointer;margin-right:4px}
+.opt{display:block;padding:3px 8px;cursor:pointer}.fin{width:55%;background:#0f0d09;border:1px solid #3a3320;color:#e8e0c8;padding:3px 6px;border-radius:4px;user-select:text}select{background:#0f0d09;color:#e8e0c8;border:1px solid #3a3320;border-radius:4px;padding:2px}
+</style></head>
+<body>
+<div id="top">
+  <div id="zone">Waiting for the game...</div><div id="sub"></div>
+  <input id="q" placeholder="Search by name or ID (e.g. Amanita, 268, 0x10C)" spellcheck="false">
+  <div id="tabs"><span class="tab on" data-t="all">All</span><span class="tab" data-t="nm">NMs</span><span class="tab" data-t="up">Up now</span><span class="tab" data-t="hunted">Hunted</span><span class="tab" data-t="tod">ToD</span><span class="tab" data-t="alerts">Alerts</span><span class="tab" data-t="opts">Display</span></div>
+</div>
+<div id="list"></div>
+<div id="foot"><span>Click a name to hunt every spawn of it, or a code to hunt just that one. Orange = hunted, green = up near you now.</span><button id="clear">Clear hunt list</button></div>
+<script>
+const { ipcRenderer } = require('electron');
+let phz = {}, cfg = null, feed = null, zone = null, zoneName = '', mobs = [], nmSet = new Set(), tab = 'all', q = '', dirty = true;
+const open = new Set();
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let zoneNames = {};
+ipcRenderer.on('init', (e, d) => { cfg = d.cfg; nmSet = new Set(d.nmList || []); zoneNames = d.names || {}; dirty = true; });
+ipcRenderer.on('cfg', (e, c) => { cfg = c; dirty = true; });
+ipcRenderer.on('zonemobs', (e, z) => { zone = z.zone; zoneName = z.name || ('Zone ' + z.zone); mobs = z.mobs || []; phz = z.ph || {}; open.clear(); dirty = true; });
+ipcRenderer.on('feed', (e, f) => { if (f && f.me && !f.stale) { feed = f; if (zone == null) zone = f.zone; dirty = true; } });
+$('q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); render(); });
+for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => { tab = t.dataset.t; for (const x of document.querySelectorAll('.tab')) x.classList.toggle('on', x === t); render(); });
+$('clear').addEventListener('click', () => ipcRenderer.send('hunt:clear'));
+
+function model() {
+  const hunt = (cfg && Array.isArray(cfg.hunt)) ? cfg.hunt : [];
+  const me = feed && feed.me;
+  const live = new Map();
+  if (feed && Array.isArray(feed.e)) for (const e of feed.e) if (e.k === 'm' && e.s !== 2 && e.s !== 3) live.set(e.i, { n: e.n, d: me ? Math.round(Math.hypot(e.x - me.x, e.y - me.y)) : 0, hp: e.hp });
+  const groups = new Map();
+  const grp = (n) => { let g = groups.get(n); if (!g) { g = { n, nm: nmSet.has(n.toLowerCase()), lo: 0, hi: 0, r: 0, ids: new Map() }; groups.set(n, g); } return g; };
+  for (const m of mobs) { const g = grp(m.n); g.nm = g.nm || m.nm; g.lo = g.lo ? Math.min(g.lo, m.lo) : m.lo; g.hi = Math.max(g.hi, m.hi); g.r = g.r || m.r; if (m.i != null) g.ids.set(m.i, null); }
+  for (const [i, l] of live) { const g = grp(l.n); if (!g.ids.has(i)) g.ids.set(i, null); }
+  const out = [];
+  for (const g of groups.values()) {
+    const nameHunted = hunt.some((h) => h.id == null && h.name === g.n);
+    const ids = Array.from(g.ids.keys()).sort((a, b) => a - b).map((i) => ({ i, up: live.get(i) || null, sel: hunt.some((h) => h.id === i && h.name === g.n && (!h.zone || h.zone === zone)) }));
+    const upCount = ids.filter((x) => x.up).length;
+    const phRows = (() => { const k = g.n.toLowerCase(); for (const key of Object.keys(phz)) if (key.toLowerCase() === k) return phz[key]; return null; })();
+    const phOf = Object.keys(phz).filter((key) => phz[key].some((p) => p.n === g.n)).slice(0, 3);
+    out.push({ g, ids, phRows, phOf, nameHunted, anyHunted: nameHunted || ids.some((x) => x.sel), upCount });
+  }
+  out.sort((a, b) => (b.anyHunted - a.anyHunted) || ((b.upCount > 0) - (a.upCount > 0)) || (b.g.nm - a.g.nm) || a.g.n.localeCompare(b.g.n));
+  return out;
+}
+function phBlock(r, live) {
+  if (!r.phRows || !r.phRows.length) return '';
+  const byName = new Map();
+  for (const p of r.phRows) { if (!byName.has(p.n)) byName.set(p.n, []); if (p.i != null) byName.get(p.n).push(p.i); }
+  const parts = [];
+  for (const [n, list] of byName) {
+    const ids = list.slice(0, 24).map((i) => '<span class="id' + (live.has(i) ? ' up' : '') + '" data-n="' + esc(n) + '" data-i="' + i + '" title="Hunt just this one">' + i + '</span>').join('')
+      + (list.length > 24 ? '<span class="more">+' + (list.length - 24) + '</span>' : '');
+    parts.push('<span class="phn" data-n="' + esc(n) + '" title="Hunt every ' + esc(n) + '">' + esc(n) + '</span>' + ids);
+  }
+  return '<div class="phrow"><b>Placeholders to kill:</b> ' + parts.join(' &nbsp; ') + '</div>';
+}
+function fmtClock(ms) { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+function renderTod() {
+  const all = (cfg && cfg.tod) || {}, now = Date.now(), rows = [];
+  for (const z of Object.keys(all)) for (const i of Object.keys(all[z])) rows.push({ z, i, t: all[z][i] });
+  rows.sort((a, b) => ((String(b.z) === String(zone)) - (String(a.z) === String(zone))) || (b.t.t - a.t.t));
+  $('sub').textContent = rows.length + ' timers' + (cfg && cfg.camp === false ? '  (camping mode is OFF: turn it on in the Display tab)' : '');
+  const html = ['<div class="row"><b>Camping mode</b> remembers when an NM, a hunted monster (or anything, if you turn on "track everything") died. The radar shows a green marker where it fell with the time left.</div>'];
+  for (const r of rows) {
+    const el = now - r.t.t, rem = r.t.r ? r.t.r * 1000 - el : null, due = rem != null && rem <= 0;
+    const status = rem == null ? 'died ' + fmtClock(el) + ' ago' : (due ? '<span style="color:#7dffb0">respawn due +' + fmtClock(-rem) + '</span>' : 'respawns in ' + fmtClock(rem));
+    html.push('<div class="row' + (String(r.z) === String(zone) ? ' hunted' : '') + '"><span class="n" style="cursor:default">' + esc(r.t.n) + '</span><span class="tag">#' + esc(r.i) + '</span><span class="tag">' + esc(zoneNames[r.z] || ('Zone ' + r.z)) + '</span> ' + status
+      + ' <span class="id" data-rm="' + esc(r.z) + ':' + esc(r.i) + '" title="Forget this timer">x</span></div>');
+  }
+  if (!rows.length) html.push('<div id="empty">No timers yet. Kill an NM or a hunted monster and its time of death shows up here.</div>');
+  html.push('<div class="row"><button id="todclr">Clear all timers</button></div>');
+  const list = $('list'), top = list.scrollTop; list.innerHTML = html.join(''); list.scrollTop = top;
+  const b = $('todclr'); if (b) b.addEventListener('click', () => ipcRenderer.send('tod:clear', {}));
+}
+const OPTS = [['showPC', 'Show other players', true], ['partyOnly', 'Party members only', false], ['showPCNames', 'Show player names', true], ['showMobs', 'Show monsters', true], ['showNPC', 'Show NPCs', true], ['showNames', 'Show names', true],
+  ['showId', 'Show IDs (spawn numbers) on labels', false], ['showHP', 'HP bars on monsters', true], ['showDist', 'Distances on hunt / NM / ???', true], ['targetLine', 'Line to target', true], ['hideFloors', 'Hide other floors', false],
+  ['showAggro', 'Ring around aggressive monsters', true], ['showLink', 'Dashed ring around linking monsters', false], ['showSight', 'Aggro range circles (approximate)', false],
+  ['camp', 'Camping mode: time of death timers', true], ['campAll', 'Track every monster, not only NMs and hunted', false], ['huntAlert', 'Alert (flash + beep) for hunted monsters', true]];
+function renderOpts() {
+  if (document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName) && !dirty0) return;
+  $('sub').textContent = 'Radar display and filters';
+  const c = cfg || {};
+  const on = (k, d) => (c[k] === undefined ? d : !!c[k]);
+  const f = (g) => (c.filters && c.filters[g]) || { mode: 'off', text: '' };
+  const html = ['<div class="row"><b>Show on the radar</b></div>'];
+  for (const [k, label, d] of OPTS) html.push('<label class="opt"><input type="checkbox" data-opt="' + k + '"' + (on(k, d) ? ' checked' : '') + '> ' + esc(label) + '</label>');
+  html.push('<div class="row"><b>Dot size</b> <input type="range" min="0.5" max="2.5" step="0.1" value="' + (c.blipSize || 1) + '" data-blip="1"> <span id="blipv">' + (c.blipSize || 1) + 'x</span></div>');
+  html.push('<div class="row"><b>Filters</b> (AP Radar style). Words, #spawn numbers, 0x hex codes or /regex/, separated by commas. Hunted monsters are never hidden.</div>');
+  for (const [g, label] of [['mob', 'Monsters'], ['npc', 'NPCs'], ['pc', 'Players']]) {
+    const v = f(g);
+    html.push('<div class="row">' + label + ' <select data-fm="' + g + '"><option value="off"' + (v.mode === 'off' ? ' selected' : '') + '>no filter</option><option value="show"' + (v.mode === 'show' ? ' selected' : '') + '>show only</option><option value="hide"' + (v.mode === 'hide' ? ' selected' : '') + '>hide</option></select>'
+      + ' <input class="fin" data-ft="' + g + '" value="' + esc(v.text || '') + '" placeholder="e.g. Rabbit, #268, /^Goblin/" spellcheck="false"></div>');
+  }
+  const list = $('list'), top = list.scrollTop; list.innerHTML = html.join(''); list.scrollTop = top;
+}
+let dirty0 = false;
+$('list').addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.opt) ipcRenderer.send('cfg:set', { key: t.dataset.opt, value: t.checked });
+  else if (t.dataset.blip) ipcRenderer.send('cfg:set', { key: 'blipSize', value: Number(t.value) });
+  else if (t.dataset.fm || t.dataset.ft) {
+    const g = t.dataset.fm || t.dataset.ft;
+    const mode = document.querySelector('[data-fm="' + g + '"]').value, text = document.querySelector('[data-ft="' + g + '"]').value;
+    ipcRenderer.send('cfg:set', { key: 'filters.' + g, value: { mode, text } });
+  }
+});
+$('list').addEventListener('input', (e) => { if (e.target.dataset.blip) { const v = $('blipv'); if (v) v.textContent = e.target.value + 'x'; } });
+// ---- spawn alerts tab (AP Radar 3: Spawn Alerts, Global Watch List, alert sound, toast, camping respawn alerts) + spawn log ----
+let spawnLog = [];
+ipcRenderer.on('spawnlog', (e, l) => { spawnLog = Array.isArray(l) ? l : []; if (tab === 'alerts') dirty = true; });
+ipcRenderer.on('tab', (e, t) => { const el = document.querySelector('.tab[data-t="' + t + '"]'); if (el) el.click(); });
+let actx = null;
+function playSound(kind, vol) {
+  if (!kind || kind === 'none') return;
+  try { actx = actx || new AudioContext(); const ac = actx, g = ac.createGain(); g.gain.value = Math.max(0, Math.min(1, Number(vol) || 0.7)) * 0.35; g.connect(ac.destination);
+    const notes = { beep: [[880, 0, 0.18]], chime: [[1046, 0, 0.25], [1318, 0.18, 0.25], [1568, 0.36, 0.4]], ding: [[1318, 0, 0.6]], alarm: [[740, 0, 0.15], [988, 0.17, 0.15], [740, 0.34, 0.15], [988, 0.51, 0.15]], low: [[330, 0, 0.3], [262, 0.3, 0.4]] }[kind] || [[880, 0, 0.18]];
+    for (const [f, at, len] of notes) { const o = ac.createOscillator(), en = ac.createGain(); o.type = kind === 'alarm' ? 'square' : 'sine'; o.frequency.value = f;
+      en.gain.setValueAtTime(0.0001, ac.currentTime + at); en.gain.exponentialRampToValueAtTime(1, ac.currentTime + at + 0.02); en.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + at + len);
+      o.connect(en); en.connect(g); o.start(ac.currentTime + at); o.stop(ac.currentTime + at + len + 0.05); } } catch (e) {}
+}
+ipcRenderer.on('playSound', (e, a) => { if (a) playSound(a.sound, a.volume); });
+const SOUNDS = ['chime', 'beep', 'ding', 'alarm', 'low', 'none'];
+function renderAlerts() {
+  if (document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName) && document.activeElement.closest('#list')) return;
+  const A = (cfg && cfg.alerts) || {};
+  $('sub').textContent = 'Spawn alerts: ' + (A.on === false ? 'OFF' : 'on') + (A.mute ? ', muted' : '') + '   ' + spawnLog.length + ' in the log';
+  const cb = (k, label) => '<label class="opt"><input type="checkbox" data-al="' + k + '"' + (A[k] ? ' checked' : '') + '> ' + esc(label) + '</label>';
+  const snd = (k, v) => '<select data-' + k + '>' + SOUNDS.map((x) => '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>';
+  const h = ['<div class="row"><b>Alert when one of these appears, pops (dead to alive) or comes back into range</b></div>',
+    cb('on', 'Spawn alerts on'), cb('nm', 'Every NM (NM list)'), cb('hunted', 'Hunted monsters'), cb('ph', 'Placeholders of hunted NMs (phdata.json)'), cb('unknown', '??? spots within ' + (A.unknownRange || 100) + ' yalms'),
+    cb('respawnDue', 'Camping: when a ToD timer reaches its respawn time'),
+    '<div class="row"><b>Watch list</b> (words, #spawn numbers, 0x codes or /regex/, comma separated). Each line can have its own sound.</div>'];
+  (A.rules || []).forEach((r, i) => h.push('<div class="row"><input type="checkbox" data-rt="' + i + '"' + (r.on !== false ? ' checked' : '') + '> <b>' + esc(r.text) + '</b> <span class="tag">' + esc(r.sound || A.sound) + '</span> <span class="id" data-rr="' + i + '" title="Remove">x</span></div>'));
+  h.push('<div class="row"><input class="fin" id="ruletext" placeholder="e.g. Leaping Lizzy, #268, /^Goblin/" spellcheck="false"> ' + snd('rs', A.sound) + ' <button id="ruleadd">Add</button></div>');
+  h.push('<div class="row"><b>Sound</b> ' + snd('as', A.sound) + ' volume <input type="range" min="0" max="1" step="0.05" value="' + (A.volume == null ? 0.7 : A.volume) + '" data-vol="1"> <button id="atest">Test</button></div>');
+  h.push(cb('mute', 'Mute (banners only)') + cb('flash', 'Flash the radar edge') + cb('toast', 'Windows notification (toast) too'));
+  h.push('<label class="opt"><input type="checkbox" data-al="repeat"' + (A.repeat ? ' checked' : '') + '> Repeat every <input class="fin" style="width:50px" data-rsec="1" value="' + (A.repeatSec || 60) + '"> s while it stays up (off = once per spawn)</label>');
+  h.push('<label class="opt"><input type="checkbox" data-al="quiet"' + (A.quiet ? ' checked' : '') + '> Quiet hours from <input class="fin" style="width:50px" data-qf="1" value="' + esc(A.quietFrom || '23:00') + '"> to <input class="fin" style="width:50px" data-qt="1" value="' + esc(A.quietTo || '07:00') + '"></label>');
+  h.push('<div class="row"><b>Spawn log</b> (newest first, kept in spawnlog.json) <button id="logclr">Clear log</button></div>');
+  for (const l of spawnLog.slice().reverse().slice(0, 150)) h.push('<div class="row"><span class="tag">' + new Date(l.t).toLocaleString() + '</span> <b>' + esc(l.name) + '</b>' + (l.i != null ? ' #' + l.i : '') + ' ' + esc(l.ev) + (l.why ? ' <span class="tag">' + esc(l.why) + '</span>' : '') + (l.zoneName ? ' <span class="tag">' + esc(l.zoneName) + '</span>' : '') + (l.d != null ? ' ' + l.d + 'y' : '') + '</div>');
+  const list = $('list'), top = list.scrollTop; list.innerHTML = h.join(''); list.scrollTop = top;
+  $('ruleadd').onclick = () => { const t = $('ruletext').value.trim(); if (t) ipcRenderer.send('alerts:rule', { add: t, sound: document.querySelector('[data-rs]').value }); };
+  $('atest').onclick = () => ipcRenderer.send('alerts:test', { sound: document.querySelector('[data-as]').value });
+  $('logclr').onclick = () => ipcRenderer.send('spawnlog:clear');
+}
+$('list').addEventListener('change', (e) => {
+  const t = e.target, d = t.dataset;
+  if (d.al) ipcRenderer.send('alerts:set', { [d.al]: t.checked });
+  else if (d.as !== undefined) ipcRenderer.send('alerts:set', { sound: t.value });
+  else if (d.vol) ipcRenderer.send('alerts:set', { volume: Number(t.value) });
+  else if (d.rsec) ipcRenderer.send('alerts:set', { repeatSec: Number(t.value) });
+  else if (d.qf) ipcRenderer.send('alerts:set', { quietFrom: t.value });
+  else if (d.qt) ipcRenderer.send('alerts:set', { quietTo: t.value });
+  else if (d.rt !== undefined) ipcRenderer.send('alerts:rule', { toggle: Number(d.rt) });
+});
+$('list').addEventListener('click', (e) => { const r = e.target.closest('[data-rr]'); if (r) ipcRenderer.send('alerts:rule', { remove: Number(r.dataset.rr) }); });
+function render() {
+  dirty = false;
+  if (tab === 'alerts') { $('zone').textContent = zone == null ? 'Waiting for the game...' : zoneName; renderAlerts(); return; }
+  $('zone').textContent = zone == null ? 'Waiting for the game...' : zoneName;
+  if (tab === 'tod') { renderTod(); return; }
+  if (tab === 'opts') { renderOpts(); return; }
+  const rows = model();
+  const live = new Set(); if (feed && Array.isArray(feed.e)) for (const e of feed.e) if (e.k === 'm' && e.s !== 2 && e.s !== 3) live.add(e.i);
+  const total = rows.reduce((s, r) => s + r.ids.length, 0), upNow = rows.reduce((s, r) => s + r.upCount, 0);
+  $('sub').textContent = rows.length + ' kinds, ' + total + ' spawns, ' + upNow + ' near you now' + (mobs.length ? '' : '  (no monster list for this zone: showing what is around you)');
+  const qid = q.startsWith('0x') ? parseInt(q, 16) : (/^\d+$/.test(q) ? parseInt(q, 10) : null);
+  const html = [];
+  for (const r of rows) {
+    if (tab === 'nm' && !r.g.nm) continue;
+    if (tab === 'up' && !r.upCount) continue;
+    if (tab === 'hunted' && !r.anyHunted) continue;
+    if (q && !(r.g.n.toLowerCase().includes(q) || (qid != null && r.ids.some((x) => x.i === qid)))) continue;
+    const lv = r.g.hi ? (r.g.lo === r.g.hi ? 'Lv ' + r.g.lo : 'Lv ' + r.g.lo + '-' + r.g.hi) : '';
+    const resp = r.g.r ? ' respawn ' + (r.g.r >= 120 ? Math.round(r.g.r / 60) + 'm' : r.g.r + 's') : '';
+    let ids = r.ids.slice().sort((a, b) => (b.sel - a.sel) || ((!!b.up) - (!!a.up)) || a.i - b.i);
+    const cap = open.has(r.g.n) ? ids.length : 10;
+    const shown = ids.slice(0, cap);
+    html.push('<div class="row' + (r.anyHunted ? ' hunted' : '') + '"><span class="n" data-n="' + esc(r.g.n) + '" title="Hunt every ' + esc(r.g.n) + '">' + esc(r.g.n) + '</span>'
+      + (r.g.nm ? '<span class="tag nmt">NM</span>' : '') + (lv ? '<span class="tag">' + lv + '</span>' : '') + (resp ? '<span class="tag">' + resp.trim() + '</span>' : '')
+      + (r.upCount ? '<span class="tag up">' + r.upCount + ' up</span>' : '') + (r.phOf && r.phOf.length ? '<span class="tag ph" title="Kill these to make the NM appear">PH for ' + esc(r.phOf.join(', ')) + '</span>' : '')
+      + '<div class="ids">' + shown.map((x) => '<span class="id' + (x.up ? ' up' : '') + (x.sel ? ' sel' : '') + '" data-n="' + esc(r.g.n) + '" data-i="' + x.i + '" title="ID ' + x.i + ' (0x' + x.i.toString(16).toUpperCase() + ')' + (x.up ? ', ' + x.up.d + ' yalms away, HP ' + x.up.hp + '%' : ', not up near you') + '">#' + x.i + (x.up ? ' ' + x.up.d + 'y' : '') + '</span>').join('')
+      + (ids.length > cap ? '<span class="more" data-n="' + esc(r.g.n) + '">+' + (ids.length - cap) + ' more</span>' : '') + '</div>' + phBlock(r, live) + '</div>');
+  }
+  const list = $('list'), top = list.scrollTop;
+  list.innerHTML = html.length ? html.join('') : '<div id="empty">' + (zone == null ? 'Start the game to see this zone\'s monsters.' : 'Nothing matches.') + '</div>';
+  list.scrollTop = top;
+}
+$('list').addEventListener('click', (e) => {
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { const [z, i] = rm.dataset.rm.split(':'); ipcRenderer.send('tod:remove', { zone: z, i }); return; }
+  const t = e.target.closest('[data-n]'); if (!t) return;
+  const name = t.dataset.n;
+  if (t.classList.contains('more')) { open.add(name); render(); return; }
+  if (t.classList.contains('id')) ipcRenderer.send('hunt:toggle', { name, id: Number(t.dataset.i), zone });
+  else ipcRenderer.send('hunt:toggle', { name });
+});
+setInterval(() => { if (dirty || tab === 'tod') render(); }, 400);
+render();
+</script></body></html>
