@@ -1,6 +1,7 @@
 const { ipcRenderer } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const lib = require('./lib');
 const mode = new URLSearchParams(location.search).get('mode') || 'mini';
 document.body.classList.add(mode === 'big' ? 'big' : (mode === 'overlay' ? 'overlay' : 'mini'));
 const TOP = mode === 'overlay' ? 0 : 24;              // the overlay has no title bar
@@ -19,16 +20,33 @@ let cfg = null, mapdefs = null, nm = new Set(), feed = null, lastGood = null;
 const images = {};
 const FOOT = 60;                                       // room under the mini circle for zone name + coords
 
-let phData = {}, zflags = {};
-ipcRenderer.on('zonemobs', (e, z) => { zflags = (z && z.flags) || {}; });
+let phData = {}, zflags = {}, zmobs = [], ranges = [];
+ipcRenderer.on('zonemobs', (e, z) => { zflags = (z && z.flags) || {}; zmobs = (z && z.mobs) || []; });
+ipcRenderer.on('ranges', (e, t) => { ranges = Array.isArray(t) ? t : []; });
+ipcRenderer.on('nm', (e, l) => { nm = new Set(l || []); });
 let markers = {};                                     // user markers per zone (markers.json in the config folder)
-ipcRenderer.on('init', (e, d) => { cfg = d.cfg; mapdefs = d.mapdefs; nm = new Set(d.nmList || []); phData = d.phData || {}; markers = d.markers || {}; syncBar(); syncFollow(); });
+ipcRenderer.on('init', (e, d) => { cfg = d.cfg; mapdefs = d.mapdefs; nm = new Set(d.nmList || []); phData = d.phData || {}; markers = d.markers || {}; ranges = d.ranges || []; syncBar(); syncFollow(); });
 ipcRenderer.on('markers', (e, m) => { markers = m || {}; });
 ipcRenderer.on('cfg', (e, c) => { cfg = c; syncBar(); });
+// Smoothing (optional): the feed arrives about 5 times a second; between two arrivals the dots slide from the old spot to the new one.
+let feedPrev = null, feedCur = null, feedCurAt = 0, feedStale = true, smoothFn = null, smoothIvl = 200;
 ipcRenderer.on('feed', (e, f) => {
   feed = f;
-  if (f && f.me && !f.stale) { lastGood = f; feedTrail(f); }
+  if (f && f.me && !f.stale) {
+    lastGood = f; feedTrail(f); feedStale = false;
+    const now = performance.now();
+    smoothIvl = feedCur ? Math.max(40, Math.min(600, now - feedCurAt)) : 200;
+    feedPrev = feedCur; feedCur = f; feedCurAt = now;
+    smoothFn = lib.prepSmooth(feedPrev, feedCur);
+  } else { feedStale = true; feedCur = feedPrev = null; smoothFn = null; }
 });
+function applySmoothing() {
+  if (!cfg || !cfg.smooth || !smoothFn || feedStale) return;
+  const s = smoothFn((performance.now() - feedCurAt) / smoothIvl);
+  feed = s; lastGood = s;
+}
+const objTracker = lib.createObjTracker();
+let lampInfo = { total: 0, lit: 0 };
 
 // ---- map lookup ----
 // map.ini line = A,B,C,D, then one or more boxes of minX,minH,minN, maxX,maxH,maxN (H = height, N = north).
@@ -224,7 +242,7 @@ function drawCamped(project, liveIdx) {
     if (RECT && (p.x < RECT.x0 + 4 || p.x > RECT.x1 - 4 || p.y < RECT.y0 + 4 || p.y > RECT.y1 - 4)) continue;
     const el = now - t.t, rem = t.r ? t.r * 1000 - el : null;
     const due = rem != null && rem <= 0;
-    const col = due ? '#7dffb0' : '#4fbf86';
+    const cc = lib.campColors(cfg.campColor), col = due ? cc.due : cc.normal;
     ring(p.x, p.y, 7, col, [3, 3]); dot(p.x, p.y, 2.5, col);
     const txt = t.n + (cfg.showId ? ' #' + k : '') + '  ' + (rem == null ? 'ToD ' + fmtClock(el) + ' ago' : (due ? 'respawn due +' + fmtClock(-rem) : fmtClock(rem)));
     label(txt, p.x + 10, p.y, col);
@@ -233,8 +251,10 @@ function drawCamped(project, liveIdx) {
 function drawEntities(project, R, big) {
   const list = Array.isArray(feed.e) ? feed.e : [];
   const vis = [];
+  const objs = objTracker.update(feed.zone, list); lampInfo = { total: objs.total, lit: objs.lit };
   for (const e of list) {
     if (!e || e.s === 2 || e.s === 3) continue;       // dead
+    if (lib.hideObject(e, cfg)) continue;             // hide objects and doors
     const p = project(num(e.x), num(e.y));
     if (!p) continue;
     const hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i) : null;
@@ -289,6 +309,10 @@ function drawEntities(project, R, big) {
         }
       }
     }
+    else if (cfg.showNPC && cfg.showLamps !== false && objs.states.has(e.i)) {   // Nyzul Isle lamps: grey until their animation changes, then yellow
+      const on = objs.states.get(e.i);
+      diamond(p.x, p.y, 5.5, on ? '#ffe14a' : '#7d7d7d'); if (big || cfg.showId) label((on ? 'lit' : 'off') + (cfg.showId ? ' #' + e.i : ''), p.x + 8, p.y, on ? '#fff0a0' : '#aaaaaa');
+    }
     else { if (!cfg.showNPC) { drawn = false; } else { dot(p.x, p.y, 3, '#e6d36a', '#554a10'); if (big && names) label(name + (cfg.showId ? ' #' + e.i : ''), p.x + 6, p.y, '#f3e8a0'); } }
     { const c = casts.get(e.i);
       if (drawn && c && (c.k === 's' ? cfg.showSpell !== false : cfg.showJA !== false)) label((c.k === 's' ? 'casting ' : 'using ') + c.a, p.x - 10, p.y + 14, c.k === 's' ? '#8fe3ff' : '#ffb3f0'); }
@@ -321,7 +345,7 @@ function baseViewYalms(pxPerYalm) {
 }
 
 function drawAlert(cx, y0) {
-  while (alerts.length && Date.now() - alerts[0].t > 8000) alerts.shift();
+  while (alerts.length && Date.now() - alerts[0].t > lib.toastMs(cfg)) alerts.shift();
   if (!alerts.length) return;
   const al = alerts[alerts.length - 1], on = ((Date.now() - al.t) % 700) < 450 || Date.now() - al.t > 3000;
   ctx.font = 'bold 12px Segoe UI, Arial'; const tw = ctx.measureText(al.text).width + 20;
@@ -452,6 +476,47 @@ function drawRangeRing(project, me) {
   ring(c.x, c.y, pr, 'rgba(160,220,255,0.55)', [6, 5]);
   label(r + 'y', c.x + pr * 0.7071 + 3, c.y - pr * 0.7071, 'rgba(190,230,255,0.9)');
 }
+// custom ranges: rings from the ranges.json table that are switched on in the menu (spell / ability / weapon reach)
+function drawCustomRanges(project, me) {
+  if (!me || !cfg || !Array.isArray(cfg.rangesOn) || !cfg.rangesOn.length) return;
+  const rings = lib.activeRings(ranges, cfg.rangesOn), c = project(num(me.x), num(me.y));
+  rings.forEach((r, i) => {
+    const q = project(num(me.x) + r.yalms, num(me.y)), pr = Math.hypot(q.x - c.x, q.y - c.y);
+    if (pr < 3) return;
+    ring(c.x, c.y, pr, r.color, [7, 4]);
+    const a = -Math.PI / 4 - i * 0.4;
+    label(r.name + ' ' + r.yalms + 'y', c.x + Math.cos(a) * pr + 4, c.y + Math.sin(a) * pr, r.color);
+  });
+}
+function labelR(text, x, y, color) {
+  ctx.font = '11px Segoe UI, Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y); ctx.textAlign = 'left';
+}
+// Vana'diel clock and the time spent in this zone
+function drawClock(xr, y, data) {
+  if (!cfg || !cfg.showClock) return;
+  const now = Date.now(), v = lib.vanaTime(now);
+  labelR(lib.fmtVana(v) + '  ' + v.phase, xr, y, v.color);
+  if (data && data.zs) labelR('in zone ' + lib.fmtDur(now - data.zs), xr, y + 15, '#e8e0c8');
+}
+// target and player info panel: a box of lines (job / HP / MP / TP, then the target with level, flags, respawn)
+function infoFor(data) { return lib.infoPanel(data, { mobs: zmobs, flags: zflags, hideInCombat: !!(cfg && cfg.hideTargetInCombat) }); }
+function drawInfoBox(x, y, lines, w) {
+  if (!lines.length) return;
+  ctx.font = '12px Segoe UI, Arial'; let bw = w || 0; for (const l of lines) bw = Math.max(bw, ctx.measureText(l.t).width + 14);
+  const bh = lines.length * 16 + 8;
+  ctx.fillStyle = 'rgba(15,13,9,0.82)'; ctx.fillRect(x, y, bw, bh); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  lines.forEach((l, i) => { ctx.fillStyle = l.c; ctx.fillText(l.t, x + 7, y + 12 + i * 16); });
+  return bw;
+}
+function panelLines(ip) {
+  const out = [];
+  for (const s of ip.self || []) out.push({ t: s, c: '#bfe3ff' });
+  if (ip.target) ip.target.forEach((s, i) => out.push({ t: s, c: i === 0 ? '#ffd9a0' : (i === 1 ? '#f2ead2' : '#ffb0ff') }));
+  return out;
+}
 function flagText(me) {
   const f = cfg && cfg.flag;
   if (!f || !me || !feed || Number(f.zone) !== Number(feed.zone)) return '';
@@ -573,13 +638,14 @@ function drawMini(W, H) {
     const dx = (ex - mx) * kY, dy = -(ey - my) * kY;
     return { x: cx + dx * ca - dy * sa, y: cy + dx * sa + dy * ca, cx, cy };
   };
-  drawRangeRing(project, me);
+  drawRangeRing(project, me); drawCustomRanges(project, me);
   drawTrail(project);
   drawMarkers(project, data.zone, found && found.key);
   drawEntities(project, R, false);
   drawFlag(project, data.zone, found && found.key, me);
   drawCone(cx, cy, cfg.rotate ? -Math.PI / 2 : h, R * 0.45);
   miniFound = found;
+  drawClock(RX1 - 12, RY0 + 14, data);
   if (view.mouse) { const tip = hoverInfo(view.mouse, me); if (tip) tooltip(tip, view.mouse.x, view.mouse.y, W, S); }
   ctx.restore();
 
@@ -606,8 +672,8 @@ function drawMini(W, H) {
   centerText(zn, cx, S + 10, 'bold 12px Segoe UI, Arial', '#e8e0c8');
   { const g = found ? gridName(toPic(found.d, mx, my).u, toPic(found.d, mx, my).v) : null;
     centerText(`${g ? '(' + g + ')  ' : ''}X: ${mx.toFixed(1)}  Y: ${my.toFixed(1)}  Z: ${mz.toFixed(1)}`, cx, S + 27, '12px Segoe UI, Arial', '#f2ead2'); }
-  { const te = feed.target && (feed.e || []).find((x) => x.i === feed.target);
-    if (te) centerText(`Target: ${te.n}   HP ${te.hp}%   ${Math.round(Math.hypot(num(te.x) - mx, num(te.y) - my))}y`, cx, S + 44, '12px Segoe UI, Arial', '#ffd9a0');
+  { const ip = infoFor(feed);
+    if (ip.target) centerText('Target: ' + ip.short, cx, S + 44, '12px Segoe UI, Arial', '#ffd9a0');
     else {                                              // no target: flag and nearest marker instead
       const nmk = nearestMarker(data.zone, found && found.key, mx, my), parts = [];
       const ft = flagText(me); if (ft) parts.push(ft);
@@ -697,7 +763,7 @@ function drawBig(W, H) {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, side, side); ctx.clip();
   RECT = { x0: 0, y0: 0, x1: side, y1: side };
   const key = found && found.key;
-  if (live) { drawRangeRing(project, me); if (trail.zone === zoneShown) drawTrail(project); }
+  if (live) { drawRangeRing(project, me); drawCustomRanges(project, me); if (trail.zone === zoneShown) drawTrail(project); }
   drawMarkers(project, zoneShown, key);
   if (live) drawEntities(project, 0, true); else lastVis = [];
   drawFlag(project, zoneShown, key, live ? me : null);
@@ -707,6 +773,7 @@ function drawBig(W, H) {
   let zn = zoneName(zoneShown);
   if (found && /_[1-9]\d*$/.test(found.key)) zn += '  (map ' + (Number(found.key.split('_')[1]) + 1) + ')';
   if (view.browse) zn += '   [browsing]';
+  if (live && lampInfo.total) zn += '   lamps ' + lampInfo.lit + '/' + lampInfo.total;
   centerText(zn, side / 2, 34, 'bold 13px Segoe UI, Arial', '#e8e0c8');
   dot(side - 16, 16, 9, 'rgba(23,20,14,0.9)', '#cdbb8a'); ctx.fillStyle = '#ff4a4a'; ctx.font = 'bold 11px Segoe UI, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', side - 16, 16.5); ctx.textAlign = 'left';
   view.btn = null;
@@ -717,8 +784,12 @@ function drawBig(W, H) {
     view.btn = { x0: bx, y0: by, x1: bx + bw, y1: by + 24 };
   }
   if (z > 1) centerText('x' + z.toFixed(2).replace(/\.?0+$/, ''), side - 26, side - 14 - (live && data.target ? 18 : 0), '11px Segoe UI, Arial', '#cdbb8a');
-  if (live) { const te = data.target && (data.e || []).find((x) => x.i === data.target);
-    if (te) centerText(`Target: ${te.n}   HP ${te.hp}%   ${Math.round(Math.hypot(num(te.x) - mx, num(te.y) - my))}y`, side / 2, side - 14, '12px Segoe UI, Arial', '#ffd9a0'); }
+  if (live) {
+    const ip = infoFor(data);
+    if (cfg.targetPanel !== false) { const L = panelLines(ip); if (L.length) drawInfoBox(8, 48, L, 150); }
+    else if (ip.target) centerText('Target: ' + ip.short, side / 2, side - 14, '12px Segoe UI, Arial', '#ffd9a0');
+    drawClock(side - 12, 52, data);
+  }
   if (live && stale) centerText(saved && saved.reason ? 'paused: ' + saved.reason : 'paused', side / 2, side / 2, 'bold 13px Segoe UI, Arial', '#ffcf6a');
   drawAlert(side / 2, 6);
   drawFlash(0, 0, side, side);
@@ -777,7 +848,7 @@ function drawOverlay(W, H) {
   if (o.background) { ctx.fillStyle = 'rgba(10,10,10,' + Math.min(0.8, Number(o.background)) + ')'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
   for (const f of [0.5, 1]) { ctx.beginPath(); ctx.arc(cx, cy, R * f - 1, 0, Math.PI * 2); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(205,187,138,0.45)'; ctx.stroke(); }
   label(Math.round(range / 2) + 'y', cx + 3, cy - R / 2 + 8, 'rgba(232,224,200,0.75)');
-  drawRangeRing(project, me); drawTrail(project); drawMarkers(project, data.zone, found && found.key);
+  drawRangeRing(project, me); drawCustomRanges(project, me); drawTrail(project); drawMarkers(project, data.zone, found && found.key);
   drawEntities(project, R, o.names !== false);
   drawFlag(project, data.zone, found && found.key, me);
   drawCone(cx, cy, cfg.rotate ? -Math.PI / 2 : h, Math.min(40, R * 0.3));
@@ -788,13 +859,16 @@ function drawOverlay(W, H) {
   if (o.timers !== false && cfg.camp !== false && cfg.tod && cfg.tod[data.zone]) {
     const now = Date.now(), rows = Object.keys(cfg.tod[data.zone]).map((i) => cfg.tod[data.zone][i]).sort((p, q) => p.t - q.t).slice(0, 8);
     let y = 12;
+    const cc = lib.campColors(cfg.campColor);
     for (const t of rows) { const el = now - t.t, rem = t.r ? t.r * 1000 - el : null, due = rem != null && rem <= 0;
-      label(t.n + '  ' + (rem == null ? 'ToD ' + fmtClock(el) : (due ? 'DUE +' + fmtClock(-rem) : fmtClock(rem))), 6, y, due ? '#7dffb0' : '#4fbf86'); y += 15; }
+      label(t.n + '  ' + (rem == null ? 'ToD ' + fmtClock(el) : (due ? 'DUE +' + fmtClock(-rem) : fmtClock(rem))), 6, y, due ? cc.due : cc.normal); y += 15; }
   }
   if (o.info !== false) {
-    const te = data.target && (data.e || []).find((x) => x.i === data.target);
-    if (te) centerText(`${te.n}  HP ${te.hp}%  ${Math.round(Math.hypot(num(te.x) - mx, num(te.y) - my))}y`, cx, cy + R - 14, 'bold 12px Segoe UI, Arial', '#ffd9a0');
+    const ip = infoFor(data);
+    if (cfg.targetPanel !== false) { const L = panelLines(ip); if (L.length) { ctx.font = '12px Segoe UI, Arial'; let w = 0; for (const l of L) w = Math.max(w, ctx.measureText(l.t).width + 14); drawInfoBox(cx - w / 2, cy + R - 14 - L.length * 16, L, 0); } }
+    else if (ip.target) centerText(ip.short.replace(/\s{2,}/g, '  '), cx, cy + R - 14, 'bold 12px Segoe UI, Arial', '#ffd9a0');
   }
+  drawClock(W - 10, 14, data);
   drawAlert(cx, 4);
   drawFlash(cx - R, cy - R, 2 * R, 2 * R);
   feed = saved; ctx.globalAlpha = 1;
@@ -1000,12 +1074,21 @@ if (mode === 'overlay') {
 }
 
 function draw() {
-  resize(); applyFade();
+  resize(); applyFade(); applySmoothing();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.textRendering = lib.textRendering(cfg);
   if (mode === 'big') drawBig(cssW, cssH); else if (mode === 'overlay') drawOverlay(cssW, cssH); else drawMini(cssW, cssH);
 }
-function frame() {
-  if (cfg && mapdefs) { try { draw(); } catch (e) { console.error(e); } }
-  requestAnimationFrame(frame);
+let lastDraw = 0;
+window.__frames = 0; window.__err = null;               // read by the --smoke self test
+let lastRaf = 0;
+function tick() {
+  const now = performance.now();
+  if (cfg && mapdefs && now - lastDraw >= lib.frameMs(cfg) - 3) {      // cfg.fps caps the redraw rate
+    lastDraw = now;
+    try { draw(); window.__frames++; } catch (e) { console.error(e); if (!window.__err) window.__err = String((e && e.stack) || e); }
+  }
 }
+function frame() { lastRaf = performance.now(); tick(); requestAnimationFrame(frame); }
+setInterval(() => { if (performance.now() - lastRaf > 1000) tick(); }, 250);   // watchdog: some sessions hold back animation frames (hidden desktop, remote session)
 requestAnimationFrame(frame);

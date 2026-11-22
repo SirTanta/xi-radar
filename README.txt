@@ -93,3 +93,26 @@ MAPPY STYLE MAP + AP RADAR 3 FEATURES (added 2026-11-20, notes in MAPPY_AND_AP_I
     flag, coloured icons = your markers, light blue line = your trail.
   Maps: XI Radar\maps holds its own copy of every map (used when a picture is not in the "maps" folder),
     maps\sets = AP Radar map versions, maps\native = maps taken from the game's DATs (dev\native_maps.py).
+
+VERSION 1.0.0 (2026-11-21, notes in CHANGELOG.md and AP_RADAR3_PARITY.md)
+  All of this is in the right click menu of any radar window unless it says otherwise.
+  Needs radarfeed 1.1 (feed\radarfeed.lua in the source repo, Ashita\addons\radarfeed\ in the game) for: job / MP / TP,
+  "hide target info while engaged", lamp state. With the old addon those switch themselves off, nothing breaks.
+  Info panel and objects
+    Target and player info panel   box on the map and overlay: job / HP / MP / TP, target level, HP, distance,
+                                   NM, aggro / link / sight / sound, respawn. The round radar shows it as one line.
+    Hide target info while engaged, Hide objects and doors, Keep lamps and show lit / unlit (Nyzul Isle).
+  Custom ranges     ranges.json (next to config.json) is a table of rings: name, yalms, colour. Tick the ones you
+                    want (Melee, Spell range, Ranged attack, Songs...). "Edit the range table" opens it, "Reload" applies it.
+  Edit NM list...   one name per line, Find, Sort, Add target, Save. Writes NMList.txt next to config.json.
+                    "Use built-in list" deletes your file again.
+  Settings profiles Save current settings as..., then Load / Overwrite / Delete from the same menu. Files are in
+                    the profiles folder next to config.json (a copy of config.json without camp timers and zoom memory).
+  Refresh, smoothing and text   feed read every 50 to 500 ms, redraw 15 / 30 / 60 per second, smooth movement between
+                    updates (off by default, adds up to one update of lag), text quality.
+  Alert popup (toast) stays 3 to 30 seconds (Hunt > Alerts has a free 1 to 60 box). Banner and Windows notification.
+  Hide radar windows from Alt-Tab   all radar windows become tool windows (no Alt-Tab entry, no taskbar button).
+  Vana'diel clock and zone timer    top right of every window: Vana'diel time and day, day / night, time in this zone.
+  Camped monster colour   seven colours here, any colour in Hunt > Display.
+  Hunt window > Display has all the new switches too.
+  Command line: "XI Radar.exe" --app-version prints the version. --data-dir=<folder> keeps config and lists elsewhere.

@@ -4,11 +4,19 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');   /
 const path = require('path');
 const fs = require('fs');
 
-if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
+const lib = require('./lib');
+const APP_VERSION = require('./package.json').version;
+const argOf = (name) => { const a = process.argv.find((x) => x.startsWith('--' + name + '=')); return a ? a.slice(name.length + 3) : null; };
+if (process.argv.includes('--app-version')) { console.log('XI Radar ' + APP_VERSION); try { const o = argOf('out'); if (o) fs.writeFileSync(o, 'XI Radar ' + APP_VERSION); } catch (e) {} process.exit(0); }
+const SMOKE = argOf('smoke');                              // --smoke=<result file>: start, draw a sample feed for a moment, write a result, quit
+if (!SMOKE && !app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
 // ---- config.json lives next to XI Radar.exe (falls back to %APPDATA%\xi-radar if that folder is read-only) ----
+// --data-dir=<folder> keeps config, markers, profiles and lists somewhere else (tests, a second copy)
 const exeDir = app.isPackaged ? path.dirname(process.execPath) : __dirname;
-let cfgPath = path.join(exeDir, 'config.json');
+const dataDir = argOf('data-dir') || (SMOKE ? path.join(require('os').tmpdir(), 'xi-radar-smoke') : exeDir);   // a smoke run never touches the real config
+if (dataDir !== exeDir) { try { fs.mkdirSync(dataDir, { recursive: true }); } catch (e) {} }
+let cfgPath = path.join(dataDir, 'config.json');
 const defaults = {
   feed: 'C:\\FFXI Forever\\XI Forever Offline\\Ashita\\addons\\radarfeed\\feed.json',
   maps: 'C:\\FFXI Forever\\XI Forever Offline\\Ashita\\addons\\radarplus\\maps',
@@ -24,9 +32,12 @@ const defaults = {
   // AP Radar 3 style: overlay radar, spawn alerts, hide with the game
   overlay: { on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.9, mapOpacity: 0, background: 0, timers: true, names: true, info: true },
   alerts: { on: true, nm: true, hunted: true, ph: true, unknown: true, unknownRange: 100, rules: [], sound: 'chime', volume: 0.7, repeat: false, repeatSec: 60,
-            mute: false, quiet: false, quietFrom: '23:00', quietTo: '07:00', toast: false, flash: true, respawnDue: true },
+            mute: false, quiet: false, quietFrom: '23:00', quietTo: '07:00', toast: false, flash: true, respawnDue: true, toastSec: 8 },
   hideUnfocused: false, gameProcs: ['pol', 'ffxi', 'xiloader', 'ashita-cli', 'ashita', 'windower', 'XI Radar', 'electron'],
   mapSet: {}, mapSetDefault: '', flag: null, flagLog: [], recentZones: [], showTrail: true, showGrid: false, rangeRing: 0, fadeAway: false, fadeOpacity: 0.35, mapSmooth: true, bigView: {},
+  // 1.0: info panel, objects, ranges, clock, refresh, profiles
+  hideTargetInCombat: false, targetPanel: true, hideObjects: false, showLamps: true, rangesOn: [], showClock: false, campColor: '#4fbf86',
+  refreshMs: 100, fps: 60, smooth: false, textQuality: 'normal', hideAltTab: false,
 };
 const WIDE = 1.6;                                      // the radar is a rectangle: this many times as wide as it is tall
 const FOOT = 60 + 24;                                 // zone/coords under the circle + the 24 px top bar
@@ -38,8 +49,9 @@ try {
     else if (raw[k] !== undefined && raw[k] !== null) cfg[k] = raw[k];
   }
 } catch (e) { /* first run or broken file: defaults */ }
-// sanity
+// sanity (also run again after a settings profile is loaded)
 const n = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
+function sanitizeAll() {
 cfg.mini.size = Math.max(160, Math.min(800, n(cfg.mini.size, 300)));
 if (!Array.isArray(cfg.hunt)) cfg.hunt = [];
 cfg.hunt = cfg.hunt.map((h) => (typeof h === 'string' ? { name: h } : h)).filter((h) => h && typeof h.name === 'string' && h.name.trim());
@@ -53,6 +65,16 @@ if (!Array.isArray(cfg.alerts.rules)) cfg.alerts.rules = [];
 for (const k of ['mapSet', 'bigView']) if (!cfg[k] || typeof cfg[k] !== 'object' || Array.isArray(cfg[k])) cfg[k] = {};
 for (const k of ['flagLog', 'recentZones']) if (!Array.isArray(cfg[k])) cfg[k] = [];
 cfg.big.w = Math.max(300, n(cfg.big.w, 640)); cfg.big.h = Math.max(300, n(cfg.big.h, 680));
+function sanitize1() {                                   // 1.0 settings
+  cfg.alerts.toastSec = Math.max(1, Math.min(60, n(Number(cfg.alerts.toastSec), 8)));
+  cfg.refreshMs = lib.refreshMs(cfg); cfg.fps = Math.round(1000 / lib.frameMs(cfg));
+  if (!['low', 'normal', 'high'].includes(cfg.textQuality)) cfg.textQuality = 'normal';
+  if (!Array.isArray(cfg.rangesOn)) cfg.rangesOn = [];
+  cfg.campColor = lib.campColors(cfg.campColor).normal;
+}
+sanitize1();
+}
+sanitizeAll();
 
 function writeCfg() {
   const txt = JSON.stringify(cfg, null, 2);
@@ -65,7 +87,7 @@ let saveTimer = null;
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(writeCfg, 400); }
 
 // ---- your own map markers (Mappy style), per zone, in markers.json next to config.json ----
-let markersPath = path.join(exeDir, 'markers.json');
+let markersPath = path.join(dataDir, 'markers.json');
 let markers = {};
 try { const m = JSON.parse(fs.readFileSync(markersPath, 'utf8').replace(/^\uFEFF/, '')); if (m && typeof m === 'object' && !Array.isArray(m)) markers = m; } catch (e) { /* none yet */ }
 function writeMarkers() {
@@ -109,26 +131,40 @@ function setFlag(f) {
 let legendWin = null;
 function showLegend() {
   if (legendWin && !legendWin.isDestroyed()) { legendWin.show(); legendWin.focus(); return; }
-  legendWin = new BrowserWindow({ width: 540, height: 600, title: 'XI Radar - Map legend', alwaysOnTop: true, autoHideMenuBar: true, backgroundColor: '#14120d' });
+  legendWin = new BrowserWindow({ width: 540, height: 600, title: 'XI Radar - Map legend', alwaysOnTop: true, autoHideMenuBar: true, backgroundColor: '#14120d', ...altTabOpts() });
   legendWin.setMenuBarVisibility(false);
   legendWin.loadFile(path.join(__dirname, 'legend.html'));
   legendWin.on('closed', () => { legendWin = null; });
 }
 
 let mini = null, big = null, huntWin = null, quitting = false, lastZone = null;
+// AP Radar's "hide from Alt-Tab": a tool window never shows in Alt-Tab (or the taskbar). It can only be chosen when a window is created,
+// so switching the setting rebuilds the open windows.
+let recreating = false;
+function altTabOpts() { return cfg.hideAltTab ? { type: 'toolbar', skipTaskbar: true } : {}; }
+function recreateWindows() {
+  const was = { mini: !!(mini && !mini.isDestroyed()), big: !!(big && !big.isDestroyed()), ov: !!(overlay && !overlay.isDestroyed()), hunt: !!(huntWin && !huntWin.isDestroyed()), nm: !!(nmWin && !nmWin.isDestroyed()), legend: !!(legendWin && !legendWin.isDestroyed()) };
+  const old = [mini, big, overlay, huntWin, nmWin, legendWin];
+  for (const w of old) if (w && !w.isDestroyed()) w.removeAllListeners('closed');
+  mini = big = overlay = huntWin = nmWin = legendWin = null;
+  recreating = true;                                  // the new windows come up first, so the app never sits with zero windows
+  createBig(); if (was.mini) createMini(); if (was.ov) createOverlay(); if (was.hunt) createHunt(); if (was.nm) openNMEditor(); if (was.legend) showLegend();
+  for (const w of old) if (w && !w.isDestroyed()) w.destroy();
+  setTimeout(() => { recreating = false; }, 1000);
+}
 const mapdefs = JSON.parse(fs.readFileSync(path.join(__dirname, 'mapdefs.json'), 'utf8'));
 let nmList = [];
 function loadNM() {
   // an NMList.txt next to the exe wins (so Jon can edit it), else the bundled one
-  for (const p of [path.join(exeDir, 'NMList.txt'), path.join(__dirname, 'NMList.txt')]) {
-    try { nmList = fs.readFileSync(p, 'utf8').split(/\r?\n/).map(s => s.trim().toLowerCase()).filter(Boolean); return; } catch (e) {}
+  for (const p of [path.join(dataDir, 'NMList.txt'), path.join(__dirname, 'NMList.txt')]) {
+    try { nmList = lib.nmMatchList(lib.parseNMText(fs.readFileSync(p, 'utf8'))); return; } catch (e) {}
   }
 }
 loadNM();
 // placeholder data: which mobs are placeholders for which NM (built from the server by phb/build_ph.py)
 let phData = {};
 function loadPH() {
-  for (const p of [path.join(exeDir, 'phdata.json'), path.join(__dirname, 'phdata.json')]) {
+  for (const p of [path.join(dataDir, 'phdata.json'), path.join(__dirname, 'phdata.json')]) {
     try { phData = JSON.parse(fs.readFileSync(p, 'utf8')); return; } catch (e) {}
   }
 }
@@ -212,6 +248,7 @@ function trackTod(d) {
   todPrev.ents = cur;
   if (changed) { save(); pushCfg(); }
 }
+function initData() { return { cfg, mapdefs, nmList, phData, markers, ranges: rangeTable.table }; }
 function sendAll(ch, data) {
   for (const w of [mini, big, huntWin, overlay]) if (w && !w.isDestroyed()) w.webContents.send(ch, data);
 }
@@ -249,12 +286,12 @@ function createMini() {
   mini = new BrowserWindow({
     x: b.x, y: b.y, width: Math.round(cfg.mini.size * WIDE), height: cfg.mini.size + FOOT,
     frame: false, transparent: true, alwaysOnTop: true, resizable: false, maximizable: false, fullscreenable: false,
-    hasShadow: false, skipTaskbar: false, title: 'XI Radar', backgroundColor: '#00000000',
+    hasShadow: false, skipTaskbar: false, title: 'XI Radar', backgroundColor: '#00000000', ...altTabOpts(),
     webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false },
   });
   mini.setAlwaysOnTop(true, 'screen-saver');
   mini.loadFile(path.join(__dirname, 'index.html'), { query: { mode: 'mini' } });
-  mini.webContents.on('did-finish-load', () => { mini.webContents.send('init', { cfg, mapdefs, nmList, phData, markers }); if (lastFeedData) mini.webContents.send('zonemobs', zoneMsg(lastFeedData.zone)); applyLock(); });
+  mini.webContents.on('did-finish-load', () => { mini.webContents.send('init', initData()); if (lastFeedData) mini.webContents.send('zonemobs', zoneMsg(lastFeedData.zone)); applyLock(); });
   mini.on('moved', () => { if (!mini || mini.isDestroyed()) return; const r = mini.getBounds(); cfg.mini.x = r.x; cfg.mini.y = r.y; save(); });
   mini.on('closed', () => { mini = null; if (!quitting) { cfg.showMini = false; save(); } if (!big || big.isDestroyed()) app.quit(); });
 }
@@ -271,12 +308,12 @@ function createBig() {
   big = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height,
     frame: false, transparent: true, alwaysOnTop: true, resizable: false, maximizable: false, fullscreenable: false,
-    hasShadow: false, skipTaskbar: false, title: 'XI Radar - Map', backgroundColor: '#00000000',
+    hasShadow: false, skipTaskbar: false, title: 'XI Radar - Map', backgroundColor: '#00000000', ...altTabOpts(),
     webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false },
   });
   big.setAlwaysOnTop(true, 'screen-saver');
   big.loadFile(path.join(__dirname, 'index.html'), { query: { mode: 'big' } });
-  big.webContents.on('did-finish-load', () => { big.webContents.send('init', { cfg, mapdefs, nmList, phData, markers }); if (pendingForm) { const f = pendingForm; pendingForm = null; setTimeout(() => { if (big && !big.isDestroyed()) big.webContents.send('markerForm', f); }, 300); } if (lastFeedData) big.webContents.send('zonemobs', zoneMsg(lastFeedData.zone)); applyLock(); });
+  big.webContents.on('did-finish-load', () => { big.webContents.send('init', initData()); if (pendingForm) { const f = pendingForm; pendingForm = null; setTimeout(() => { if (big && !big.isDestroyed()) big.webContents.send('markerForm', f); }, 300); } if (lastFeedData) big.webContents.send('zonemobs', zoneMsg(lastFeedData.zone)); applyLock(); });
   big.on('moved', () => { if (!big || big.isDestroyed()) return; const r = big.getBounds(); cfg.big.x = r.x; cfg.big.y = r.y; save(); });
   big.on('closed', () => { big = null; app.quit(); });
 }
@@ -288,12 +325,12 @@ function createOverlay() {
   const b = onScreen(overlayBounds()); cfg.overlay.x = b.x; cfg.overlay.y = b.y;
   overlay = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height, frame: false, transparent: true, alwaysOnTop: true, resizable: false, maximizable: false, fullscreenable: false,
-    hasShadow: false, skipTaskbar: true, focusable: false, title: 'XI Radar - Overlay', backgroundColor: '#00000000', show: false,
+    hasShadow: false, skipTaskbar: true, focusable: false, title: 'XI Radar - Overlay', backgroundColor: '#00000000', show: false, ...(cfg.hideAltTab ? { type: 'toolbar' } : {}),
     webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false },
   });
   overlay.setAlwaysOnTop(true, 'screen-saver');
   overlay.loadFile(path.join(__dirname, 'index.html'), { query: { mode: 'overlay' } });
-  overlay.webContents.on('did-finish-load', () => { overlay.webContents.send('init', { cfg, mapdefs, nmList, phData, markers }); applyLock(); if (!focusHidden) overlay.showInactive(); });
+  overlay.webContents.on('did-finish-load', () => { overlay.webContents.send('init', initData()); applyLock(); if (!focusHidden) overlay.showInactive(); });
   overlay.on('closed', () => { overlay = null; });
 }
 function toggleOverlay() {
@@ -344,8 +381,83 @@ function setFocusHidden(hide) {
 }
 function applyFocusWatch() { if (cfg.hideUnfocused) startFocusWatch(); else stopFocusWatch(); }
 
+// ---- custom ranges (AP Radar 3 "Custom Ranges"): ranges.json next to config.json is a small editable table of ring radii ----
+const rangesFile = path.join(dataDir, 'ranges.json');
+let rangeTable = lib.loadRangeTable(rangesFile);
+function reloadRanges() { rangeTable = lib.loadRangeTable(rangesFile); sendAll('ranges', rangeTable.table); }
+function toggleRange(name) {
+  const at = cfg.rangesOn.findIndex((r) => r.toLowerCase() === name.toLowerCase());
+  if (at >= 0) cfg.rangesOn.splice(at, 1); else cfg.rangesOn.push(name);
+  save(); pushCfg();
+}
+
+// ---- settings profiles: named copies of config.json in profiles/ ----
+const profilesDir = path.join(dataDir, 'profiles');
+function loadProfileNamed(name) {
+  const p = lib.loadProfile(profilesDir, name);
+  if (!p) return false;
+  const altBefore = !!cfg.hideAltTab;
+  lib.applyProfile(cfg, p);
+  cfg.mapsBundled = path.join(exeDir, 'maps');
+  sanitizeAll();
+  if (mini && !mini.isDestroyed()) mini.setBounds(onScreen(miniBounds()));
+  if (big && !big.isDestroyed()) big.setBounds(onScreen(bigBounds()));
+  if (overlay && !overlay.isDestroyed()) overlay.setBounds(onScreen(overlayBounds()));
+  const has = (w) => !!(w && !w.isDestroyed());
+  if (cfg.overlay.on && !has(overlay)) createOverlay(); else if (!cfg.overlay.on && has(overlay)) overlay.close();
+  if (cfg.showMini && !has(mini)) createMini(); else if (!cfg.showMini && has(mini)) mini.close();
+  if (!!cfg.hideAltTab !== altBefore) recreateWindows();
+  applyLock(); applyFocusWatch(); save(); pushCfg();
+  return true;
+}
+// a tiny window that asks for one line of text (Electron has no prompt())
+let askWin = null;
+function askName(title, initial, cb) {
+  if (askWin && !askWin.isDestroyed()) askWin.close();
+  askWin = new BrowserWindow({ width: 360, height: 150, title: 'XI Radar', alwaysOnTop: true, autoHideMenuBar: true, resizable: false, minimizable: false, maximizable: false, backgroundColor: '#14120d',
+    webPreferences: { nodeIntegration: true, contextIsolation: false } });
+  askWin.setMenuBarVisibility(false);
+  askWin.loadFile(path.join(__dirname, 'namebox.html'), { query: { title, v: initial || '' } });
+  const w = askWin;
+  const onRes = (e, v) => { if (e.sender !== w.webContents) return; ipcMain.removeListener('namebox:result', onRes); if (!w.isDestroyed()) w.close(); if (v) cb(String(v)); };
+  ipcMain.on('namebox:result', onRes);
+  w.on('closed', () => ipcMain.removeListener('namebox:result', onRes));
+}
+
+// ---- in-app NM list editor: writes NMList.txt next to config.json (it overrides the list built into the app) ----
+let nmWin = null;
+const nmFile = () => path.join(dataDir, 'NMList.txt');
+function openNMEditor() {
+  if (nmWin && !nmWin.isDestroyed()) { nmWin.show(); nmWin.focus(); return; }
+  nmWin = new BrowserWindow({ width: 420, height: 640, title: 'XI Radar - NM list', alwaysOnTop: true, autoHideMenuBar: true, backgroundColor: '#14120d', ...altTabOpts(),
+    webPreferences: { nodeIntegration: true, contextIsolation: false } });
+  nmWin.setMenuBarVisibility(false);
+  nmWin.loadFile(path.join(__dirname, 'nmedit.html'));
+  nmWin.on('closed', () => { nmWin = null; });
+}
+function readNMText() {
+  for (const [p, custom] of [[nmFile(), true], [path.join(__dirname, 'NMList.txt'), false]]) {
+    try { return { text: lib.parseNMText(fs.readFileSync(p, 'utf8')).join('\n'), custom, path: nmFile() }; } catch (err) { /* try the next */ }
+  }
+  return { text: '', custom: false, path: nmFile() };
+}
+ipcMain.handle('nm:get', () => readNMText());
+ipcMain.handle('nm:save', (e, text) => {
+  const list = lib.parseNMText(text);
+  try { fs.writeFileSync(nmFile(), lib.serializeNM(list)); } catch (err) { return { ok: false, error: 'cannot write ' + nmFile() + ': ' + err.code }; }
+  loadNM(); sendAll('nm', nmList);
+  return { ok: true, count: list.length, path: nmFile(), text: list.join('\n') };
+});
+ipcMain.handle('nm:reset', () => {
+  try { fs.unlinkSync(nmFile()); } catch (err) { if (err.code !== 'ENOENT') return { ok: false, error: 'cannot delete ' + nmFile() }; }
+  loadNM(); sendAll('nm', nmList);
+  return { ok: true };
+});
+ipcMain.handle('nm:target', () => { const d = lastFeedData; const t = d && d.target && (d.e || []).find((x) => x && x.i === d.target); return t && t.n ? t.n : null; });
+ipcMain.on('nm:open', openNMEditor);
+
 // ---- spawn alerts (AP Radar 3: Spawn Alerts / Global Watch List / Play alert on spawn / toast) ----
-let spawnLogPath = path.join(exeDir, 'spawnlog.json'), spawnLog = [];
+let spawnLogPath = path.join(dataDir, 'spawnlog.json'), spawnLog = [];
 try { const l = JSON.parse(fs.readFileSync(spawnLogPath, 'utf8')); if (Array.isArray(l)) spawnLog = l.slice(-300); } catch (e) {}
 let slTimer = null;
 function saveSpawnLog() { clearTimeout(slTimer); slTimer = setTimeout(() => { const t = JSON.stringify(spawnLog.slice(-300)); try { fs.writeFileSync(spawnLogPath, t); } catch (e) { try { spawnLogPath = path.join(app.getPath('userData'), 'spawnlog.json'); fs.writeFileSync(spawnLogPath, t); } catch (e2) {} } }, 500); }
@@ -386,7 +498,13 @@ function fireAlert(entry, hit) {
   const text = entry.name + (entry.i != null ? ' #' + entry.i : '') + '  ' + entry.ev + (entry.why ? ' (' + entry.why + ')' : '') + (entry.d != null ? '  ' + entry.d + 'y' : '');
   for (const w of [mini, big, overlay]) if (w && !w.isDestroyed()) w.webContents.send('spawnAlert', { text, color: hit.color, flash: A.flash !== false, play: !silent && w === player, sound: hit.sound, volume: A.volume });
   if (player === huntWin && !silent) huntWin.webContents.send('playSound', { sound: hit.sound, volume: A.volume });
-  if (A.toast && !silent && Notification.isSupported()) { try { new Notification({ title: 'XI Radar: ' + entry.name + ' ' + entry.ev, body: (entry.why || '') + (entry.zoneName ? '  in ' + entry.zoneName : '') + (entry.d != null ? ', ' + entry.d + ' yalms' : ''), silent: true }).show(); } catch (e) {} }
+  if (A.toast && !silent && Notification.isSupported()) {
+    try {
+      const nt = new Notification({ title: 'XI Radar: ' + entry.name + ' ' + entry.ev, body: (entry.why || '') + (entry.zoneName ? '  in ' + entry.zoneName : '') + (entry.d != null ? ', ' + entry.d + ' yalms' : ''), silent: true });
+      nt.show();
+      setTimeout(() => { try { nt.close(); } catch (e2) {} }, lib.toastMs(cfg));        // our own timeout: Windows would pick one itself
+    } catch (e) {}
+  }
 }
 const spawnSt = { zone: null, first: true, ents: new Map() };   // i -> { alive, lastSeen, lastAlert }
 function checkSpawns(d) {
@@ -438,6 +556,7 @@ ipcMain.on('alerts:set', (e, patch) => {
   if ('sound' in patch && ['none', 'beep', 'chime', 'ding', 'alarm', 'low'].includes(patch.sound)) A.sound = patch.sound;
   if ('volume' in patch) A.volume = Math.max(0, Math.min(1, Number(patch.volume) || 0));
   if ('repeatSec' in patch) A.repeatSec = Math.max(10, Math.min(3600, Number(patch.repeatSec) || 60));
+  if ('toastSec' in patch) A.toastSec = Math.max(1, Math.min(60, Math.round(Number(patch.toastSec) || 8)));
   if ('unknownRange' in patch) A.unknownRange = Math.max(10, Math.min(500, Number(patch.unknownRange) || 100));
   for (const k of ['quietFrom', 'quietTo']) if (k in patch && /^\d{1,2}:\d{2}$/.test(String(patch[k]))) A[k] = String(patch[k]);
   save(); pushCfg();
@@ -467,7 +586,7 @@ function createHunt() {
   const b = onScreen({ x: hw.x, y: hw.y, width: hw.w, height: hw.h });
   huntWin = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 340, minHeight: 320, backgroundColor: '#14120d',
-    alwaysOnTop: true, title: 'XI Radar - Hunt', autoHideMenuBar: true,
+    alwaysOnTop: true, title: 'XI Radar - Hunt', autoHideMenuBar: true, ...altTabOpts(),
     webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false },
   });
   huntWin.setMenuBarVisibility(false);
@@ -490,7 +609,7 @@ ipcMain.on('hunt:toggle', (e, d) => {
   else { const h = { name: d.name }; if (d.id != null) { h.id = d.id; h.zone = d.zone; } cfg.hunt.push(h); }
   save(); pushCfg();
 });
-const CFG_FLAGS = new Set(['showSpell', 'showJA', 'showPC', 'showPCNames', 'partyOnly', 'showId', 'showAggro', 'showLink', 'showSight', 'camp', 'campAll', 'showMobs', 'showNPC', 'showNames', 'showHP', 'showDist', 'targetLine', 'hideFloors', 'huntAlert']);
+const CFG_FLAGS = new Set(['showSpell', 'showJA', 'showPC', 'showPCNames', 'partyOnly', 'showId', 'showAggro', 'showLink', 'showSight', 'camp', 'campAll', 'showMobs', 'showNPC', 'showNames', 'showHP', 'showDist', 'targetLine', 'hideFloors', 'huntAlert', 'hideTargetInCombat', 'targetPanel', 'hideObjects', 'showLamps', 'showClock', 'smooth', 'hideAltTab']);
 ipcMain.on('cfg:set', (e, d) => {
   if (!d || typeof d.key !== 'string') return;
   if (d.key.startsWith('filters.')) {
@@ -499,9 +618,13 @@ ipcMain.on('cfg:set', (e, d) => {
     if (!cfg.filters || typeof cfg.filters !== 'object') cfg.filters = {};
     cfg.filters[g] = { mode: ['off', 'show', 'hide'].includes(v.mode) ? v.mode : 'off', text: String(v.text || '').slice(0, 300) };
   } else if (d.key === 'blipSize') cfg.blipSize = Math.max(0.5, Math.min(2.5, Number(d.value) || 1));
+  else if (d.key === 'refreshMs' || d.key === 'fps') { cfg[d.key] = Number(d.value); sanitize1(); }
+  else if (d.key === 'textQuality') { cfg.textQuality = String(d.value); sanitize1(); }
+  else if (d.key === 'campColor') { cfg.campColor = String(d.value); sanitize1(); }
   else if (CFG_FLAGS.has(d.key)) cfg[d.key] = !!d.value;
   else return;
   save(); pushCfg();
+  if (d.key === 'hideAltTab') setTimeout(recreateWindows, 50);
 });
 ipcMain.on('tod:remove', (e, d) => { if (d && cfg.tod && cfg.tod[d.zone]) { delete cfg.tod[d.zone][d.i]; save(); pushCfg(); } });
 ipcMain.on('tod:clear', (e, d) => { if (!cfg.tod) return; if (d && d.zone != null) delete cfg.tod[d.zone]; else cfg.tod = {}; save(); pushCfg(); });
@@ -622,12 +745,16 @@ function mapMenu(info, isBig) {
   return out;
 }
 ipcMain.on('menu', (e, info) => {
-  const win = BrowserWindow.fromWebContents(e.sender) || big || mini; const isBig = win === big;
+  const win = BrowserWindow.fromWebContents(e.sender) || big || mini;
+  Menu.buildFromTemplate(menuTemplate(info, win)).popup({ window: win });
+});
+function menuTemplate(info, win) {
+  const isBig = win === big;
   const set = (k) => () => { cfg[k] = !cfg[k]; save(); pushCfg(); };
   const size = (label, s) => ({ label, type: 'radio', checked: cfg.mini.size === s, click: () => setSize(s) });
   const opKey = isBig ? 'bigOpacity' : 'opacity';
   const op = (label, o) => ({ label, type: 'radio', checked: Math.abs(cfg[opKey] - o) < 0.01, click: () => { cfg[opKey] = o; save(); pushCfg(); } });
-  Menu.buildFromTemplate([
+  return [
     ...mapMenu(info, isBig),
     { label: 'Locked (click-through)    Ctrl+Alt+L', type: 'checkbox', checked: cfg.locked, click: toggleLock },
     { label: 'Rotate with facing    Ctrl+Alt+R', type: 'checkbox', checked: cfg.rotate, click: set('rotate') },
@@ -672,6 +799,45 @@ ipcMain.on('menu', (e, info) => {
       { label: 'Watch current target', click: () => { const t = lastFeedData && (lastFeedData.e || []).find((x) => x.i === lastFeedData.target); if (t && t.n) { cfg.alerts.rules.push({ text: t.n, sound: cfg.alerts.sound, on: true }); save(); pushCfg(); } } },
       { label: 'Alert settings, watch list and spawn log (Hunt window, Alerts tab)', click: () => { createHunt(); setTimeout(() => { if (huntWin && !huntWin.isDestroyed()) huntWin.webContents.send('tab', 'alerts'); }, 400); } },
     ] },
+    { label: 'Info panel and objects', submenu: [
+      { label: 'Target and player info panel (level, flags, job, MP, TP)', type: 'checkbox', checked: cfg.targetPanel !== false, click: set('targetPanel') },
+      { label: 'Hide target info while I am engaged', type: 'checkbox', checked: !!cfg.hideTargetInCombat, click: set('hideTargetInCombat') },
+      { label: 'Hide objects and doors', type: 'checkbox', checked: !!cfg.hideObjects, click: set('hideObjects') },
+      { label: 'Keep lamps and show lit / unlit (Nyzul Isle)', type: 'checkbox', checked: cfg.showLamps !== false, click: () => { cfg.showLamps = cfg.showLamps === false; save(); pushCfg(); } },
+    ] },
+    { label: 'Custom ranges (spell, ability, weapon)', submenu: [
+      ...rangeTable.table.map((r) => ({ label: r.name + '   ' + r.yalms + 'y', type: 'checkbox', checked: cfg.rangesOn.some((x) => x.toLowerCase() === r.name.toLowerCase()), click: () => toggleRange(r.name) })),
+      ...(rangeTable.error ? [{ label: 'ranges.json problem: ' + rangeTable.error + ' (defaults in use)', enabled: false }] : []),
+      { type: 'separator' },
+      { label: 'Edit the range table (ranges.json)...', click: () => { lib.writeDefaultRanges(rangesFile); shell.openPath(rangesFile); } },
+      { label: 'Reload the table', click: reloadRanges },
+      { label: 'All rings off', enabled: cfg.rangesOn.length > 0, click: () => { cfg.rangesOn = []; save(); pushCfg(); } },
+    ] },
+    { label: "Vana'diel clock and zone timer", type: 'checkbox', checked: !!cfg.showClock, click: set('showClock') },
+    { label: 'Camped monster colour', submenu: [['Green (default)', '#4fbf86'], ['Cyan', '#3de0d0'], ['Orange', '#ff9f1a'], ['Pink', '#ff69b4'], ['Violet', '#b57bff'], ['Yellow', '#ffe14a'], ['White', '#ffffff']].map(([l, c]) => ({ label: l, type: 'radio', checked: cfg.campColor === c, click: () => { cfg.campColor = c; save(); pushCfg(); } })).concat([{ label: 'Other colour: Hunt window > Display', enabled: false }]) },
+    { label: 'Refresh, smoothing and text', submenu: [
+      { label: 'Read the feed every', submenu: [50, 100, 200, 500].map((ms) => ({ label: ms + ' ms' + (ms === 100 ? ' (default)' : ''), type: 'radio', checked: cfg.refreshMs === ms, click: () => { cfg.refreshMs = ms; save(); pushCfg(); } })) },
+      { label: 'Redraw at most', submenu: [15, 30, 60].map((f) => ({ label: f + ' per second' + (f === 60 ? ' (default)' : ''), type: 'radio', checked: cfg.fps === f, click: () => { cfg.fps = f; save(); pushCfg(); } })) },
+      { label: 'Smooth movement between updates', type: 'checkbox', checked: !!cfg.smooth, click: set('smooth') },
+      { label: 'Text quality', submenu: [['low', 'Low (fastest)'], ['normal', 'Normal'], ['high', 'High (crisp)']].map(([v, l]) => ({ label: l, type: 'radio', checked: cfg.textQuality === v, click: () => { cfg.textQuality = v; save(); pushCfg(); } })) },
+    ] },
+    { label: 'Alert popup (toast) stays', submenu: [3, 5, 8, 15, 30].map((s) => ({ label: s + ' seconds' + (s === 8 ? ' (default)' : ''), type: 'radio', checked: cfg.alerts.toastSec === s, click: () => { cfg.alerts.toastSec = s; save(); pushCfg(); } })) },
+    { label: 'Hide radar windows from Alt-Tab', type: 'checkbox', checked: !!cfg.hideAltTab, click: () => { cfg.hideAltTab = !cfg.hideAltTab; save(); pushCfg(); setTimeout(recreateWindows, 50); } },
+    { label: 'Edit NM list...', click: openNMEditor },
+    { label: 'Settings profiles', submenu: (() => {
+      const names = lib.listProfiles(profilesDir);
+      return [
+        { label: 'Save current settings as...', click: () => askName('Save settings as profile', '', (nm) => { try { lib.saveProfile(profilesDir, nm, cfg); } catch (err) { /* bad name or read-only folder */ } }) },
+        ...(names.length ? [{ type: 'separator' }] : [{ label: '(no profiles yet)', enabled: false }]),
+        ...names.map((nm) => ({ label: nm, submenu: [
+          { label: 'Load', click: () => loadProfileNamed(nm) },
+          { label: 'Overwrite with current settings', click: () => { try { lib.saveProfile(profilesDir, nm, cfg); } catch (err) { /* ignore */ } } },
+          { label: 'Delete', click: () => lib.deleteProfile(profilesDir, nm) },
+        ] })),
+        { type: 'separator' },
+        { label: 'Open the profiles folder', click: () => { try { fs.mkdirSync(profilesDir, { recursive: true }); } catch (err) { /* ignore */ } shell.openPath(profilesDir); } },
+      ];
+    })() },
     { label: 'Hunt list', submenu: [
       { label: 'Add current target', click: addHuntTarget },
       { label: 'Alert (flash + beep)', type: 'checkbox', checked: cfg.huntAlert, click: set('huntAlert') },
@@ -692,14 +858,14 @@ ipcMain.on('menu', (e, info) => {
     { type: 'separator' },
     { label: 'Open config folder', click: () => shell.showItemInFolder(cfgPath) },
     { label: 'Quit', click: () => app.quit() },
-  ]).popup({ window: win });
-});
+  ];
+}
 
 // ---- feed: read the file the radarfeed addon writes, hand it to the windows ----
 // stale = file missing, or not rewritten for 3 s (game closed, zoning, alt-tabbed with the game paused)
-let lastRaw = '', reading = false, lastState = '', lastFeedData = null;
+let lastRaw = '', reading = false, lastState = '', lastFeedData = null, feedZone = null, zoneSince = Date.now();
 function stale(reason) { if (lastState !== reason) { lastState = reason; } sendAll('feed', { stale: true, reason }); }
-setInterval(() => {
+function pollOnce() {
   if (reading) return;
   reading = true;
   fs.stat(cfg.feed, (err, st) => {
@@ -710,9 +876,10 @@ setInterval(() => {
       if (err2 || !raw) return;                          // mid-rename by the addon: try next tick
       if (raw === lastRaw) return;
       try {
-        const d = JSON.parse(raw);
-        if (!d || typeof d !== 'object' || !d.me) return;
-        if (!Array.isArray(d.e)) d.e = [];
+        const d = lib.parseFeed(raw);                    // adds the 1.0 fields (me.s, tp, mp, job, e[].anim, flags) as null when the addon is older
+        if (!d) return;
+        if (d.zone !== feedZone) { feedZone = d.zone; zoneSince = Date.now(); }
+        d.zs = zoneSince;                                // when you entered this zone (zone timer)
         lastRaw = raw; lastState = 'ok'; lastFeedData = d; let fresh = false;
         if (d.zone !== lastZone && d.zone != null) { cfg.recentZones = [Number(d.zone)].concat((cfg.recentZones || []).filter((z) => z !== Number(d.zone))).slice(0, 12); save(); }
         if (d.zone !== lastZone && cfg.zoneZoom && cfg.zoneZoom[d.zone]) { const zz = cfg.zoneZoom[d.zone]; cfg.zoom = zz.z || cfg.zoom; cfg.bigZoom = zz.b || cfg.bigZoom; pushCfg(); }
@@ -726,9 +893,79 @@ setInterval(() => {
       } catch (e) { /* caught mid-write, next tick */ }
     });
   });
-}, 100);
+}
+(function pollLoop() { try { pollOnce(); } catch (err) { reading = false; } setTimeout(pollLoop, lib.refreshMs(cfg)); })();
 
+// --smoke=<file>: start with a sample feed (new and old style entities), draw every window for a few seconds, report errors, quit.
+function runSmoke() {
+  const feedFile = path.join(dataDir, 'smoke-feed.json');
+  const sample = () => JSON.stringify({ t: process.uptime(), zone: 100, me: { i: 1, n: 'Smoke', x: 0, y: 0, z: 0, yaw: 0.5, hp: 100, s: 1, tp: 1500, mp: 321, job: 7, lvl: 75, sj: 5, slvl: 37 }, target: 5,
+    e: [{ i: 5, n: 'Forest Hare', k: 'm', x: 10, y: 5, z: 0, hp: 80, s: 1, anim: 0, flags: 512 }, { i: 6, n: 'Runic Lamp', k: 'n', x: -8, y: 3, z: 0, hp: 100, s: 0, anim: Math.floor(Date.now() / 2500) % 2, flags: 512 },
+      { i: 7, n: 'Door', k: 'n', x: 4, y: -9, z: 0, hp: 100, s: 0 }, { i: 8, n: 'Old Style Mob', k: 'm', x: 20, y: 20, z: 0, hp: 100, s: 0 }], cast: [{ i: 5, a: 'Cure', k: 's' }] });
+  fs.writeFileSync(feedFile, sample());
+  const keep = setInterval(() => { try { fs.writeFileSync(feedFile, sample()); } catch (err) { /* ignore */ } }, 400);
+  if (process.env.XIR_MAPS) cfg.maps = process.env.XIR_MAPS;               // optional: read the real map pictures so screenshots show a map
+  cfg.feed = feedFile; cfg.showMini = true; cfg.overlay.on = true; cfg.locked = false;
+  Object.assign(cfg, { showClock: true, smooth: true, targetPanel: true, rangesOn: [rangeTable.table[0].name, rangeTable.table[1].name], hideObjects: false, showLamps: true });
+  createBig(); createMini(); createOverlay();
+  const result = { version: APP_VERSION, windows: {}, errors: [] };
+  setTimeout(async () => {
+    try {
+      for (const [name, w] of [['big', big], ['mini', mini], ['overlay', overlay]]) {
+        if (!w || w.isDestroyed()) { result.errors.push(name + ' window missing'); continue; }
+        const r = await w.webContents.executeJavaScript('({ vis: document.visibilityState, frames: window.__frames || 0, err: window.__err || null, hasCfg: typeof cfg !== "undefined" && !!cfg, feedOk: !!(typeof lastGood !== "undefined" && lastGood && lastGood.me && lastGood.me.s === 1 && lastGood.me.job === 7) })');
+        result.windows[name] = r;
+        if (r.err) result.errors.push(name + ': ' + r.err);
+        if (!r.frames) result.errors.push(name + ' drew no frames');
+        if (!r.hasCfg) result.errors.push(name + ' has no cfg');
+        if (!r.feedOk) result.errors.push(name + ' did not receive the sample feed');
+      }
+    } catch (err) { result.errors.push('smoke: ' + err.message); }
+    if (process.env.XIR_SHOTS) {                         // optional: PNG of every window, to look at
+      for (const [name, w] of [['big', big], ['mini', mini], ['overlay', overlay]]) { try { const img = await w.webContents.capturePage(); fs.writeFileSync(path.join(process.env.XIR_SHOTS, name + '.png'), img.toPNG()); } catch (err) { result.errors.push('shot ' + name + ': ' + err.message); } }
+    }
+    try {                                                // NM editor round trip through the real IPC handlers, and a profile save / change / load
+      const call = (c, ...a) => big.webContents.executeJavaScript('require("electron").ipcRenderer.invoke(' + JSON.stringify(c) + a.map((x) => ',' + JSON.stringify(x)).join('') + ')');
+      const s = await call('nm:save', 'Smoke NM One\nsmoke nm one\nSmoke NM Two');
+      const g = await call('nm:get');
+      if (!s.ok || s.count !== 2 || !g.custom || g.text !== 'Smoke NM One\nSmoke NM Two' || !nmList.includes('smoke nm two')) result.errors.push('nm editor: ' + JSON.stringify([s, g]));
+      const r = await call('nm:reset'), g2 = await call('nm:get');
+      if (!r.ok || g2.custom || nmList.includes('smoke nm two') || !nmList.length) result.errors.push('nm reset: ' + JSON.stringify([r, g2]));
+      cfg.zoom = 3; cfg.hideAltTab = false; lib.saveProfile(profilesDir, 'smoke', cfg);
+      cfg.zoom = 1; cfg.rangesOn = [];
+      if (!loadProfileNamed('smoke') || cfg.zoom !== 3 || !cfg.rangesOn.length) result.errors.push('profile load: zoom ' + cfg.zoom);
+      cfg.hideAltTab = true; lib.saveProfile(profilesDir, 'smoke-alt', cfg); cfg.hideAltTab = false;
+      if (!loadProfileNamed('smoke-alt') || !cfg.hideAltTab) result.errors.push('profile alt-tab load');
+      await new Promise((res) => setTimeout(res, 1500));           // windows were rebuilt as tool windows: they must still be alive and drawing
+      for (const [name, w] of [['big', big], ['mini', mini], ['overlay', overlay]]) {
+        if (!w || w.isDestroyed()) { result.errors.push(name + ' gone after alt-tab rebuild'); continue; }
+        const fr = await w.webContents.executeJavaScript('window.__frames > 0 && !window.__err');
+        if (!fr) result.errors.push(name + ' not drawing after alt-tab rebuild');
+      }
+      result.profiles = lib.listProfiles(profilesDir);
+    } catch (err) { result.errors.push('roundtrip: ' + err.message); }
+    try {                                                // Hunt window: Display tab has the 1.0 switches, Alerts tab has the toast timeout, NM editor window loads
+      createHunt(); await new Promise((res) => setTimeout(res, 1500));
+      const hv = await huntWin.webContents.executeJavaScript('(() => { document.querySelector(\'.tab[data-t="opts"]\').click(); const o = document.getElementById("list").innerHTML; document.querySelector(\'.tab[data-t="alerts"]\').click(); const a = document.getElementById("list").innerHTML; return { opts: /Refresh rate and look/.test(o) && /data-sel="refreshMs"/.test(o) && /data-opt="hideAltTab"/.test(o), toast: /data-tsec/.test(a) }; })()');
+      if (!hv.opts) result.errors.push('hunt Display tab lacks the 1.0 options');
+      if (!hv.toast) result.errors.push('hunt Alerts tab lacks the toast timeout');
+      openNMEditor(); await new Promise((res) => setTimeout(res, 1000));
+      const nv = await nmWin.webContents.executeJavaScript('document.getElementById("t").value.length');
+      if (!(nv > 100)) result.errors.push('NM editor did not load the list (' + nv + ')');
+      askName('smoke', 'x', () => {}); await new Promise((res) => setTimeout(res, 600));
+      const av = await askWin.webContents.executeJavaScript('document.getElementById("v").value');
+      if (av !== 'x') result.errors.push('name box did not load');
+      askWin.close();
+    } catch (err) { result.errors.push('windows: ' + err.message); }
+    try { const t = menuTemplate({ at: { x: 1, y: 2, z: 0 }, zone: 100 }, big); Menu.buildFromTemplate(t); result.menuItems = t.length; } catch (err) { result.errors.push('menu: ' + err.message); }
+    result.ok = result.errors.length === 0;
+    try { fs.writeFileSync(SMOKE, JSON.stringify(result, null, 2)); } catch (err) { /* ignore */ }
+    clearInterval(keep); quitting = true;
+    app.exit(result.ok ? 0 : 1);
+  }, 4500);
+}
 app.whenReady().then(() => {
+  if (SMOKE) { runSmoke(); return; }
   writeCfg();                                            // first run: create config.json right away
   createBig();
   if (cfg.showMini) createMini();
@@ -745,4 +982,4 @@ app.whenReady().then(() => {
 app.on('second-instance', () => { if (cfg.locked) { cfg.locked = false; applyLock(); save(); } setFocusHidden(false); if (big && !big.isDestroyed()) big.show(); if (mini && !mini.isDestroyed()) mini.show(); });
 app.on('before-quit', () => { quitting = true; clearTimeout(saveTimer); writeCfg(); clearTimeout(mSaveTimer); writeMarkers(); });
 app.on('will-quit', () => { globalShortcut.unregisterAll(); stopFocusWatch(); });
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', () => { if (!recreating) app.quit(); });

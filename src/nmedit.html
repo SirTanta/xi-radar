@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>XI Radar - NM list</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14120d; color: #e8e0c8; font: 12px Segoe UI, Arial; }
+  body { display: flex; flex-direction: column; padding: 8px; box-sizing: border-box; gap: 6px; }
+  #top { display: flex; align-items: center; gap: 6px; }
+  #top b { flex: 1; }
+  input, textarea { background: #0f0d09; color: #fff3c8; border: 1px solid #6b5f40; padding: 4px 6px; font: 12px Consolas, Segoe UI, Arial; box-sizing: border-box; }
+  textarea { flex: 1; width: 100%; resize: none; white-space: pre; }
+  button { background: #2a2417; color: #e8e0c8; border: 1px solid #6b5f40; border-radius: 3px; font: 12px Segoe UI, Arial; padding: 3px 9px; cursor: pointer; }
+  button:hover { border-color: #ffd23a; background: #4a3f22; }
+  #msg { color: #9a8f70; flex: 1; }
+  #msg.err { color: #ff8a8a; }
+  #bar { display: flex; gap: 6px; align-items: center; }
+</style></head>
+<body>
+<div id="top"><b>Notorious monsters (one name per line)</b><span id="count"></span></div>
+<div id="bar"><input id="find" placeholder="find a name" spellcheck="false" style="flex:1"><button id="addt" title="Add the monster you are targeting">Add target</button><button id="sort">Sort A-Z</button></div>
+<textarea id="t" spellcheck="false"></textarea>
+<div id="bar"><span id="msg"></span><button id="reset" title="Delete your NMList.txt and use the list built into XI Radar">Use built-in list</button><button id="revert">Revert</button><button id="save">Save</button></div>
+<script>
+const { ipcRenderer } = require('electron');
+const $ = (id) => document.getElementById(id);
+let original = '';
+function msg(t, err) { $('msg').textContent = t; $('msg').className = err ? 'err' : ''; }
+function count() { const n = new Set($('t').value.split(/\r?\n/).map((s) => s.trim().toLowerCase()).filter(Boolean)).size; $('count').textContent = n + ' names'; }
+async function load() {
+  const r = await ipcRenderer.invoke('nm:get');
+  original = r.text; $('t').value = r.text; count();
+  msg(r.custom ? 'Using your NMList.txt: ' + r.path : 'Using the list built into XI Radar. Saving creates ' + r.path);
+}
+$('t').addEventListener('input', count);
+$('find').addEventListener('input', () => {
+  const q = $('find').value.trim().toLowerCase(), t = $('t');
+  if (!q) return;
+  const lower = t.value.toLowerCase(), at = lower.indexOf(q, Math.max(0, t.selectionEnd));
+  const i = at >= 0 ? at : lower.indexOf(q);
+  if (i >= 0) { t.focus(); t.setSelectionRange(i, i + q.length); const line = t.value.slice(0, i).split('\n').length - 1; t.scrollTop = Math.max(0, line * 16 - 80); $('find').focus(); msg(''); }
+  else msg('not in the list');
+});
+$('sort').onclick = () => { const l = $('t').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean); l.sort((a, b) => a.localeCompare(b)); $('t').value = l.join('\n'); count(); };
+$('addt').onclick = async () => { const n = await ipcRenderer.invoke('nm:target'); if (!n) { msg('no target selected in the game', true); return; } $('t').value = $('t').value.replace(/\s*$/, '') + '\n' + n; count(); msg('added ' + n + ' (press Save)'); };
+$('revert').onclick = () => { $('t').value = original; count(); msg('reverted'); };
+$('save').onclick = async () => { const r = await ipcRenderer.invoke('nm:save', $('t').value); if (r.ok) { original = r.text; $('t').value = r.text; count(); msg('saved ' + r.count + ' names to ' + r.path); } else msg(r.error || 'could not save', true); };
+$('reset').onclick = async () => { const r = await ipcRenderer.invoke('nm:reset'); if (r.ok) load(); else msg(r.error || 'nothing to reset', true); };
+load();
+</script></body></html>

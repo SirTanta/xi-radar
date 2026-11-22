@@ -1,12 +1,15 @@
 # xi-radar
 
-Electron radar app for XI Forever Offline, replacing AP Radar 3. See `README.txt` (user readme), `AP_RADAR3_PARITY.md`, `MAPPY_AND_AP_IMPORT_NOTES.md`, `docs/RELEASE.md`.
+Electron radar app for XI Forever Offline, replacing AP Radar 3. Version 1.0.0. See `README.txt` (user readme), `CHANGELOG.md`, `AP_RADAR3_PARITY.md`, `MAPPY_AND_AP_IMPORT_NOTES.md`, `docs/RELEASE.md`, `docs/APRADARDB.md`.
 
-- `src/` app source (packed into app.asar): main.js, renderer.js, index.html, hunt.html, legend.html, mapdefs.json, NMList.txt, phdata.json
+- `src/` app source (packed into app.asar): main.js, renderer.js, lib.js (pure helpers, unit tested), index.html, hunt.html, nmedit.html, namebox.html, legend.html, mapdefs.json, NMList.txt, phdata.json
+- `test/` unit tests for lib.js (`npm test`)
+- `scripts/build.js` packs `src/` into `dist/app.asar`; `scripts/smoke.js` runs the packed app against a sample feed
 - `dev/` map import tools
-- `feed/radarfeed.lua` Ashita addon producing feed.json
+- `feed/radarfeed.lua` Ashita addon producing feed.json (1.1: adds me.s / tp / mp / job / lvl, e[].anim / flags)
 - `maps/` NOT in git (about 503 MB), stays in `C:\FFXI Forever\XI Radar\maps`
 
-Build: `npm install && npm run build` gives `dist/app.asar`.
+Build: `npm install && npm run build` gives `dist/app.asar`. Test: `npm test`. Smoke test of the packed app: `XIR_RUNTIME=<folder with an Electron exe> npm run smoke`.
+Do not deploy from here without reading `docs/RELEASE.md`.
 
 Source baseline: extracted from `resources\app.asar.new` (11/20 build, the newer Mappy/AP-import build).
