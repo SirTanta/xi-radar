@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0
+
+Server feed (omniscient). Needs the new server module `server-feed/radar_feed.lua` on the game server (not installed by this release, see `server-feed/README.md`). Off by default on both sides: with the module off or the toggle off, XI Radar behaves exactly like 1.0.0.
+
+### Added
+- Right click menu: Server feed (omniscient). Reads the JSON file the server module writes (path in `config.json` under `serverFeed.path`, menu: Server feed options > Choose the feed file) and merges it with the game feed.
+- True out-of-range spawn alerts: a monster that was dead and is now alive anywhere in your zone raises the normal alert (NM, hunted, placeholder of a hunted NM, watch list) with the distance, marked `server feed`. No second alert when you walk into range.
+- Exact time of death and respawn timers from the server for NMs, hunted monsters and placeholders (everything with Track everything), also for deaths you never saw. They replace the radar's own guess and are marked `server` in Hunt > Timers.
+- Placeholder tracking zone-wide: placeholders and NMs come from the server, alive ones are drawn on the map wherever they are, and the hunt window lists every placeholder of a hunted NM with its spawn number lit while it is up.
+- Monsters out of game range are drawn a little fainter. The server's NM flag counts besides NMList.txt.
+- The sign of the server's north-south axis is found from monsters both feeds show: nothing to configure.
+
+### Server module (`server-feed/`)
+- `radar_feed.lua`: read only, off by default (`xi.settings.main.RADAR_FEED_ENABLED = true` or `!radarfeed on`). About once a second it writes every monster of each zone that has a player in it. Tested on the Gambits real-engine harness (`server-feed/test/conf_radar_feed.lua`).
+
 ## 1.0.0
 
 First full release. Source baseline is the 11/20 build (`app.asar.new`: Mappy style map, AP Radar 3 import, overlay radar, spawn alerts, map versions). This release finishes the AP Radar 3 parity list: 45 of 60 rows done, 3 partial, 2 not possible, 10 skipped on purpose (see `AP_RADAR3_PARITY.md`).

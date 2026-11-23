@@ -1,6 +1,6 @@
 {
   "name": "xi-radar-source",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Source repo for XI Radar (Electron radar for XI Forever Offline)",
   "scripts": {

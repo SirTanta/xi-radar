@@ -147,7 +147,7 @@ function phRows(zone, nmName) {
   for (const key of Object.keys(z)) if (key.toLowerCase() === k) return z[key];
   return null;
 }
-function huntFor(name, zone, idx) {
+function huntFor(name, zone, idx, sph) {
   if (!cfg || !Array.isArray(cfg.hunt) || !name) return null;
   const n = name.toLowerCase();
   for (let i = 0; i < cfg.hunt.length; i++) {
@@ -156,6 +156,8 @@ function huntFor(name, zone, idx) {
     if (h.id != null) { if (idx !== h.id) continue; } else if (n.indexOf(h.name.toLowerCase()) === -1) continue;
     return { color: huntColor(h, i) };
   }
+  // server feed: the server itself says which NM this monster is a placeholder for
+  if (sph) for (let i = 0; i < cfg.hunt.length; i++) { const h = cfg.hunt[i]; if (h.id == null && h.name && h.name.toLowerCase() === String(sph).toLowerCase()) return { color: huntColor(h, i), ph: h.name }; }
   // hunting an NM also lights up its placeholders: those are the mobs to kill to make it appear
   for (let i = 0; i < cfg.hunt.length; i++) {
     const h = cfg.hunt[i];
@@ -204,7 +206,7 @@ function scanAlerts(data) {
 function rank(e) {
   const name = e.n || '';
   if (name.slice(0, 3) === '???') return 4;
-  if (e.k === 'm' && nm.has(name.toLowerCase())) return 4;
+  if (e.k === 'm' && (nm.has(name.toLowerCase()) || e.snm)) return 4;
   if (e.k === 'p' || e.k === 'a' || e.k === 't') return 3;
   if (e.k === 'c') return 2;
   return 1;
@@ -257,7 +259,7 @@ function drawEntities(project, R, big) {
     if (lib.hideObject(e, cfg)) continue;             // hide objects and doors
     const p = project(num(e.x), num(e.y));
     if (!p) continue;
-    const hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i) : null;
+    const hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i, e.sph) : null;
     if (!passFilter(e, hi)) continue;
     if (e.k === 'c' && (cfg.showPC === false || cfg.partyOnly)) continue;
     if (RECT && (p.x < RECT.x0 + 4 || p.x > RECT.x1 - 4 || p.y < RECT.y0 + 4 || p.y > RECT.y1 - 4)) {
@@ -282,9 +284,10 @@ function drawEntities(project, R, big) {
     const name = e.n || '';
     const dist = Math.round(Math.hypot(num(e.x) - num(feed.me.x), num(e.y) - num(feed.me.y)));
     const dtxt = (cfg.showId ? '  #' + e.i : '') + (cfg.showDist ? '  ' + dist + 'y' : '');
-    const isNM = e.k === 'm' && nm.has(name.toLowerCase());
+    const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm);
     const unk = name.slice(0, 3) === '???';
     let drawn = true;
+    ctx.globalAlpha = e.srv ? 0.6 : 1;                // known only from the server feed (out of game range): a little fainter
     const names = cfg.showNames && !crowded;
     if (e.k === 'p') { dot(p.x, p.y, 5, '#3aa0ff', '#fff'); if (cfg.showNames && cfg.showPCNames !== false) label(name, p.x + 8, p.y, '#9fd0ff'); }
     else if (e.k === 'a') { dot(p.x, p.y, 4.5, '#9b87ff', '#fff'); if (cfg.showNames && cfg.showPCNames !== false) label(name, p.x + 8, p.y, '#cfc6ff'); }
@@ -316,6 +319,7 @@ function drawEntities(project, R, big) {
     else { if (!cfg.showNPC) { drawn = false; } else { dot(p.x, p.y, 3, '#e6d36a', '#554a10'); if (big && names) label(name + (cfg.showId ? ' #' + e.i : ''), p.x + 6, p.y, '#f3e8a0'); } }
     { const c = casts.get(e.i);
       if (drawn && c && (c.k === 's' ? cfg.showSpell !== false : cfg.showJA !== false)) label((c.k === 's' ? 'casting ' : 'using ') + c.a, p.x - 10, p.y + 14, c.k === 's' ? '#8fe3ff' : '#ffb3f0'); }
+    ctx.globalAlpha = 1;
     if (drawn && feed.target && e.i === feed.target) tgt = p;
   }
   { const liveIdx = new Set(); for (const e of list) if (e && e.s !== 2 && e.s !== 3) liveIdx.add(e.i); drawCamped(project, liveIdx); }
