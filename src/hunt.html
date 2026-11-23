@@ -101,7 +101,7 @@ function renderTod() {
   for (const r of rows) {
     const el = now - r.t.t, rem = r.t.r ? r.t.r * 1000 - el : null, due = rem != null && rem <= 0;
     const status = rem == null ? 'died ' + fmtClock(el) + ' ago' : (due ? '<span style="color:#7dffb0">respawn due +' + fmtClock(-rem) + '</span>' : 'respawns in ' + fmtClock(rem));
-    html.push('<div class="row' + (String(r.z) === String(zone) ? ' hunted' : '') + '"><span class="n" style="cursor:default">' + esc(r.t.n) + '</span><span class="tag">#' + esc(r.i) + '</span><span class="tag">' + esc(zoneNames[r.z] || ('Zone ' + r.z)) + '</span> ' + status
+    html.push('<div class="row' + (String(r.z) === String(zone) ? ' hunted' : '') + '"><span class="n" style="cursor:default">' + esc(r.t.n) + '</span><span class="tag">#' + esc(r.i) + '</span><span class="tag">' + esc(zoneNames[r.z] || ('Zone ' + r.z)) + '</span>' + (r.t.srv ? '<span class="tag" title="Exact time from the server feed">server</span>' : '') + ' ' + status
       + ' <span class="id" data-rm="' + esc(r.z) + ':' + esc(r.i) + '" title="Forget this timer">x</span></div>');
   }
   if (!rows.length) html.push('<div id="empty">No timers yet. Kill an NM or a hunted monster and its time of death shows up here.</div>');

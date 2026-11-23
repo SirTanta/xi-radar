@@ -94,7 +94,7 @@ MAPPY STYLE MAP + AP RADAR 3 FEATURES (added 2026-11-20, notes in MAPPY_AND_AP_I
   Maps: XI Radar\maps holds its own copy of every map (used when a picture is not in the "maps" folder),
     maps\sets = AP Radar map versions, maps\native = maps taken from the game's DATs (dev\native_maps.py).
 
-VERSION 1.0.0 (2026-11-21, notes in CHANGELOG.md and AP_RADAR3_PARITY.md)
+VERSION 1.1.0 (server feed; 1.0.0 was 2026-11-21, notes in CHANGELOG.md and AP_RADAR3_PARITY.md)
   All of this is in the right click menu of any radar window unless it says otherwise.
   Needs radarfeed 1.1 (feed\radarfeed.lua in the source repo, Ashita\addons\radarfeed\ in the game) for: job / MP / TP,
   "hide target info while engaged", lamp state. With the old addon those switch themselves off, nothing breaks.
@@ -115,4 +115,8 @@ VERSION 1.0.0 (2026-11-21, notes in CHANGELOG.md and AP_RADAR3_PARITY.md)
   Vana'diel clock and zone timer    top right of every window: Vana'diel time and day, day / night, time in this zone.
   Camped monster colour   seven colours here, any colour in Hunt > Display.
   Hunt window > Display has all the new switches too.
+  Server feed (omniscient)   needs the server module server-feedadar_feed.lua on the game server (see server-feedREADME.md).
+                    With the module on and this ticked: spawn alerts for monsters that pop anywhere in your zone (not only in range),
+                    exact time of death and respawn timers from the server (Hunt > Timers shows "server"), placeholders of a hunted NM
+                    zone-wide. Out of range monsters are drawn fainter. Off by default. Server feed options: what to use, which file.
   Command line: "XI Radar.exe" --app-version prints the version. --data-dir=<folder> keeps config and lists elsewhere.

@@ -1,10 +1,11 @@
-const { app, BrowserWindow, globalShortcut, Menu, ipcMain, screen, shell, Notification } = require('electron');
+const { app, BrowserWindow, globalShortcut, Menu, ipcMain, screen, shell, Notification, dialog } = require('electron');
 const { spawn } = require('child_process');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');   // alert sounds play without a click first
 const path = require('path');
 const fs = require('fs');
 
 const lib = require('./lib');
+const sfeed = require('./serverfeed');
 const APP_VERSION = require('./package.json').version;
 const argOf = (name) => { const a = process.argv.find((x) => x.startsWith('--' + name + '=')); return a ? a.slice(name.length + 3) : null; };
 if (process.argv.includes('--app-version')) { console.log('XI Radar ' + APP_VERSION); try { const o = argOf('out'); if (o) fs.writeFileSync(o, 'XI Radar ' + APP_VERSION); } catch (e) {} process.exit(0); }
@@ -33,6 +34,8 @@ const defaults = {
   overlay: { on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.9, mapOpacity: 0, background: 0, timers: true, names: true, info: true },
   alerts: { on: true, nm: true, hunted: true, ph: true, unknown: true, unknownRange: 100, rules: [], sound: 'chime', volume: 0.7, repeat: false, repeatSec: 60,
             mute: false, quiet: false, quietFrom: '23:00', quietTo: '07:00', toast: false, flash: true, respawnDue: true, toastSec: 8 },
+  // 1.1: server feed (omniscient): the file server-feed/radar_feed.lua writes on the game server. Off by default.
+  serverFeed: { on: false, path: 'C:\\FFXI Forever\\xi-forever-offline-server-v0.1.28\\radar_feed.json', alerts: true, timers: true, ph: true },
   hideUnfocused: false, gameProcs: ['pol', 'ffxi', 'xiloader', 'ashita-cli', 'ashita', 'windower', 'XI Radar', 'electron'],
   mapSet: {}, mapSetDefault: '', flag: null, flagLog: [], recentZones: [], showTrail: true, showGrid: false, rangeRing: 0, fadeAway: false, fadeOpacity: 0.35, mapSmooth: true, bigView: {},
   // 1.0: info panel, objects, ranges, clock, refresh, profiles
@@ -60,7 +63,7 @@ cfg.opacity = Math.max(0.2, Math.min(1, n(cfg.opacity, 1)));
 cfg.bigSide = Math.max(240, Math.min(1400, n(cfg.bigSide, 520))); cfg.bigOpacity = Math.max(0.2, Math.min(1, n(cfg.bigOpacity, 0.8)));
 cfg.bigZoom = Math.max(1, Math.min(6, n(cfg.bigZoom, 1)));
 cfg.mapsBundled = path.join(exeDir, 'maps');              // XI Radar's own copy of the maps (used when a picture is not in cfg.maps)
-for (const k of ['overlay', 'alerts']) cfg[k] = Object.assign({}, defaults[k], (cfg[k] && typeof cfg[k] === 'object') ? cfg[k] : {});
+for (const k of ['overlay', 'alerts', 'serverFeed']) cfg[k] = Object.assign({}, defaults[k], (cfg[k] && typeof cfg[k] === 'object') ? cfg[k] : {});
 if (!Array.isArray(cfg.alerts.rules)) cfg.alerts.rules = [];
 for (const k of ['mapSet', 'bigView']) if (!cfg[k] || typeof cfg[k] !== 'object' || Array.isArray(cfg[k])) cfg[k] = {};
 for (const k of ['flagLog', 'recentZones']) if (!Array.isArray(cfg[k])) cfg[k] = [];
@@ -172,6 +175,7 @@ loadPH();
 
 // ---- the zone's monster list: the mobdb addon's data file for this zone (every spawn by target index = its code) ----
 const zoneMobCache = {};
+const srvZone = { zone: null, mobs: null, key: '' };   // the server feed's monsters of the zone you are in (see pollOnce)
 function loadZoneMobs(zone) {
   if (zoneMobCache[zone]) return zoneMobCache[zone];
   const out = [], kinds = new Map();
@@ -217,7 +221,12 @@ function zoneMsg(zone) {
   const mobs = loadZoneMobs(zone).slice();
   const have = new Set(mobs.filter((x) => x.i != null).map((x) => x.i));
   for (const k of Object.keys(seen)) if (!have.has(+k)) mobs.push({ i: +k, n: seen[k], nm: false, lo: 0, hi: 0, r: 0 });
-  return { zone, name: mapdefs.names && mapdefs.names[String(zone)], mobs, ph: phData[String(zone)] || {}, flags: loadZoneFlags(zone) };
+  let ph = phData[String(zone)] || {};
+  if (srvZone.zone === zone && srvZone.mobs) {                       // server feed: every monster of the zone, and the placeholders the server itself knows
+    for (const s of srvZone.mobs) if (!have.has(s.i)) { have.add(s.i); mobs.push({ i: s.i, n: s.n, nm: s.nm, lo: 0, hi: 0, r: s.r }); }
+    if (cfg.serverFeed && cfg.serverFeed.ph !== false) ph = Object.assign({}, ph, sfeed.phRows(srvZone.mobs));
+  }
+  return { zone, name: mapdefs.names && mapdefs.names[String(zone)], mobs, ph, flags: loadZoneFlags(zone) };
 }
 
 // ---- camping mode: remember when a tracked monster died (NMs, hunted ones, or everything with campAll) ----
@@ -478,8 +487,8 @@ function alertWhy(e, zone, dist) {                     // which alert rule (if a
   const A = cfg.alerts, n = (e.n || '').toLowerCase();
   for (const r of A.rules) if (r && r.on !== false && String(r.text || '').split(',').some((t) => tokenHit(t, e))) return { why: 'watch: ' + r.text, sound: r.sound || A.sound, color: '#2ee6a6', once: r.once };
   if (e.k === 'm' && A.hunted && huntHit(e, zone)) return { why: 'hunted', sound: cfg.huntAlert === false ? 'none' : A.sound, color: '#ff9f1a' };
-  if (e.k === 'm' && A.nm && nmList.includes(n)) return { why: 'NM', sound: A.sound, color: '#ff69b4' };
-  if (e.k === 'm' && A.ph) { const nm = (cfg.hunt || []).length ? phFor(zone, e) : null; if (nm && (cfg.hunt || []).some((h) => h.id == null && h.name.toLowerCase() === nm.toLowerCase())) return { why: 'PH for ' + nm, sound: A.sound, color: '#c77dff' }; }
+  if (e.k === 'm' && A.nm && (nmList.includes(n) || e.snm)) return { why: 'NM', sound: A.sound, color: '#ff69b4' };
+  if (e.k === 'm' && A.ph) { const nm = (cfg.hunt || []).length ? (e.sph || phFor(zone, e)) : null; if (nm && (cfg.hunt || []).some((h) => h.id == null && h.name.toLowerCase() === nm.toLowerCase())) return { why: 'PH for ' + nm, sound: A.sound, color: '#c77dff' }; }
   if (A.unknown && (e.n || '').slice(0, 3) === '???' && dist <= (A.unknownRange || 100)) return { why: '???', sound: A.sound, color: '#ffe27a' };
   return null;
 }
@@ -521,6 +530,7 @@ function checkSpawns(d) {
       if (!st) ev = spawnSt.first ? 'is here' : 'appeared';
       else if (!st.alive) ev = 'popped';                                         // was dead, now alive: a respawn
       else if (st.gone && now - st.lastSeen > 10000) ev = 'appeared';            // came back into range after a while
+      if (ev === 'appeared' && srvAlerted.delete(e.i)) ev = null;                // the server feed told you when it spawned, out of range
     }
     const rec = st || { alive, lastSeen: now, lastAlert: 0 };
     const dist = Math.round(Math.hypot((Number(e.x) || 0) - mx, (Number(e.y) || 0) - my));
@@ -777,6 +787,16 @@ function menuTemplate(info, win) {
       { label: 'Show spells monsters cast', type: 'checkbox', checked: cfg.showSpell !== false, click: () => { cfg.showSpell = cfg.showSpell === false; save(); pushCfg(); } },
       { label: 'Show abilities monsters use (TP moves)', type: 'checkbox', checked: cfg.showJA !== false, click: () => { cfg.showJA = cfg.showJA === false; save(); pushCfg(); } },
     ] },
+    { label: 'Server feed (omniscient)', type: 'checkbox', checked: !!cfg.serverFeed.on, click: () => { cfg.serverFeed.on = !cfg.serverFeed.on; save(); pushCfg(); } },
+    { label: 'Server feed options', submenu: [
+      { label: 'Status: ' + srvStatusText(), enabled: false },
+      { label: 'Alerts for spawns out of range', type: 'checkbox', checked: cfg.serverFeed.alerts !== false, click: () => { cfg.serverFeed.alerts = cfg.serverFeed.alerts === false; save(); pushCfg(); } },
+      { label: 'Exact time of death and respawn timers', type: 'checkbox', checked: cfg.serverFeed.timers !== false, click: () => { cfg.serverFeed.timers = cfg.serverFeed.timers === false; save(); pushCfg(); } },
+      { label: 'Placeholders from the server (whole zone)', type: 'checkbox', checked: cfg.serverFeed.ph !== false, click: () => { cfg.serverFeed.ph = cfg.serverFeed.ph === false; save(); pushCfg(); srvZone.key = ''; } },
+      { type: 'separator' },
+      { label: 'Feed file: ' + cfg.serverFeed.path, enabled: false },
+      { label: 'Choose the feed file...', click: () => chooseServerFeedFile() },
+    ] },
     { label: 'In-game radar (RadarPlus, drawn inside XI)', type: 'checkbox', checked: cfg.ingameRadar !== false, click: () => {
       cfg.ingameRadar = cfg.ingameRadar === false; save();
       try { fs.writeFileSync('C:\\FFXI Forever\\XI Forever Offline\\Ashita\\addons\\radarfeed\\cmd.txt', cfg.ingameRadar ? 'on' : 'off'); } catch (e) {}
@@ -861,6 +881,75 @@ function menuTemplate(info, win) {
   ];
 }
 
+// ---- server feed (omniscient): the file server-feed/radar_feed.lua writes on the game server ----
+// Every monster of your zone, in range or not. Used for: out-of-range spawn alerts, exact time of death / respawn timers, placeholders zone-wide.
+const srvRd = { file: null, rd: null };
+let srvAxis = 1, srvState = null, srvStatus = 'off';
+const srvAlerted = new Set();
+function srvStatusText() {
+  if (!cfg.serverFeed.on) return 'off';
+  return ({ ok: 'receiving (' + (srvZone.mobs ? srvZone.mobs.length : 0) + ' monsters in this zone)', missing: 'file not found (is the server module on?)', stale: 'file not updating (server stopped or nobody in a zone)', bad: 'cannot read the file', 'zone not in file': 'your zone is not in the file yet' })[srvStatus] || srvStatus;
+}
+function chooseServerFeedFile() {
+  dialog.showOpenDialog({ title: 'Server feed file (radar_feed.json)', defaultPath: cfg.serverFeed.path, properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }, { name: 'All files', extensions: ['*'] }] })
+    .then((r) => { if (r && !r.canceled && r.filePaths[0]) { cfg.serverFeed.path = r.filePaths[0]; save(); pushCfg(); } }).catch(() => {});
+}
+function srvRead(zone) {
+  const S = cfg.serverFeed;
+  if (!S || !S.on || !S.path) { srvStatus = 'off'; return null; }
+  if (srvRd.file !== S.path) { srvRd.file = S.path; srvRd.rd = sfeed.createReader(S.path); }
+  const r = srvRd.rd.read(Date.now());
+  if (r.status !== 'ok') { srvStatus = r.status; return null; }
+  const mobs = sfeed.zoneMobs(r.sf, zone);
+  if (!mobs) { srvStatus = 'zone not in file'; return null; }
+  srvStatus = 'ok';
+  return { sf: r.sf, mobs };
+}
+function srvEvents(d, srv) {                            // a monster that was dead and is now alive, somewhere in the zone
+  const r = sfeed.spawnEvents(srvState, d.zone, srv.sf, srv.mobs);
+  if (r.baseline) srvAlerted.clear();
+  srvState = r.state;
+  const A = cfg.alerts;
+  if (!A || A.on === false || cfg.serverFeed.alerts === false || !r.events.length) return;
+  const inRange = new Set(); for (const e of d.e) if (e && e.k === 'm') inRange.add(e.i);
+  const mx = Number(d.me.x) || 0, my = Number(d.me.y) || 0, now = Date.now();
+  for (const { mob: s } of r.events) {
+    if (inRange.has(s.i)) continue;                      // in range: the radar's own detection raises it
+    const e = { i: s.i, n: s.n, k: 'm', x: s.x, y: srvAxis * s.z, z: s.y, snm: s.nm || undefined, sph: s.ph || undefined };
+    const dist = Math.round(Math.hypot(e.x - mx, e.y - my));
+    const hit = alertWhy(e, d.zone, dist);
+    if (!hit) continue;
+    srvAlerted.add(s.i);
+    fireAlert({ t: now, zone: d.zone, zoneName: mapdefs.names && mapdefs.names[String(d.zone)], name: s.n, i: s.i, x: e.x, y: e.y, d: dist, ev: 'spawned out of range', why: hit.why + ', server feed' }, hit);
+  }
+}
+function srvTod(d, srv) {                                // exact time of death and respawn from the server (replaces the radar's own guess)
+  const S = cfg.serverFeed;
+  if (cfg.camp === false || S.timers === false) return;
+  if (!cfg.tod || typeof cfg.tod !== 'object') cfg.tod = {};
+  const zt = cfg.tod[d.zone] || (cfg.tod[d.zone] = {});
+  const now = Date.now(); let changed = false;
+  const hunts = (cfg.hunt || []).filter((h) => h.id == null && h.name).map((h) => h.name.toLowerCase());
+  for (const t of sfeed.deadTimers(srv.mobs, srvAxis)) {
+    if (now - t.t > 24 * 3600 * 1000) continue;
+    const tracked = cfg.campAll || t.nm || nmList.includes(t.n.toLowerCase()) || huntHit({ n: t.n, i: t.i }, d.zone) || (t.ph && hunts.includes(t.ph.toLowerCase()));
+    const cur = zt[t.i];
+    if (!tracked && !cur) continue;
+    if (!cur || !cur.srv || cur.t !== t.t || cur.r !== t.r) { zt[t.i] = { n: t.n, x: t.x, y: t.y, z: t.z, t: t.t, r: t.r, win: t.win, srv: true }; changed = true; }
+  }
+  for (const s of srv.mobs) if (s.a && zt[s.i] && zt[s.i].srv) { delete zt[s.i]; changed = true; }   // it is back: the timer is over
+  if (changed) { save(); pushCfg(); }
+}
+function srvMerge(d, srv) {
+  srvAxis = sfeed.detectAxis(d.e, srv.mobs, srvAxis);
+  sfeed.mergeInto(d, srv.mobs, srvAxis);
+  d.srv.status = 'ok'; d.srv.t = srv.sf.t;
+  const key = d.zone + ':' + srv.mobs.length + ':' + srv.mobs.filter((m) => m.ph).length;
+  const changed = srvZone.key !== key;
+  srvZone.zone = d.zone; srvZone.mobs = srv.mobs; srvZone.key = key;
+  return changed;
+}
+
 // ---- feed: read the file the radarfeed addon writes, hand it to the windows ----
 // stale = file missing, or not rewritten for 3 s (game closed, zoning, alt-tabbed with the game paused)
 let lastRaw = '', reading = false, lastState = '', lastFeedData = null, feedZone = null, zoneSince = Date.now();
@@ -883,13 +972,16 @@ function pollOnce() {
         lastRaw = raw; lastState = 'ok'; lastFeedData = d; let fresh = false;
         if (d.zone !== lastZone && d.zone != null) { cfg.recentZones = [Number(d.zone)].concat((cfg.recentZones || []).filter((z) => z !== Number(d.zone))).slice(0, 12); save(); }
         if (d.zone !== lastZone && cfg.zoneZoom && cfg.zoneZoom[d.zone]) { const zz = cfg.zoneZoom[d.zone]; cfg.zoom = zz.z || cfg.zoom; cfg.bigZoom = zz.b || cfg.bigZoom; pushCfg(); }
+        let srv = null, srvDirty = false;
+        try { srv = srvRead(d.zone); if (srv) { srvAxis = sfeed.detectAxis(d.e, srv.mobs, srvAxis); srvEvents(d, srv); } } catch (err) { srv = null; }
         try { trackTod(d); } catch (err) {}
         try { checkSpawns(d); } catch (err) {}
+        try { if (srv) { srvTod(d, srv); srvDirty = srvMerge(d, srv); } else { d.srv = { status: srvStatus }; if (srvZone.zone != null && srvStatus === 'off') { srvZone.zone = null; srvZone.mobs = null; srvZone.key = ''; srvDirty = true; } } } catch (err) {}
         if (!cfg.seen || typeof cfg.seen !== 'object') cfg.seen = {};
         const sz = cfg.seen[d.zone] || (cfg.seen[d.zone] = {});
-        for (const e of d.e) if (e && e.k === 'm' && e.n && e.n.slice(0, 3) !== '???' && sz[e.i] !== e.n) { sz[e.i] = e.n; fresh = true; }
+        for (const e of d.e) if (e && !e.srv && e.k === 'm' && e.n && e.n.slice(0, 3) !== '???' && sz[e.i] !== e.n) { sz[e.i] = e.n; fresh = true; }
         if (fresh) save();
-        if (d.zone !== lastZone || fresh) { lastZone = d.zone; sendAll('zonemobs', zoneMsg(d.zone)); } sendAll('feed', d);
+        if (d.zone !== lastZone || fresh || srvDirty) { lastZone = d.zone; sendAll('zonemobs', zoneMsg(d.zone)); } sendAll('feed', d);
       } catch (e) { /* caught mid-write, next tick */ }
     });
   });
@@ -904,6 +996,18 @@ function runSmoke() {
       { i: 7, n: 'Door', k: 'n', x: 4, y: -9, z: 0, hp: 100, s: 0 }, { i: 8, n: 'Old Style Mob', k: 'm', x: 20, y: 20, z: 0, hp: 100, s: 0 }], cast: [{ i: 5, a: 'Cure', k: 's' }] });
   fs.writeFileSync(feedFile, sample());
   const keep = setInterval(() => { try { fs.writeFileSync(feedFile, sample()); } catch (err) { /* ignore */ } }, 400);
+  // server feed: a 'Smoke NM' that is dead (died 30 s ago, 300 s respawn) for the first 1.5 s and then pops, 'Far Hare' alive far out of range
+  const srvFile = path.join(dataDir, 'smoke-srv.json'), srvD = Math.floor(Date.now() / 1000) - 30, srvSeen = { tod: false, okAt: 0 };
+  const srvSample = () => {
+    const dead = !srvSeen.okAt || Date.now() - srvSeen.okAt < 1500, now = Math.floor(Date.now() / 1000);
+    return JSON.stringify({ v: 1, t: now, zones: { '100': { players: 1, mobs: [
+      Object.assign({ id: 16781700, i: 900, n: 'Smoke NM', x: 400, y: 0, z: 400, a: dead ? 0 : 1, nm: 1, r: 300 }, dead ? { d: srvD, w: srvD + 300 } : {}),
+      { id: 16781701, i: 901, n: 'Far Hare', x: 300, y: 0, z: -300, a: 1, nm: 0, r: 330 },
+      { id: 16781705, i: 5, n: 'Forest Hare', x: 10, y: 0, z: 5, a: 1, nm: 0, r: 330 }] } } });
+  };
+  fs.writeFileSync(srvFile, srvSample());
+  const srvKeep = setInterval(() => { try { fs.writeFileSync(srvFile, srvSample()); if (!srvSeen.okAt && srvStatus === 'ok' && srvState) srvSeen.okAt = Date.now(); const t = cfg.tod && cfg.tod[100] && cfg.tod[100][900]; if (t && t.srv && t.r === 300 && t.t === srvD * 1000) srvSeen.tod = true; } catch (err) { /* ignore */ } }, 200);
+  cfg.serverFeed.on = true; cfg.serverFeed.path = srvFile; cfg.alerts.on = true; cfg.alerts.nm = true; cfg.alerts.mute = true;
   if (process.env.XIR_MAPS) cfg.maps = process.env.XIR_MAPS;               // optional: read the real map pictures so screenshots show a map
   cfg.feed = feedFile; cfg.showMini = true; cfg.overlay.on = true; cfg.locked = false;
   Object.assign(cfg, { showClock: true, smooth: true, targetPanel: true, rangesOn: [rangeTable.table[0].name, rangeTable.table[1].name], hideObjects: false, showLamps: true });
@@ -957,6 +1061,18 @@ function runSmoke() {
       if (av !== 'x') result.errors.push('name box did not load');
       askWin.close();
     } catch (err) { result.errors.push('windows: ' + err.message); }
+    try {                                                // server feed: merged out-of-range monster in the windows, out-of-range spawn alert, exact timer
+      for (let i = 0; i < 50 && !(srvSeen.tod && spawnLog.some((x) => x.name === 'Smoke NM' && /out of range/.test(x.ev))); i++) await new Promise((res) => setTimeout(res, 200));   // a slow machine: give the server feed up to 10 s
+      const far = await big.webContents.executeJavaScript('(typeof lastGood !== "undefined" && lastGood && lastGood.e || []).filter((e) => e.srv).map((e) => e.n + ":" + e.i + ":" + e.y)');
+      if (!far.some((x) => x.indexOf('Far Hare:901') === 0)) result.errors.push('server feed: Far Hare not in the radar list ' + JSON.stringify(far));
+      const nmEntry = spawnLog.find((x) => x.name === 'Smoke NM' && /out of range/.test(x.ev));
+      if (!nmEntry) result.errors.push('server feed: no out-of-range spawn alert for Smoke NM ' + JSON.stringify(spawnLog.slice(-3)));
+      if (!srvSeen.tod) result.errors.push('server feed: no exact timer for Smoke NM');
+      if (cfg.tod && cfg.tod[100] && cfg.tod[100][900]) result.errors.push('server feed: timer not removed after the pop');
+      if (srvStatus !== 'ok') result.errors.push('server feed status ' + srvStatus);
+      result.serverFeed = { far, alert: !!nmEntry, timer: srvSeen.tod, axis: srvAxis, status: srvStatus };
+      clearInterval(srvKeep);
+    } catch (err) { result.errors.push('server feed: ' + err.message); }
     try { const t = menuTemplate({ at: { x: 1, y: 2, z: 0 }, zone: 100 }, big); Menu.buildFromTemplate(t); result.menuItems = t.length; } catch (err) { result.errors.push('menu: ' + err.message); }
     result.ok = result.errors.length === 0;
     try { fs.writeFileSync(SMOKE, JSON.stringify(result, null, 2)); } catch (err) { /* ignore */ }
