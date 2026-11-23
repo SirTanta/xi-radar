@@ -160,7 +160,7 @@ function activeRings(table, enabled) {
 }
 
 // ---------------------------------------------------------------- settings profiles (copies of config.json under profiles/)
-const SKIP_IN_PROFILE = ['tod', 'seen', 'recentZones', 'flag', 'flagLog', 'bigView', 'zoneZoom', 'mapsBundled', 'profile'];
+const SKIP_IN_PROFILE = ['tod', 'seen', 'recentZones', 'flag', 'flagLog', 'bigView', 'zoneZoom', 'mapsBundled', 'profile', 'serverFeed'];
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
 function profileName(s) {
   let n = String(s == null ? '' : s).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '').replace(/^\.+|[. ]+$/g, '').trim().slice(0, 40);
