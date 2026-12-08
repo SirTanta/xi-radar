@@ -121,6 +121,7 @@ const zoneName = (z) => (mapdefs && mapdefs.names && mapdefs.names[String(z)]) |
 const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
 
 // ---- drawing helpers ----
+let ovFloor = null;                                   // { axis, range } for the overlay's other-floor filter
 let ovLockAt = 0;                                     // when the overlay was locked (the hint shows a few seconds after)
 let ovx = null, muteLabels = false;                    // overlay extras (lib.overlayExtras) while the overlay draws; muteLabels hides entity labels
 let ovs = null;                                       // overlay look (lib.overlayStyle), set while the overlay window draws
@@ -267,13 +268,15 @@ function drawEntities(project, R, big) {
     if (lib.hideObject(e, cfg)) continue;             // hide objects and doors
     const p = project(num(e.x), num(e.y));
     if (!p) continue;
-    let hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i, e.sph) : null;
+    let fa = 1, hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i, e.sph) : null;
     if (!passFilter(e, hi)) continue;
     if (ovx) {                                        // overlay: monsters and ??? always, everything else only when its extra is on
       if ((e.k === 'p' || e.k === 'a' || e.k === 't') && !ovx.party) continue;
       if (e.k === 'c' && !ovx.players) continue;
       if (e.k !== 'm' && e.k !== 'p' && e.k !== 'a' && e.k !== 't' && e.k !== 'c' && (e.n || '').slice(0, 3) !== '???' && !ovx.npcs) continue;
+      const special = (e.n || '').slice(0, 3) === '???' || (e.k === 'm' && (nm.has((e.n || '').toLowerCase()) || !!e.snm || !!hi));
       if (!ovx.nms) hi = null;                          // no hunted / placeholder / NM highlight
+      if (ovx.hideFloors && ovFloor && !(special && ovx.floorSpecial)) { fa = lib.floorAlpha(lib.vertDelta(feed.me, e, ovFloor.axis), ovFloor.range); if (fa <= 0) continue; }   // above or below you: fade out then hide
     }
     if (e.k === 'c' && (cfg.showPC === false || cfg.partyOnly)) continue;
     if (RECT && (p.x < RECT.x0 + 4 || p.x > RECT.x1 - 4 || p.y < RECT.y0 + 4 || p.y > RECT.y1 - 4)) {
@@ -286,7 +289,7 @@ function drawEntities(project, R, big) {
       continue;
     }
     if (cfg.hideFloors && !hi && e.k !== 'p' && e.k !== 'a' && e.k !== 't' && e.i !== feed.target && Math.abs(num(e.z) - num(feed.me.z)) > 10 && (e.n || '').slice(0, 3) !== '???') continue;
-    vis.push({ e, p, r: hi ? 5 : rank(e), hi });
+    vis.push({ e, p, r: hi ? 5 : rank(e), hi, fa });
   }
   vis.sort((a, b) => a.r - b.r);
   lastVis = vis;
@@ -294,14 +297,14 @@ function drawEntities(project, R, big) {
   const casts = new Map(); for (const c of (Array.isArray(feed.cast) ? feed.cast : [])) if (c && c.a) casts.set(c.i, c);
   const crowded = vis.length > 150;                    // too many to read names: keep only the important labels
   let tgt = null;
-  for (const { e, p, hi } of vis) {
+  for (const { e, p, hi, fa } of vis) {
     const name = e.n || '';
     const dist = Math.round(Math.hypot(num(e.x) - num(feed.me.x), num(e.y) - num(feed.me.y)));
     const dtxt = (cfg.showId ? '  #' + e.i : '') + (cfg.showDist ? '  ' + dist + 'y' : '');
     const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm) && (!ovx || ovx.nms);
     const unk = name.slice(0, 3) === '???';
     let drawn = true;
-    ctx.globalAlpha = e.srv ? 0.6 : 1;                // known only from the server feed (out of game range): a little fainter
+    ctx.globalAlpha = (e.srv ? 0.6 : 1) * fa;                // known only from the server feed (out of game range): a little fainter
     const names = cfg.showNames && !crowded;
     if (e.k === 'p') { dot(p.x, p.y, 5, '#3aa0ff', '#fff'); if (cfg.showNames && cfg.showPCNames !== false) label(name, p.x + 8, p.y, '#9fd0ff'); }
     else if (e.k === 'a') { dot(p.x, p.y, 4.5, '#9b87ff', '#fff'); if (cfg.showNames && cfg.showPCNames !== false) label(name, p.x + 8, p.y, '#cfc6ff'); }
@@ -878,7 +881,7 @@ function drawOverlay(W, H) {
   const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 8;
   RECT = { x0: cx - R, y0: cy - R, x1: cx + R, y1: cy + R };
   if (cfg.locked) { if (!ovLockAt) ovLockAt = Date.now(); } else ovLockAt = 0;
-  ovs = lib.overlayStyle(o); ovx = lib.overlayExtras(o);
+  ovs = lib.overlayStyle(o); ovx = lib.overlayExtras(o); ovFloor = { axis: o.floorAxis === 'y' ? 'y' : 'z', range: o.floorRange == null ? 8 : Number(o.floorRange) };
   if (!cfg.locked) {                                    // unlocked: show the box so it can be placed (drag = move, corner = size, wheel = range)
     ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1.5; ctx.strokeRect(1, 1, W - 2, H - 2); ctx.restore();
     if (ovx.info) { ctx.fillStyle = 'rgba(15,13,9,0.35)'; ctx.fillRect(0, 0, W, H); }       // (was an unguarded fillRect: with the info extra off it filled the window with whatever fillStyle the last frame left, e.g. the pink NM colour)

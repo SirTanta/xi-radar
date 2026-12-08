@@ -235,7 +235,7 @@ test('overlay: migration applies the minimal preset once and never adds a tint',
 });
 test('overlay extras: presets, normalising and names', () => {
   const m = lib.overlayExtras({ extras: lib.extrasPreset('minimal') });
-  assert.deepEqual(lib.OVERLAY_EXTRA_KEYS.filter((k) => m[k]), ['zoneName', 'trail', 'hint']);
+  assert.deepEqual(lib.OVERLAY_EXTRA_KEYS.filter((k) => m[k]), ['hideFloors', 'zoneName', 'trail', 'hint']);   // hideFloors is a filter that is on by default
   assert.equal(lib.extrasName(lib.extrasPreset('none')), 'only'); assert.equal(lib.extrasName(lib.extrasPreset('all')), 'all');
   assert.equal(lib.extrasName(Object.assign(lib.extrasPreset('minimal'), { ring: true })), 'custom');
   const bad = lib.overlayExtras({ extras: { ring: 'yes', cone: 1, trail: true } });
@@ -331,4 +331,26 @@ test('watchdog: log line and recreate gap', () => {
   assert.equal(lib.overlayLogLine(0, 'x'.repeat(500)).length < 260, true);
   assert.equal(lib.recreateAllowed(0, 100, 2000), true); assert.equal(lib.recreateAllowed(1000, 2000, 2000), false); assert.equal(lib.recreateAllowed(1000, 3000, 2000), true);
   assert.equal(lib.OVERLAY_DEFAULTS.software, false);
+});
+
+test('floors: vertical axis is z by default, y on request, missing data counts as same floor', () => {
+  const me = { x: 0, y: 5, z: 10 };
+  assert.equal(lib.vertDelta(me, { x: 1, y: 99, z: 22 }), 12);
+  assert.equal(lib.vertDelta(me, { x: 1, y: 99, z: 22 }, 'y'), 94);
+  assert.equal(lib.vertDelta(me, { x: 1, y: 5 }), 0); assert.equal(lib.vertDelta(null, null), 0);
+});
+test('floors: full opacity within range, fade over the band, hidden beyond, 0 = off', () => {
+  assert.equal(lib.floorAlpha(0, 8), 1); assert.equal(lib.floorAlpha(-8, 8), 1); assert.equal(lib.floorAlpha(8, 8), 1);
+  const mid = lib.floorAlpha(10, 8); assert.ok(mid > 0 && mid < 1);                    // band for 8 is 4 yalms
+  assert.equal(lib.floorAlpha(12, 8), 0); assert.equal(lib.floorAlpha(-30, 8), 0);
+  assert.ok(lib.floorAlpha(9, 8) > lib.floorAlpha(11, 8));
+  assert.equal(lib.floorAlpha(50, 0), 1); assert.equal(lib.floorAlpha(NaN, 8), 1);
+  assert.equal(lib.floorAlpha(5, 4) < 1 && lib.floorAlpha(5, 4) > 0, true);              // range 4: band 2 yalms
+});
+test('floors: presets keep the filters, extras default hideFloors on and floorSpecial off', () => {
+  for (const p of ['minimal', 'none', 'all']) { const x = lib.extrasPreset(p); assert.equal(x.hideFloors, true); assert.equal(x.floorSpecial, false); }
+  const d = lib.overlayExtras({ extras: { ring: true } }); assert.equal(d.hideFloors, true); assert.equal(d.floorSpecial, false); assert.equal(d.ring, true);
+  assert.equal(lib.overlayExtras({ extras: { hideFloors: false } }).hideFloors, false);
+  assert.equal(lib.extrasName(Object.assign(lib.extrasPreset('minimal'), { hideFloors: false })), 'minimal');   // the filters do not change the preset name
+  assert.equal(lib.OVERLAY_DEFAULTS.floorRange, 8);
 });

@@ -279,20 +279,22 @@ const nmMatchList = (list) => list.map((s) => s.toLowerCase());
 // ---------------------------------------------------------------- overlay (1.2.0)
 // Look and placement of the see-through overlay radar. All pure, so the tests cover them.
 // Overlay extras: everything the overlay can draw besides the monster and ??? dots. All Off in the minimal preset (the default).
-const OVERLAY_EXTRA_KEYS = ['zoneName', 'trail', 'hint', 'ring', 'ring2', 'ranges', 'cone', 'compass', 'info', 'myHP', 'badge', 'npcs', 'players', 'party', 'nms', 'labels', 'targetLine', 'grid', 'clock', 'coords', 'scale', 'timers', 'markers', 'map'];
-const MINIMAL_ON = ['zoneName', 'trail', 'hint'];                 // the default preset: monsters and ??? dots plus zone name, walk trail and the re-center hint
+const OVERLAY_EXTRA_KEYS = ['hideFloors', 'floorSpecial', 'zoneName', 'trail', 'hint', 'ring', 'ring2', 'ranges', 'cone', 'compass', 'info', 'myHP', 'badge', 'npcs', 'players', 'party', 'nms', 'labels', 'targetLine', 'grid', 'clock', 'coords', 'scale', 'timers', 'markers', 'map'];
+const MINIMAL_ON = ['zoneName', 'trail', 'hint'];
+// filters, not drawn parts: presets leave them alone. hideFloors (monsters above or below you are hidden) is on, floorSpecial (still show NMs and ??? on other floors) is off.
+const EXTRA_FILTERS = { hideFloors: true, floorSpecial: false };                 // the default preset: monsters and ??? dots plus zone name, walk trail and the re-center hint
 // presets: 'only' = just monsters and ???, 'minimal' = monsters, ???, zone name, trail, re-center hint (default), 'all' = every extra
-const extrasPreset = (name) => { const o = {}; for (const k of OVERLAY_EXTRA_KEYS) o[k] = name === 'all' || (name === 'minimal' && MINIMAL_ON.includes(k)); return o; };
+const extrasPreset = (name) => { const o = {}; for (const k of OVERLAY_EXTRA_KEYS) o[k] = k in EXTRA_FILTERS ? EXTRA_FILTERS[k] : (name === 'all' || (name === 'minimal' && MINIMAL_ON.includes(k))); return o; };
 function overlayExtras(o) {                                // normalised extras of an overlay config: every key a boolean, missing = Off
   const x = (o && typeof o === 'object' && o.extras && typeof o.extras === 'object') ? o.extras : {}, out = {};
-  for (const k of OVERLAY_EXTRA_KEYS) out[k] = x[k] === true;
+  for (const k of OVERLAY_EXTRA_KEYS) out[k] = typeof x[k] === 'boolean' ? x[k] : (k in EXTRA_FILTERS ? EXTRA_FILTERS[k] : false);
   return out;
 }
-const extrasName = (x) => { for (const n of ['only', 'minimal', 'all']) { const p = extrasPreset(n === 'only' ? 'none' : n); if (OVERLAY_EXTRA_KEYS.every((k) => !!x[k] === p[k])) return n; } return 'custom'; };
+const extrasName = (x) => { for (const n of ['only', 'minimal', 'all']) { const p = extrasPreset(n === 'only' ? 'none' : n); if (OVERLAY_EXTRA_KEYS.every((k) => k in EXTRA_FILTERS || !!x[k] === p[k])) return n; } return 'custom'; };
 const OVERLAY_DEFAULTS = {
   on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.95, mapOpacity: 0, background: 0, timers: true, names: true, info: true,
   ringWidth: 3, ringColor: '#ffe14a', dotOutline: true, labelShadow: true, lockBadge: true,
-  rotate: true, extras: extrasPreset('minimal'), software: false, centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
+  rotate: true, extras: extrasPreset('minimal'), software: false, floorRange: 8, floorAxis: 'z', centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
 };
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 function overlayStyle(o) {
@@ -329,6 +331,14 @@ function rotatePoint(dx, dy, angle, k, cx, cy) {
 }
 // screen angle of a compass direction (0 = N, 1 = E, 2 = S, 3 = W) for a given rotation
 const compassAngle = (idx, angle) => -Math.PI / 2 + idx * Math.PI / 2 + angle;
+// Other floors: the radar feed's vertical axis is z (x and y are the ground plane the map uses). floorAxis 'y' is there for a feed that swaps them.
+const vertDelta = (me, e, axis) => { const k = axis === 'y' ? 'y' : 'z'; return isNum(me && me[k]) && isNum(e && e[k]) ? e[k] - me[k] : 0; };
+// 1 within range yalms, then a linear fade over the next band (half of range, 2 to 6 yalms), then 0. range 0 = filter off.
+function floorAlpha(dz, range) {
+  range = Number(range); if (!(range > 0) || !isNum(dz)) return 1;
+  const d = Math.abs(dz), band = clamp(range * 0.5, 2, 6);
+  return d <= range ? 1 : (d >= range + band ? 0 : 1 - (d - range) / band);
+}
 // Overlay watchdog. st = what the main process can read about the overlay window; returns the list of repairs to make ([] = healthy).
 // 'recreate' means the window is gone (closed, destroyed, or its renderer died), anything else is a light repair on the live window.
 function overlayRepairs(st) {
@@ -405,5 +415,5 @@ module.exports = {
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,
   toastMs, refreshMs, frameMs, textRendering, lerpAngle, prepSmooth,
   parseNMText, serializeNM, nmMatchList,
-  OVERLAY_DEFAULTS, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
+  OVERLAY_DEFAULTS, vertDelta, floorAlpha, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
 };

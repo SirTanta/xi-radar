@@ -400,6 +400,7 @@ function overlayNotice(text) {                         // a visible message on e
   try { if (Notification.isSupported()) new Notification({ title: 'XI Radar', body: text, silent: true }).show(); } catch (e) {}
 }
 const EXTRA_LABELS = {
+  hideFloors: 'Hide monsters on other floors (above or below you)', floorSpecial: 'Show NMs and ??? on other floors',
   zoneName: 'Zone name', trail: 'Walk trail (where you came from)', hint: 'Re-center and drag hint (while unlocked, a few seconds after locking)',
   ring: 'Ring (the outer circle)', ring2: 'Second range circle and centre cross', ranges: 'Range rings (visible range, spell and weapon reach)', cone: 'Facing cone',
   compass: 'Compass letters, tick marks and N marker', info: 'Info box (job, target, respawn)', myHP: 'My HP / MP / TP readout in the info box', badge: 'LOCKED badge',
@@ -410,7 +411,7 @@ const EXTRA_LABELS = {
 function setExtras(x) { cfg.overlay.extras = Object.assign({}, lib.overlayExtras(cfg.overlay), x); save(); pushCfg(); }
 function extrasMenu() {
   const cur = lib.overlayExtras(cfg.overlay), nm = lib.extrasName(cur);
-  const preset = (label, p, id) => ({ label, type: 'radio', checked: nm === id, click: () => { cfg.overlay.extras = lib.extrasPreset(p); save(); pushCfg(); } });
+  const preset = (label, p, id) => ({ label, type: 'radio', checked: nm === id, click: () => { cfg.overlay.extras = Object.assign(lib.extrasPreset(p), { hideFloors: cur.hideFloors, floorSpecial: cur.floorSpecial }); save(); pushCfg(); } });
   return [
     preset('Monsters, ???, zone name, trail, re-center hint (default)', 'minimal', 'minimal'),
     preset('Only monsters and ???', 'none', 'only'),
@@ -986,6 +987,7 @@ function menuTemplate(info, win) {
       { label: 'Re-center now (forget the dragged offset)', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },
       { label: 'Size', submenu: [360, 500, 700, 900, 1100].map((n) => ({ label: n + ' px', type: 'radio', checked: Math.round(cfg.overlay.w) === n && Math.round(cfg.overlay.h) === n, click: () => { setOverlay({ w: n, h: n }); centerOverlayNow(); } })) },
       { type: 'separator' },
+      { label: 'Other floors: hide monsters further above or below than', submenu: [[4, '4 yalms'], [8, '8 yalms (default)'], [12, '12 yalms'], [20, '20 yalms'], [0, 'Off (show every floor)']].map(([n, t]) => ({ label: t, type: 'radio', checked: (cfg.overlay.floorRange == null ? 8 : Number(cfg.overlay.floorRange)) === n, click: () => setOverlay({ floorRange: n }) })) },
       { label: 'Ring width', submenu: [1, 2, 3, 4, 6, 8].map((n) => ({ label: n + ' px' + (n === 3 ? ' (default)' : ''), type: 'radio', checked: lib.overlayStyle(cfg.overlay).ringWidth === n, click: () => setOverlay({ ringWidth: n }) })) },
       { label: 'Ring colour', submenu: [['Yellow (default)', '#ffe14a'], ['Cyan', '#2ee6ff'], ['Magenta', '#ff4fd8'], ['Lime', '#7dff4a'], ['Orange', '#ff9f1a'], ['White', '#ffffff'], ['Black', '#101010']].map(([n, c]) => ({ label: n, type: 'radio', checked: lib.overlayStyle(cfg.overlay).ringColor === c, click: () => setOverlay({ ringColor: c }) })) },
       { label: 'Outline on dots', type: 'checkbox', checked: cfg.overlay.dotOutline !== false, click: () => setOverlay({ dotOutline: cfg.overlay.dotOutline === false }) },
