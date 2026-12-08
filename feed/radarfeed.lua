@@ -127,10 +127,10 @@ local function snapshot()
                     local kind = partyIdx[i] or kindOf(sf);
                     local anim = '';
                     if hasAnim then anim = kv('anim', function() return ent:GetAnimation(i); end); end
-                    out[#out + 1] = string.format('%s{"i":%d,"n":"%s","k":"%s","x":%s,"y":%s,"z":%s,"hp":%d,"s":%d%s,"flags":%d}',
+                    out[#out + 1] = string.format('%s{"i":%d,"n":"%s","k":"%s","x":%s,"y":%s,"z":%s,"hp":%d,"s":%d%s,"flags":%d,"sf":%d}',
                         first and '' or ',', i, esc(name), kind,
                         num(ent:GetLocalPositionX(i)), num(ent:GetLocalPositionY(i)), num(ent:GetLocalPositionZ(i)),
-                        ent:GetHPPercent(i) or 0, st or 0, anim, rf);
+                        ent:GetHPPercent(i) or 0, st or 0, anim, rf, sf);
                     first = false;
                 end
             end
