@@ -221,15 +221,16 @@ test('NM list text: trimmed, deduplicated case-insensitively, written with CRLF'
 // ---- 1.2.0 overlay and triggers ----
 test('overlay: style defaults are visible at once and clamp bad values', () => {
   const d = lib.overlayStyle({});
-  assert.equal(d.ringWidth, 3); assert.equal(d.ringColor, '#ffe14a'); assert.equal(d.dotOutline, true); assert.ok(d.background > 0);
+  assert.equal(d.ringWidth, 3); assert.equal(d.ringColor, '#ffe14a'); assert.equal(d.dotOutline, true); assert.equal(d.background, 0);
   const b = lib.overlayStyle({ ringWidth: 99, ringColor: 'red', background: 5, opacity: 0, dotOutline: false });
   assert.equal(b.ringWidth, 12); assert.equal(b.ringColor, '#ffe14a'); assert.equal(b.background, 0.8); assert.equal(b.opacity, 0.2); assert.equal(b.dotOutline, false);
   assert.equal(lib.overlayStyle(null).ringWidth, 3);
 });
-test('overlay: a 1.1 config with background 0 is lifted once, then left alone', () => {
+test('overlay: migration never adds a dark tint, only marks the config', () => {
   const o = Object.assign({}, lib.OVERLAY_DEFAULTS, { background: 0, opacity: 0.5 });
-  lib.migrateOverlay(o); assert.equal(o.background, 0.12); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 2);
-  o.background = 0; lib.migrateOverlay(o); assert.equal(o.background, 0);       // the user switched it off after migration
+  lib.migrateOverlay(o); assert.equal(o.background, 0); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 2);
+  const p = Object.assign({}, lib.OVERLAY_DEFAULTS, { background: 0.3 }); lib.migrateOverlay(p); assert.equal(p.background, 0.3);
+  assert.equal(lib.OVERLAY_DEFAULTS.background, 0); assert.equal(lib.overlayStyle({}).background, 0);
 });
 test('overlay: ring halo contrasts with the ring colour', () => {
   assert.match(lib.ringHalo('#ffe14a'), /^rgba\(0,0,0/); assert.match(lib.ringHalo('#101010'), /^rgba\(255,255,255/); assert.match(lib.ringHalo('junk'), /^rgba\(0,0,0/);

@@ -516,9 +516,10 @@ function drawInfoBox(x, y, lines, w) {
   if (!lines.length) return;
   ctx.font = '12px Segoe UI, Arial'; let bw = w || 0; for (const l of lines) bw = Math.max(bw, ctx.measureText(l.t).width + 14);
   const bh = lines.length * 16 + 8;
-  ctx.fillStyle = 'rgba(15,13,9,0.82)'; ctx.fillRect(x, y, bw, bh); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
+  const bare = ovs && ovs.background <= 0;                    // overlay with no tint: text only (dark outline), no panel
+  if (!bare) { ctx.fillStyle = 'rgba(15,13,9,0.82)'; ctx.fillRect(x, y, bw, bh); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1); }
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  lines.forEach((l, i) => { ctx.fillStyle = l.c; ctx.fillText(l.t, x + 7, y + 12 + i * 16); });
+  lines.forEach((l, i) => { if (bare) { ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.strokeText(l.t, x + 7, y + 12 + i * 16); } ctx.fillStyle = l.c; ctx.fillText(l.t, x + 7, y + 12 + i * 16); });
   return bw;
 }
 function panelLines(ip) {

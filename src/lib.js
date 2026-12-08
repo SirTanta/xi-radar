@@ -279,7 +279,7 @@ const nmMatchList = (list) => list.map((s) => s.toLowerCase());
 // ---------------------------------------------------------------- overlay (1.2.0)
 // Look and placement of the see-through overlay radar. All pure, so the tests cover them.
 const OVERLAY_DEFAULTS = {
-  on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.95, mapOpacity: 0, background: 0.12, timers: true, names: true, info: true,
+  on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.95, mapOpacity: 0, background: 0, timers: true, names: true, info: true,
   ringWidth: 3, ringColor: '#ffe14a', dotOutline: true, labelShadow: true, lockBadge: true,
   rotate: true, centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
 };
@@ -295,10 +295,10 @@ function overlayStyle(o) {
     opacity: clamp(numOr(Number(o.opacity), d.opacity), 0.2, 1),
   };
 }
-// 1.1 configs saved overlay.background 0 and no ring settings, which left a locked overlay nearly invisible. Once per config, lift those to the 1.2 look.
+// Marks a config as seen by 1.2. The dark tint stays whatever the user chose (default Off): nothing grey is ever added to an old config.
 function migrateOverlay(o) {
   if (!o || typeof o !== 'object') return o;
-  if ((Number(o.styleVer) || 0) < 2) { if (!(Number(o.background) > 0)) o.background = OVERLAY_DEFAULTS.background; if (!(Number(o.opacity) >= 0.8)) o.opacity = OVERLAY_DEFAULTS.opacity; o.styleVer = 2; }
+  if ((Number(o.styleVer) || 0) < 2) { if (!(Number(o.opacity) >= 0.8)) o.opacity = OVERLAY_DEFAULTS.opacity; o.styleVer = 2; }
   return o;
 }
 // Rotation with the player's facing. The feed field is me.yaw (radians, Ashita GetLocalPositionYaw, written by feed/radarfeed.lua).
