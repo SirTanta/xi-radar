@@ -49,14 +49,14 @@ function fmtDur(ms) {
   const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
   return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0');
 }
-function selfLines(me) {
+function selfLines(me, hp) {
   if (!me) return [];
   const j = jobAbbr(me.job), sj = jobAbbr(me.sj), out = [];
   let a = '';
   if (j) a = j + (me.lvl ? ' ' + me.lvl : '') + (sj ? '/' + sj + (me.slvl ? ' ' + me.slvl : '') : '');
   const bits = [];
   if (a) bits.push(a);
-  if (isNum(me.hp)) bits.push('HP ' + me.hp + '%');
+  if (hp !== false && isNum(me.hp)) bits.push('HP ' + me.hp + '%');
   if (me.mp != null) bits.push('MP ' + me.mp);
   if (me.tp != null) bits.push('TP ' + me.tp);
   if (me.s === 1) bits.push('engaged');
@@ -66,7 +66,7 @@ function selfLines(me) {
 // -> { hidden, target: [lines] | null, self: [lines] }
 function infoPanel(d, opts) {
   opts = opts || {};
-  const me = d && d.me, res = { hidden: false, target: null, self: opts.self === false ? [] : selfLines(me) };
+  const me = d && d.me, res = { hidden: false, target: null, self: opts.self === false ? [] : selfLines(me, opts.hp) };
   const te = d && d.target && (d.e || []).find((x) => x && x.i === d.target);
   if (!te) return res;
   if (opts.hideInCombat && inCombat(me)) { res.hidden = true; return res; }
@@ -278,10 +278,21 @@ const nmMatchList = (list) => list.map((s) => s.toLowerCase());
 
 // ---------------------------------------------------------------- overlay (1.2.0)
 // Look and placement of the see-through overlay radar. All pure, so the tests cover them.
+// Overlay extras: everything the overlay can draw besides the monster and ??? dots. All Off in the minimal preset (the default).
+const OVERLAY_EXTRA_KEYS = ['zoneName', 'trail', 'hint', 'ring', 'ring2', 'ranges', 'cone', 'compass', 'info', 'myHP', 'badge', 'npcs', 'players', 'party', 'nms', 'labels', 'targetLine', 'grid', 'clock', 'coords', 'scale', 'timers', 'markers', 'map'];
+const MINIMAL_ON = ['zoneName', 'trail', 'hint'];                 // the default preset: monsters and ??? dots plus zone name, walk trail and the re-center hint
+// presets: 'only' = just monsters and ???, 'minimal' = monsters, ???, zone name, trail, re-center hint (default), 'all' = every extra
+const extrasPreset = (name) => { const o = {}; for (const k of OVERLAY_EXTRA_KEYS) o[k] = name === 'all' || (name === 'minimal' && MINIMAL_ON.includes(k)); return o; };
+function overlayExtras(o) {                                // normalised extras of an overlay config: every key a boolean, missing = Off
+  const x = (o && typeof o === 'object' && o.extras && typeof o.extras === 'object') ? o.extras : {}, out = {};
+  for (const k of OVERLAY_EXTRA_KEYS) out[k] = x[k] === true;
+  return out;
+}
+const extrasName = (x) => { for (const n of ['only', 'minimal', 'all']) { const p = extrasPreset(n === 'only' ? 'none' : n); if (OVERLAY_EXTRA_KEYS.every((k) => !!x[k] === p[k])) return n; } return 'custom'; };
 const OVERLAY_DEFAULTS = {
   on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.95, mapOpacity: 0, background: 0, timers: true, names: true, info: true,
   ringWidth: 3, ringColor: '#ffe14a', dotOutline: true, labelShadow: true, lockBadge: true,
-  rotate: true, centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
+  rotate: true, extras: extrasPreset('minimal'), centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
 };
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 function overlayStyle(o) {
@@ -298,7 +309,10 @@ function overlayStyle(o) {
 // Marks a config as seen by 1.2. The dark tint stays whatever the user chose (default Off): nothing grey is ever added to an old config.
 function migrateOverlay(o) {
   if (!o || typeof o !== 'object') return o;
-  if ((Number(o.styleVer) || 0) < 2) { if (!(Number(o.opacity) >= 0.8)) o.opacity = OVERLAY_DEFAULTS.opacity; o.styleVer = 2; }
+  if ((Number(o.styleVer) || 0) < 4) {                      // once: the minimal preset (monsters and ??? only). Later toggles are never overridden.
+    if (!(Number(o.opacity) >= 0.8)) o.opacity = OVERLAY_DEFAULTS.opacity;
+    o.extras = extrasPreset('minimal'); o.background = 0; o.styleVer = 4;
+  }
   return o;
 }
 // Rotation with the player's facing. The feed field is me.yaw (radians, Ashita GetLocalPositionYaw, written by feed/radarfeed.lua).
@@ -376,5 +390,5 @@ module.exports = {
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,
   toastMs, refreshMs, frameMs, textRendering, lerpAngle, prepSmooth,
   parseNMText, serializeNM, nmMatchList,
-  OVERLAY_DEFAULTS, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
+  OVERLAY_DEFAULTS, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
 };

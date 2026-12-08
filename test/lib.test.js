@@ -226,11 +226,27 @@ test('overlay: style defaults are visible at once and clamp bad values', () => {
   assert.equal(b.ringWidth, 12); assert.equal(b.ringColor, '#ffe14a'); assert.equal(b.background, 0.8); assert.equal(b.opacity, 0.2); assert.equal(b.dotOutline, false);
   assert.equal(lib.overlayStyle(null).ringWidth, 3);
 });
-test('overlay: migration never adds a dark tint, only marks the config', () => {
-  const o = Object.assign({}, lib.OVERLAY_DEFAULTS, { background: 0, opacity: 0.5 });
-  lib.migrateOverlay(o); assert.equal(o.background, 0); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 2);
-  const p = Object.assign({}, lib.OVERLAY_DEFAULTS, { background: 0.3 }); lib.migrateOverlay(p); assert.equal(p.background, 0.3);
+test('overlay: migration applies the minimal preset once and never adds a tint', () => {
+  const o = Object.assign({}, lib.OVERLAY_DEFAULTS, { background: 0.3, opacity: 0.5, extras: lib.extrasPreset('all') });
+  lib.migrateOverlay(o); assert.equal(o.background, 0); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 4); assert.equal(lib.extrasName(o.extras), 'minimal');
+  o.extras.ring = true; o.background = 0.2; lib.migrateOverlay(o);                       // later choices are left alone
+  assert.equal(o.extras.ring, true); assert.equal(o.background, 0.2);
   assert.equal(lib.OVERLAY_DEFAULTS.background, 0); assert.equal(lib.overlayStyle({}).background, 0);
+});
+test('overlay extras: presets, normalising and names', () => {
+  const m = lib.overlayExtras({ extras: lib.extrasPreset('minimal') });
+  assert.deepEqual(lib.OVERLAY_EXTRA_KEYS.filter((k) => m[k]), ['zoneName', 'trail', 'hint']);
+  assert.equal(lib.extrasName(lib.extrasPreset('none')), 'only'); assert.equal(lib.extrasName(lib.extrasPreset('all')), 'all');
+  assert.equal(lib.extrasName(Object.assign(lib.extrasPreset('minimal'), { ring: true })), 'custom');
+  const bad = lib.overlayExtras({ extras: { ring: 'yes', cone: 1, trail: true } });
+  assert.equal(bad.ring, false); assert.equal(bad.cone, false); assert.equal(bad.trail, true); assert.equal(bad.compass, false);
+  assert.equal(lib.overlayExtras(null).trail, false);
+  for (const k of ['ring', 'ring2', 'cone', 'compass', 'info', 'myHP', 'badge', 'npcs', 'players', 'party', 'nms', 'labels', 'targetLine', 'grid', 'clock', 'coords', 'scale']) assert.equal(lib.extrasPreset('minimal')[k], false, k);
+});
+test('info box: the HP readout can be left out', () => {
+  const me = { hp: 100, mp: 321, tp: 1500, job: 7, lvl: 75, s: 0 };
+  assert.match(lib.selfLines(me)[0], /HP 100%/); assert.doesNotMatch(lib.selfLines(me, false)[0], /HP/); assert.match(lib.selfLines(me, false)[0], /MP 321/);
+  assert.doesNotMatch(lib.infoPanel({ me, e: [] }, { hp: false }).self[0], /HP/);
 });
 test('overlay: ring halo contrasts with the ring colour', () => {
   assert.match(lib.ringHalo('#ffe14a'), /^rgba\(0,0,0/); assert.match(lib.ringHalo('#101010'), /^rgba\(255,255,255/); assert.match(lib.ringHalo('junk'), /^rgba\(0,0,0/);

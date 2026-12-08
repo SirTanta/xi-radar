@@ -121,6 +121,8 @@ const zoneName = (z) => (mapdefs && mapdefs.names && mapdefs.names[String(z)]) |
 const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
 
 // ---- drawing helpers ----
+let ovLockAt = 0;                                     // when the overlay was locked (the hint shows a few seconds after)
+let ovx = null, muteLabels = false;                    // overlay extras (lib.overlayExtras) while the overlay draws; muteLabels hides entity labels
 let ovs = null;                                       // overlay look (lib.overlayStyle), set while the overlay window draws
 function dot(x, y, r, fill, ring) {
   r = r * ((cfg && cfg.blipSize) || 1);
@@ -134,6 +136,7 @@ function diamond(x, y, r, fill) {
   ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#000'; ctx.stroke();
 }
 function label(text, x, y, color) {
+  if (muteLabels) return;
   ctx.font = '11px Segoe UI, Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.lineWidth = ovs ? 4 : 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
   if (ovs && ovs.labelShadow) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 5; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1; ctx.strokeText(text, x, y); ctx.restore(); }
@@ -264,8 +267,14 @@ function drawEntities(project, R, big) {
     if (lib.hideObject(e, cfg)) continue;             // hide objects and doors
     const p = project(num(e.x), num(e.y));
     if (!p) continue;
-    const hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i, e.sph) : null;
+    let hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i, e.sph) : null;
     if (!passFilter(e, hi)) continue;
+    if (ovx) {                                        // overlay: monsters and ??? always, everything else only when its extra is on
+      if ((e.k === 'p' || e.k === 'a' || e.k === 't') && !ovx.party) continue;
+      if (e.k === 'c' && !ovx.players) continue;
+      if (e.k !== 'm' && e.k !== 'p' && e.k !== 'a' && e.k !== 't' && e.k !== 'c' && (e.n || '').slice(0, 3) !== '???' && !ovx.npcs) continue;
+      if (!ovx.nms) hi = null;                          // no hunted / placeholder / NM highlight
+    }
     if (e.k === 'c' && (cfg.showPC === false || cfg.partyOnly)) continue;
     if (RECT && (p.x < RECT.x0 + 4 || p.x > RECT.x1 - 4 || p.y < RECT.y0 + 4 || p.y > RECT.y1 - 4)) {
       if (hi) {                                         // hunted monster off the edge: an arrow on the frame
@@ -289,7 +298,7 @@ function drawEntities(project, R, big) {
     const name = e.n || '';
     const dist = Math.round(Math.hypot(num(e.x) - num(feed.me.x), num(e.y) - num(feed.me.y)));
     const dtxt = (cfg.showId ? '  #' + e.i : '') + (cfg.showDist ? '  ' + dist + 'y' : '');
-    const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm);
+    const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm) && (!ovx || ovx.nms);
     const unk = name.slice(0, 3) === '???';
     let drawn = true;
     ctx.globalAlpha = e.srv ? 0.6 : 1;                // known only from the server feed (out of game range): a little fainter
@@ -304,7 +313,7 @@ function drawEntities(project, R, big) {
     else if (e.k === 'm') {
       if (!cfg.showMobs && !isNM) { drawn = false; }
       else if (isNM) { dot(p.x, p.y, 6, '#ff69b4', '#fff'); label(name + dtxt, p.x + 9, p.y, '#ff9ccd'); }
-      else { dot(p.x, p.y, e.s === 1 ? 4.5 : 3.5, e.s === 1 ? '#ff7a1a' : '#ff3b3b', '#400'); if (cfg.showHP && e.hp > 0 && e.hp < 100) { ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(p.x - 8, p.y + 6, 16, 3); ctx.fillStyle = e.hp > 50 ? '#5fe05f' : (e.hp > 25 ? '#ffd23a' : '#ff4a4a'); ctx.fillRect(p.x - 8, p.y + 6, 16 * e.hp / 100, 3); } if (big && names) label(name + (cfg.showId ? ' #' + e.i : ''), p.x + 7, p.y, '#ffb0b0'); else if (cfg.showId) label('#' + e.i, p.x + 6, p.y, '#ffb0b0');
+      else { dot(p.x, p.y, e.s === 1 ? 4.5 : 3.5, e.s === 1 ? '#ff7a1a' : '#ff3b3b', '#400'); if (cfg.showHP && (!ovx || ovx.labels) && e.hp > 0 && e.hp < 100) { ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(p.x - 8, p.y + 6, 16, 3); ctx.fillStyle = e.hp > 50 ? '#5fe05f' : (e.hp > 25 ? '#ffd23a' : '#ff4a4a'); ctx.fillRect(p.x - 8, p.y + 6, 16 * e.hp / 100, 3); } if (big && names) label(name + (cfg.showId ? ' #' + e.i : ''), p.x + 7, p.y, '#ffb0b0'); else if (cfg.showId) label('#' + e.i, p.x + 6, p.y, '#ffb0b0');
         const fl = zflags[name];
         if (fl && e.s !== 1) {                          // not for monsters already in a fight
           if (cfg.showAggro !== false && fl.a) ring(p.x, p.y, 7.5 * (cfg.blipSize || 1), '#ff9f1a');
@@ -327,9 +336,9 @@ function drawEntities(project, R, big) {
     ctx.globalAlpha = 1;
     if (drawn && feed.target && e.i === feed.target) tgt = p;
   }
-  { const liveIdx = new Set(); for (const e of list) if (e && e.s !== 2 && e.s !== 3) liveIdx.add(e.i); drawCamped(project, liveIdx); }
-  if (tgt && cfg.targetLine) { const mp = project(num(feed.me.x), num(feed.me.y)); if (mp) { ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(mp.x, mp.y); ctx.lineTo(tgt.x, tgt.y); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.restore(); } }
-  if (tgt) { ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  if (!ovx || ovx.timers) { const liveIdx = new Set(); for (const e of list) if (e && e.s !== 2 && e.s !== 3) liveIdx.add(e.i); drawCamped(project, liveIdx); }
+  if (tgt && (ovx ? ovx.targetLine : cfg.targetLine)) { const mp = project(num(feed.me.x), num(feed.me.y)); if (mp) { ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(mp.x, mp.y); ctx.lineTo(tgt.x, tgt.y); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.restore(); } }
+  if (tgt && (!ovx || ovx.targetLine)) { ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
 }
 function drawCone(x, y, ang, len) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, len);
@@ -404,13 +413,15 @@ function feedTrail(d) {
   if (!L || Math.hypot(L.x - x, L.y - y) >= 1.5) { trail.pts.push({ x, y, z }); if (trail.pts.length > 400) trail.pts.shift(); }
 }
 function drawTrail(project) {
-  if (!cfg || cfg.showTrail === false || trail.pts.length < 2) return;
+  if (!cfg || (cfg.showTrail === false && !ovx) || trail.pts.length < 2) return;
   const n = trail.pts.length;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 2.2;
   let prev = project(trail.pts[0].x, trail.pts[0].y);
   for (let i = 1; i < n; i++) {
     const p = project(trail.pts[i].x, trail.pts[i].y);
-    ctx.strokeStyle = 'rgba(120,200,255,' + (0.1 + 0.6 * i / n).toFixed(2) + ')';
+    const al = 0.1 + 0.6 * i / n;
+    if (ovx) { ctx.lineWidth = 4.2; ctx.strokeStyle = 'rgba(0,0,0,' + (al * 0.8).toFixed(2) + ')'; ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.lineWidth = 2.2; }   // dark edge so the trail shows on bright floors
+    ctx.strokeStyle = 'rgba(120,200,255,' + al.toFixed(2) + ')';
     ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); ctx.stroke();
     prev = p;
   }
@@ -505,13 +516,13 @@ function labelR(text, x, y, color) {
 }
 // Vana'diel clock and the time spent in this zone
 function drawClock(xr, y, data) {
-  if (!cfg || !cfg.showClock) return;
+  if (!cfg || !(ovx ? ovx.clock : cfg.showClock)) return;
   const now = Date.now(), v = lib.vanaTime(now);
   labelR(lib.fmtVana(v) + '  ' + v.phase, xr, y, v.color);
   if (data && data.zs) labelR('in zone ' + lib.fmtDur(now - data.zs), xr, y + 15, '#e8e0c8');
 }
 // target and player info panel: a box of lines (job / HP / MP / TP, then the target with level, flags, respawn)
-function infoFor(data) { return lib.infoPanel(data, { mobs: zmobs, flags: zflags, hideInCombat: !!(cfg && cfg.hideTargetInCombat) }); }
+function infoFor(data) { return lib.infoPanel(data, { mobs: zmobs, flags: zflags, hideInCombat: !!(cfg && cfg.hideTargetInCombat), hp: ovx ? !!ovx.myHP : !(cfg && cfg.showMyHP === false) }); }
 function drawInfoBox(x, y, lines, w) {
   if (!lines.length) return;
   ctx.font = '12px Segoe UI, Arial'; let bw = w || 0; for (const l of lines) bw = Math.max(bw, ctx.measureText(l.t).width + 14);
@@ -838,10 +849,26 @@ function drawOvRing(cx, cy, R) {
 }
 // click-through reminder: the radar cannot be grabbed while locked, Ctrl+Alt+L (or the tray icon) unlocks
 function drawOvBadge(cx, H) {
-  if (!cfg.locked || !ovs.lockBadge) return;
+  if (!cfg.locked || !ovx || !ovx.badge) return;
   const t = 'LOCKED  click-through  (Ctrl+Alt+L)'; ctx.save(); ctx.globalAlpha = 0.9; ctx.font = 'bold 11px Segoe UI, Arial'; const tw = ctx.measureText(t).width + 14, bx = cx - tw / 2, by = H - 20;
   ctx.fillStyle = 'rgba(15,13,9,0.8)'; ctx.fillRect(bx, by, tw, 16); ctx.strokeStyle = ovs.ringColor; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 15);
   ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, cx, by + 8.5); ctx.restore();
+}
+// overlay grid: a faint line every 20 yalms, turning with the radar (extra "grid")
+function drawOvGrid(cx, cy, k, a, mx, my) {
+  const step = 20; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, Math.min(cx, cy) - 8, 0, Math.PI * 2); ctx.clip(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath();
+  const n = Math.ceil(cx / (k * step)) + 2, gx = Math.round(mx / step), gy = Math.round(my / step), L = 4000;
+  for (let i = -n; i <= n; i++) {
+    const wx = (gx + i) * step - mx, wy = (gy + i) * step - my;
+    const p1 = lib.rotatePoint(wx, -L, a, k, cx, cy), p2 = lib.rotatePoint(wx, L, a, k, cx, cy), q1 = lib.rotatePoint(-L, wy, a, k, cx, cy), q2 = lib.rotatePoint(L, wy, a, k, cx, cy);
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y);
+  }
+  ctx.stroke(); ctx.restore();
+}
+// alert flash for the overlay: the ring blinks in the alert colour (no rectangle)
+function drawOvFlash(cx, cy, R) {
+  const left = flashUntil - Date.now(); if (left <= 0 || Math.floor(left / 250) % 2) return;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R - 3, 0, Math.PI * 2); ctx.lineWidth = 6; ctx.strokeStyle = flashColor; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.restore();
 }
 function drawOverlay(W, H) {
   ctx.clearRect(0, 0, W, H);
@@ -849,15 +876,15 @@ function drawOverlay(W, H) {
   const data = (feed && feed.me && !feed.stale) ? feed : lastGood, me = data && data.me;
   const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 8;
   RECT = { x0: cx - R, y0: cy - R, x1: cx + R, y1: cy + R };
-  ovs = lib.overlayStyle(o);
+  if (cfg.locked) { if (!ovLockAt) ovLockAt = Date.now(); } else ovLockAt = 0;
+  ovs = lib.overlayStyle(o); ovx = lib.overlayExtras(o);
   if (!cfg.locked) {                                    // unlocked: show the box so it can be placed (drag = move, corner = size, wheel = range)
     ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1.5; ctx.strokeRect(1, 1, W - 2, H - 2); ctx.restore();
-    ctx.fillStyle = 'rgba(15,13,9,0.35)'; ctx.fillRect(0, 0, W, H);
-    centerText('Overlay: drag = move, corner = size, wheel = range', cx, H - 26, '11px Segoe UI, Arial', '#e8e0c8');
-    centerText('Ctrl+Alt+L locks it (click-through)', cx, H - 12, '11px Segoe UI, Arial', '#e8e0c8');
+    if (ovx.info) ctx.fillStyle = 'rgba(15,13,9,0.35)'; ctx.fillRect(0, 0, W, H);
+    if (ovx.hint) { centerText('Drag = move   corner = size   wheel = range', cx, H - 40, '11px Segoe UI, Arial', '#fff'); centerText('Right-click > Re-center on me   Ctrl+Alt+L locks', cx, H - 26, '11px Segoe UI, Arial', '#fff'); }
     ctx.strokeStyle = '#cdbb8a'; for (let i = 0; i < 3; i++) { const q = 4 + i * 4; ctx.beginPath(); ctx.moveTo(W - 2, H - q); ctx.lineTo(W - q, H - 2); ctx.stroke(); }
   }
-  if (!me) { drawOvRing(cx, cy, R); centerText('XI Radar overlay: waiting for the game', cx, cy, 'bold 12px Segoe UI, Arial', '#fff'); drawOvBadge(cx, H); ovs = null; return; }
+  if (!me) { if (ovx.ring) drawOvRing(cx, cy, R); if (ovx.info) centerText('XI Radar overlay: waiting for the game', cx, cy, 'bold 12px Segoe UI, Arial', '#fff'); drawOvBadge(cx, H); ovs = ovx = null; return; }
   const saved = feed; feed = data;
   ctx.globalAlpha = ovs.opacity;
   const mx = num(me.x), my = num(me.y), mz = num(me.z), h = num(me.yaw);
@@ -866,45 +893,49 @@ function drawOverlay(W, H) {
   const project = (ex, ey) => { const p = lib.rotatePoint(ex - mx, ey - my, a, k, cx, cy); return { x: p.x, y: p.y, cx, cy }; };
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
   const found = pickMap(data.zone, mx, my, mz);
-  if (found && Number(o.mapOpacity) > 0) {             // optional faint zone map under the dots
+  if (found && ovx.map) {             // optional faint zone map under the dots
     const img = getImage(found.img);
     if (imgReady(img)) { const pxy = 2 * Math.abs(found.d[0]), sc = k / pxy, pp = toPic(found.d, mx, my);
-      ctx.save(); ctx.globalAlpha *= Math.min(1, Number(o.mapOpacity)); ctx.translate(cx, cy); ctx.rotate(a); ctx.drawImage(img, -pp.u * sc, -pp.v * sc, 512 * sc, 512 * sc); ctx.restore(); }
+      ctx.save(); ctx.globalAlpha *= Math.min(1, Number(o.mapOpacity) || 0.5); ctx.translate(cx, cy); ctx.rotate(a); ctx.drawImage(img, -pp.u * sc, -pp.v * sc, 512 * sc, 512 * sc); ctx.restore(); }
   }
   if (ovs.background > 0) { ctx.fillStyle = 'rgba(10,10,10,' + ovs.background + ')'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); }   // optional dark tint inside the ring
-  { ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke(); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.stroke(); }   // half range ring, dark under light so it shows on any floor
-  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy); ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7); ctx.stroke(); ctx.restore();
-  label(Math.round(range / 2) + 'y', cx + 3, cy - R / 2 + 8, 'rgba(255,255,255,0.9)');
-  drawRangeRing(project, me); drawCustomRanges(project, me); drawTrail(project); drawMarkers(project, data.zone, found && found.key);
-  drawEntities(project, R, o.names !== false);
-  drawFlag(project, data.zone, found && found.key, me);
-  drawCone(cx, cy, rot.on ? -Math.PI / 2 : h, Math.min(40, R * 0.3));
+  if (ovx.ring2) { ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke(); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.stroke(); }   // half range ring, dark under light so it shows on any floor
+  if (ovx.ring2) ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy); ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7); ctx.stroke(); ctx.restore();
+  if (ovx.ring2) label(Math.round(range / 2) + 'y', cx + 3, cy - R / 2 + 8, 'rgba(255,255,255,0.9)');
+  if (ovx.ranges) { drawRangeRing(project, me); drawCustomRanges(project, me); } if (ovx.trail) drawTrail(project); if (ovx.grid) drawOvGrid(cx, cy, k, a, mx, my); if (ovx.markers) drawMarkers(project, data.zone, found && found.key);
+  muteLabels = !ovx.labels; try { drawEntities(project, R, ovx.labels); } finally { muteLabels = false; }
+  if (ovx.markers) drawFlag(project, data.zone, found && found.key, me);
+  if (ovx.cone) drawCone(cx, cy, rot.on ? -Math.PI / 2 : h, Math.min(40, R * 0.3));
   ctx.restore();
-  drawOvRing(cx, cy, R);
-  for (let i = 0; i < 4; i++) { const ang = lib.compassAngle(i, a), lx = cx + Math.cos(ang) * (R - 14), ly = cy + Math.sin(ang) * (R - 14);   // compass letters ride the ring and stay upright
-    if (i === 0) continue; centerText('NESW'[i], lx, ly, 'bold 12px Segoe UI, Arial', '#fff'); }
-  for (let i = 0; i < 16; i++) { const ang = -Math.PI / 2 + a + i * Math.PI / 8, r0 = R - (i % 2 ? 4 : 8); ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0); ctx.lineTo(cx + Math.cos(ang) * (R - 1), cy + Math.sin(ang) * (R - 1)); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); }
-  if (o.rotate !== false && !rot.ok) label('no heading in the feed (me.yaw): north is up', 6, H - 32, '#ffb0b0');
-  const nx = cx + Math.cos(-Math.PI / 2 + a) * (R - 2), ny = cy + Math.sin(-Math.PI / 2 + a) * (R - 2);
-  dot(nx, ny, 8, 'rgba(23,20,14,0.85)', '#cdbb8a'); ctx.fillStyle = '#ff4a4a'; ctx.font = 'bold 11px Segoe UI, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', nx, ny + 0.5); ctx.textAlign = 'left';
+  if (ovx.ring) drawOvRing(cx, cy, R);
+  if (ovx.compass) { for (let i = 0; i < 4; i++) { const ang = lib.compassAngle(i, a), lx = cx + Math.cos(ang) * (R - 14), ly = cy + Math.sin(ang) * (R - 14);   // compass letters ride the ring and stay upright
+    if (i === 0) continue; centerText('NESW'[i], lx, ly, 'bold 12px Segoe UI, Arial', '#fff'); } }
+  if (ovx.compass) for (let i = 0; i < 16; i++) { const ang = -Math.PI / 2 + a + i * Math.PI / 8, r0 = R - (i % 2 ? 4 : 8); ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0); ctx.lineTo(cx + Math.cos(ang) * (R - 1), cy + Math.sin(ang) * (R - 1)); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); }
+  if (o.rotate !== false && !rot.ok && ovx.info) label('no heading in the feed (me.yaw): north is up', 6, H - 32, '#ffb0b0');
+  if (ovx.compass) { const nx = cx + Math.cos(-Math.PI / 2 + a) * (R - 2), ny = cy + Math.sin(-Math.PI / 2 + a) * (R - 2);
+  dot(nx, ny, 8, 'rgba(23,20,14,0.85)', '#cdbb8a'); ctx.fillStyle = '#ff4a4a'; ctx.font = 'bold 11px Segoe UI, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', nx, ny + 0.5); ctx.textAlign = 'left'; }
   // camping timers for this zone (AP Radar's camped mobs list), top left
-  if (o.timers !== false && cfg.camp !== false && cfg.tod && cfg.tod[data.zone]) {
+  if (ovx.timers && cfg.camp !== false && cfg.tod && cfg.tod[data.zone]) {
     const now = Date.now(), rows = Object.keys(cfg.tod[data.zone]).map((i) => cfg.tod[data.zone][i]).sort((p, q) => p.t - q.t).slice(0, 8);
     let y = 12;
     const cc = lib.campColors(cfg.campColor);
     for (const t of rows) { const el = now - t.t, rem = t.r ? t.r * 1000 - el : null, due = rem != null && rem <= 0;
       label(t.n + '  ' + (rem == null ? 'ToD ' + fmtClock(el) : (due ? 'DUE +' + fmtClock(-rem) : fmtClock(rem))), 6, y, due ? cc.due : cc.normal); y += 15; }
   }
-  if (o.info !== false) {
+  if (ovx.info) {
     const ip = infoFor(data);
     if (cfg.targetPanel !== false) { const L = panelLines(ip); if (L.length) { ctx.font = '12px Segoe UI, Arial'; let w = 0; for (const l of L) w = Math.max(w, ctx.measureText(l.t).width + 14); drawInfoBox(cx - w / 2, cy + R - 14 - L.length * 16, L, 0); } }
     else if (ip.target) centerText(ip.short.replace(/\s{2,}/g, '  '), cx, cy + R - 14, 'bold 12px Segoe UI, Arial', '#ffd9a0');
   }
+  if (ovx.hint && cfg.locked && Date.now() - ovLockAt < 6000) centerText('Locked, click-through. Ctrl+Alt+L unlocks, Ctrl+Alt+U menu', cx, H - 40, '11px Segoe UI, Arial', '#fff');
+  if (ovx.zoneName) centerText(zoneName(data.zone), cx, 12, '12px Segoe UI, Arial', '#fff');
+  if (ovx.coords) centerText('X ' + mx.toFixed(1) + '   Y ' + my.toFixed(1) + '   Z ' + mz.toFixed(1), cx, ovx.zoneName ? 27 : 12, '11px Segoe UI, Arial', '#fff');
+  if (ovx.scale) labelR('ring = ' + Math.round(range) + ' yalms', W - 8, H - 12, '#fff');
   drawClock(W - 10, 14, data);
-  drawAlert(cx, 4);
-  drawFlash(cx - R, cy - R, 2 * R, 2 * R);
+  drawAlert(cx, ovx.zoneName || ovx.coords ? 32 : 4);
+  drawOvFlash(cx, cy, R);
   drawOvBadge(cx, H);
-  feed = saved; ctx.globalAlpha = 1; ovs = null;
+  feed = saved; ctx.globalAlpha = 1; ovs = ovx = null;
 }
 
 // ---- big map panels: zone / floor browser with search and recent zones, and the marker editor ----

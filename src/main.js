@@ -396,6 +396,32 @@ function overlayNotice(text) {                         // a visible message on e
   for (const w of [overlay, mini, big]) if (w && !w.isDestroyed()) w.webContents.send('spawnAlert', { text, color: '#ff6b6b', flash: false, play: false });
   try { if (Notification.isSupported()) new Notification({ title: 'XI Radar', body: text, silent: true }).show(); } catch (e) {}
 }
+const EXTRA_LABELS = {
+  zoneName: 'Zone name', trail: 'Walk trail (where you came from)', hint: 'Re-center and drag hint (while unlocked, a few seconds after locking)',
+  ring: 'Ring (the outer circle)', ring2: 'Second range circle and centre cross', ranges: 'Range rings (visible range, spell and weapon reach)', cone: 'Facing cone',
+  compass: 'Compass letters, tick marks and N marker', info: 'Info box (job, target, respawn)', myHP: 'My HP / MP / TP readout in the info box', badge: 'LOCKED badge',
+  npcs: 'NPCs', players: 'Other players', party: 'Party and alliance', nms: 'NM, hunted and placeholder highlight', labels: 'Labels (names, distance, casting, HP bars)',
+  targetLine: 'Target line and target circle', grid: 'Grid lines (every 20 yalms)', clock: 'Vanadiel clock', coords: 'My coordinates', scale: 'Scale text (ring = N yalms)',
+  timers: 'Camping timers', markers: 'Map markers and flag', map: 'Zone map under the dots',
+};
+function setExtras(x) { cfg.overlay.extras = Object.assign({}, lib.overlayExtras(cfg.overlay), x); save(); pushCfg(); }
+function extrasMenu() {
+  const cur = lib.overlayExtras(cfg.overlay), nm = lib.extrasName(cur);
+  const preset = (label, p, id) => ({ label, type: 'radio', checked: nm === id, click: () => { cfg.overlay.extras = lib.extrasPreset(p); save(); pushCfg(); } });
+  return [
+    preset('Monsters, ???, zone name, trail, re-center hint (default)', 'minimal', 'minimal'),
+    preset('Only monsters and ???', 'none', 'only'),
+    preset('All extras', 'all', 'all'),
+    { type: 'separator' },
+    ...lib.OVERLAY_EXTRA_KEYS.map((k) => ({ label: EXTRA_LABELS[k], type: 'checkbox', checked: !!cur[k], click: () => setExtras({ [k]: !cur[k] }) })),
+    { type: 'separator' },
+    { label: 'Open the map window (Mappy style)    Ctrl+Alt+M', click: toggleBig },
+  ];
+}
+function showFullMenu() {                              // the whole right-click menu without needing to click the click-through overlay (hotkey Ctrl+Alt+U, tray)
+  const w = [big, mini, overlay].find((x) => x && !x.isDestroyed());
+  Menu.buildFromTemplate(menuTemplate({}, w)).popup();
+}
 function setOverlay(patch) { Object.assign(cfg.overlay, patch); save(); pushCfg(); }
 function toggleOverlay() {
   if (overlay && !overlay.isDestroyed()) { overlay.close(); cfg.overlay.on = false; }
@@ -650,7 +676,26 @@ ipcMain.on('overlay:set', (e, p) => {
 
 // Hotkeys another program already owns do not register. Say so on screen and give a tray icon with the same actions, so a locked overlay can always be unlocked.
 let tray = null;
+function makeTray() {
+  if (tray) return;
+  try {
+    const { Tray, nativeImage } = require('electron');
+    const img = nativeImage.createFromPath(path.join(__dirname, 'legend.png')).resize({ width: 16, height: 16 });
+    tray = new Tray(img); tray.setToolTip('XI Radar');
+    const build = () => Menu.buildFromTemplate([
+      { label: 'Locked (click-through)', type: 'checkbox', checked: !!cfg.locked, click: () => { toggleLock(); } },
+      { label: 'Overlay radar', type: 'checkbox', checked: !!(overlay && !overlay.isDestroyed()), click: toggleOverlay },
+      { label: 'Overlay extras', submenu: extrasMenu() },
+      { label: 'Re-center overlay on me', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },
+      { label: 'Map window (Mappy style)', click: toggleBig }, { label: 'Hunt list', click: () => createHunt() },
+      { label: 'Full menu...', click: showFullMenu },
+      { type: 'separator' }, { label: 'Quit XI Radar', click: () => app.quit() },
+    ]);
+    tray.on('click', () => tray.popUpContextMenu(build())); tray.on('right-click', () => tray.popUpContextMenu(build()));
+  } catch (e) { tray = null; }
+}
 function hotkeyFallback(bad) {
+  makeTray();
   const msg = 'Hotkey not available: ' + bad.join(', ') + '. Use the XI Radar tray icon (Lock, Overlay) instead.';
   try {
     const { Tray, nativeImage } = require('electron');
@@ -698,7 +743,7 @@ ipcMain.on('hunt:toggle', (e, d) => {
   else { const h = { name: d.name }; if (d.id != null) { h.id = d.id; h.zone = d.zone; } cfg.hunt.push(h); }
   save(); pushCfg();
 });
-const CFG_FLAGS = new Set(['showSpell', 'showJA', 'showPC', 'showPCNames', 'partyOnly', 'showId', 'showAggro', 'showLink', 'showSight', 'camp', 'campAll', 'showMobs', 'showNPC', 'showNames', 'showHP', 'showDist', 'targetLine', 'hideFloors', 'huntAlert', 'hideTargetInCombat', 'targetPanel', 'hideObjects', 'showLamps', 'showClock', 'smooth', 'hideAltTab']);
+const CFG_FLAGS = new Set(['showSpell', 'showJA', 'showPC', 'showPCNames', 'partyOnly', 'showId', 'showAggro', 'showLink', 'showSight', 'camp', 'campAll', 'showMobs', 'showNPC', 'showNames', 'showHP', 'showDist', 'targetLine', 'hideFloors', 'huntAlert', 'hideTargetInCombat', 'targetPanel', 'hideObjects', 'showLamps', 'showClock', 'smooth', 'hideAltTab', 'showMyHP']);
 ipcMain.on('cfg:set', (e, d) => {
   if (!d || typeof d.key !== 'string') return;
   if (d.key.startsWith('filters.')) {
@@ -826,6 +871,7 @@ function mapMenu(info, isBig) {
     { label: 'FFXI map grid (A-O, 1-15)', type: 'checkbox', checked: !!cfg.showGrid, click: set('showGrid', false) },
     { label: 'Smooth map when zoomed in (off = sharp pixels)', type: 'checkbox', checked: cfg.mapSmooth !== false, click: set('mapSmooth', true) },
     { label: 'Visible range ring', submenu: [0, 25, 50, 75].map((r) => ({ label: r ? r + ' yalms' : 'Off', type: 'radio', checked: (Number(cfg.rangeRing) || 0) === r, click: () => { cfg.rangeRing = r; save(); pushCfg(); } })) },
+    { label: 'Show my HP in the info box', type: 'checkbox', checked: cfg.showMyHP !== false, click: set('showMyHP', true) },
     { label: 'Fade when the mouse is away', type: 'checkbox', checked: !!cfg.fadeAway, click: set('fadeAway', false) },
     { label: 'Fade to', submenu: [0.5, 0.35, 0.2].map((o) => ({ label: Math.round(o * 100) + '%', type: 'radio', checked: Math.abs((Number(cfg.fadeOpacity) || 0.35) - o) < 0.01, click: () => { cfg.fadeOpacity = o; save(); pushCfg(); } })) },
     { label: 'Map legend (AP Radar)', click: showLegend },
@@ -882,14 +928,13 @@ function menuTemplate(info, win) {
     } },
     { label: 'Hunt window (zone monsters)    Ctrl+Alt+H', click: toggleHunt },
     { label: 'Overlay radar (over the game)    Ctrl+Alt+O', type: 'checkbox', checked: !!(overlay && !overlay.isDestroyed()), click: toggleOverlay },
+    { label: 'Overlay extras', submenu: extrasMenu() },
+    { label: 'Map window (Mappy style)    Ctrl+Alt+M', click: toggleBig },
     { label: 'Overlay settings', submenu: [
       { label: 'Range', submenu: [30, 50, 60, 80, 100, 150].map((r) => ({ label: r + ' yalms', type: 'radio', checked: cfg.overlay.range === r, click: () => { cfg.overlay.range = r; save(); pushCfg(); } })) },
       { label: 'Opacity', submenu: [1, 0.85, 0.7, 0.55, 0.4].map((o) => ({ label: Math.round(o * 100) + '%', type: 'radio', checked: Math.abs(cfg.overlay.opacity - o) < 0.01, click: () => { cfg.overlay.opacity = o; save(); pushCfg(); } })) },
-      { label: 'Zone map under the dots', submenu: [0, 0.25, 0.5, 0.8].map((o) => ({ label: o ? Math.round(o * 100) + '%' : 'Off', type: 'radio', checked: Math.abs((cfg.overlay.mapOpacity || 0) - o) < 0.01, click: () => { cfg.overlay.mapOpacity = o; save(); pushCfg(); } })) },
+      { label: 'Zone map under the dots', submenu: [0, 0.25, 0.5, 0.8].map((o) => ({ label: o ? Math.round(o * 100) + '%' : 'Off', type: 'radio', checked: Math.abs((cfg.overlay.mapOpacity || 0) - o) < 0.01, click: () => { cfg.overlay.mapOpacity = o; cfg.overlay.extras = Object.assign({}, lib.overlayExtras(cfg.overlay), { map: o > 0 }); save(); pushCfg(); } })) },
       { label: 'Dark tint inside the ring (default Off)', submenu: [0, 0.2, 0.4].map((o) => ({ label: o ? Math.round(o * 100) + '%' : 'Off', type: 'radio', checked: Math.abs((cfg.overlay.background || 0) - o) < 0.01, click: () => { cfg.overlay.background = o; save(); pushCfg(); } })) },
-      { label: 'Names on the overlay', type: 'checkbox', checked: cfg.overlay.names !== false, click: () => { cfg.overlay.names = cfg.overlay.names === false; save(); pushCfg(); } },
-      { label: 'Camping timers on the overlay', type: 'checkbox', checked: cfg.overlay.timers !== false, click: () => { cfg.overlay.timers = cfg.overlay.timers === false; save(); pushCfg(); } },
-      { label: 'Target line on the overlay', type: 'checkbox', checked: cfg.overlay.info !== false, click: () => { cfg.overlay.info = cfg.overlay.info === false; save(); pushCfg(); } },
       { type: 'separator' },
       { label: 'Overlay rotates with my facing (heading up)', type: 'checkbox', checked: cfg.overlay.rotate !== false, click: () => setOverlay({ rotate: cfg.overlay.rotate === false }) },
       { label: 'Center on me (ring around the character at the screen center)', type: 'checkbox', checked: cfg.overlay.centerOnMe !== false, click: () => { setOverlay({ centerOnMe: cfg.overlay.centerOnMe === false }); centerOverlayNow(); startGamePoll(); } },
@@ -901,7 +946,6 @@ function menuTemplate(info, win) {
       { label: 'Ring colour', submenu: [['Yellow (default)', '#ffe14a'], ['Cyan', '#2ee6ff'], ['Magenta', '#ff4fd8'], ['Lime', '#7dff4a'], ['Orange', '#ff9f1a'], ['White', '#ffffff'], ['Black', '#101010']].map(([n, c]) => ({ label: n, type: 'radio', checked: lib.overlayStyle(cfg.overlay).ringColor === c, click: () => setOverlay({ ringColor: c }) })) },
       { label: 'Outline on dots', type: 'checkbox', checked: cfg.overlay.dotOutline !== false, click: () => setOverlay({ dotOutline: cfg.overlay.dotOutline === false }) },
       { label: 'Shadow behind labels', type: 'checkbox', checked: cfg.overlay.labelShadow !== false, click: () => setOverlay({ labelShadow: cfg.overlay.labelShadow === false }) },
-      { label: 'LOCKED indicator while click-through', type: 'checkbox', checked: cfg.overlay.lockBadge !== false, click: () => setOverlay({ lockBadge: cfg.overlay.lockBadge === false }) },
       { type: 'separator' },
       { label: 'Triggers (alert on the overlay)', submenu: [
         { label: 'Spawn alerts on', type: 'checkbox', checked: cfg.alerts.on !== false, click: () => { cfg.alerts.on = cfg.alerts.on === false; save(); pushCfg(); } },
@@ -1199,6 +1243,8 @@ app.whenReady().then(() => {
   reg('Control+Alt+O', toggleOverlay, 'overlay on/off');
   if (cfg.overlay.on) createOverlay();
   applyFocusWatch();
+  reg('Control+Alt+U', showFullMenu, 'full menu');
+  makeTray();
   reg('Control+Alt+R', () => { cfg.rotate = !cfg.rotate; save(); pushCfg(); }, 'rotate');
   if (bad.length) hotkeyFallback(bad);
   screen.on('display-removed', () => { if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
