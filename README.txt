@@ -1,5 +1,14 @@
 XI RADAR
 ========
+
+INSTALLING
+1. Download XI-Radar-<version>-full.zip from the Releases page and unzip it anywhere (not inside Program Files).
+2. Download the map packs you want and unzip them INTO the same folder, so a maps folder sits next to XI Radar.exe:
+     XI-Radar-maps-main.zip         the main zone maps (needed)
+     XI-Radar-maps-native.zip       maps read from the game files (needed for zones the main pack lacks)
+     XI-Radar-maps-special-sets.zip optional alternative map versions (Limbus, Sacrarium, ships, labeled)
+3. Copy feedadarfeed.lua only if you want the older addon feed; the XI Helper plugin feed needs nothing.
+
 An FFXIV style round minimap for XI Forever Offline. It floats on top of the game and shows
 your position on the zone map, your party, monsters, NPCs, NMs and ??? spots. It replaces AP Radar.
 
@@ -8,7 +17,7 @@ STARTING IT
    script, no addon needed) writes the live data to:
    C:\FFXI Forever\XI Forever Offline\Ashita\addons\radarfeed\feed.json
    (In game, a line "[xihelper] ready" shows when the plugin is up.)
-2. Double click "Start XI Radar.bat" (or XI Radar.exe) in this folder.
+2. Double click XI Radar.exe in this folder (make a desktop shortcut to it if you like).
 3. The game must run in Windowed or Borderless mode. Exclusive fullscreen hides anything on top.
    Start order does not matter. Before the game is up the radar says "Waiting for the game...".
    If the game stops sending (closed, zoning) it keeps the last picture and says "paused".
@@ -23,7 +32,7 @@ SHORTCUTS (work while the game has focus)
   Ctrl+Alt+L    lock / unlock. Locked = click-through, clicks go to the game.
   Ctrl+Alt+R    rotate with facing on / off (off = north up)
   Ctrl+Alt+M    big zone map window on / off
-  Stuck locked? Run "Start XI Radar.bat" again: it unlocks the running radar.
+  Stuck locked? Start XI Radar.exe again: it unlocks the running radar.
 
 LEGEND
   Blue arrow + cone   you and your facing
