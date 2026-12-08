@@ -82,6 +82,11 @@ MAPPY STYLE MAP + AP RADAR 3 FEATURES (added 2026-11-20, notes in MAPPY_AND_AP_I
     Map options    movement trail, FFXI grid, sharp or smooth zoom, visible range ring, fade when the mouse
                    is away, map legend (AP Radar)
     Overlay radar (Ctrl+Alt+O) + Overlay settings   see-through radar drawn over the game, no frame.
+    Overlay (1.2)   Click-through by default (clicks go to the game). Ctrl+Alt+L = Move overlay mode for 15 s (drag, wheel = range), again = back to click-through. Ctrl+Alt+Shift+L locks the map windows.
+                    Overlay extras (right-click; Ctrl+Alt+U or the tray icon while locked): by default monster and ??? dots with their names, zone name, trail and re-center hint; every other part is a checkbox. Your target gets a bold cyan ring with its name and distance; doors, gates, chests and home points show as small diamonds (Overlay extras). Monsters more than 8 yalms above or below you are hidden (Overlay settings > Other floors). Overlay settings: Overlay rotates with my facing (needs me.yaw in feed.json), Center on me (ring around your character, screen centre), Follow the game window,
+                    ring width and colour, dot outlines, label shadow, Triggers (??? spots, NMs, hunted, players near, labels,
+                    flash, mute). Names and families of monsters: Hunt window, Alerts tab, Watch list type.
+                    If a hotkey is taken by another program a banner says so and a tray icon gives Lock and Overlay.
       Unlocked: drag = move, corner = size, wheel = range. Ctrl+Alt+L locks it (click-through).
     Hide radar windows when FFXI is not the active window   (process names: "gameProcs" in config.json)
     Spawn alerts   on/off, mute, watch current target, settings

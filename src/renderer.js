@@ -121,18 +121,30 @@ const zoneName = (z) => (mapdefs && mapdefs.names && mapdefs.names[String(z)]) |
 const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
 
 // ---- drawing helpers ----
+let ovFloor = null;                                   // { axis, range } for the overlay's other-floor filter
+let ovMoving = false;                                 // 'Move overlay' mode (main process tells us)
+const ovLocked = () => lib.overlayLocked(cfg && cfg.overlay, ovMoving);   // the overlay's own click-through state, separate from the map's cfg.locked
+let ovLockAt = 0;                                     // when the overlay was locked (the hint shows a few seconds after)
+let ovx = null, muteLabels = false;                    // overlay extras (lib.overlayExtras) while the overlay draws; muteLabels hides entity labels
+let ovs = null;                                       // overlay look (lib.overlayStyle), set while the overlay window draws
 function dot(x, y, r, fill, ring) {
-  r = r * ((cfg && cfg.blipSize) || 1);
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+  r = r * ((cfg && cfg.blipSize) || 1) * (ovs ? ovs.blip : 1);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (ovs) { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(0,0,0,0.95)'; ctx.stroke(); return; }   // overlay: solid colour with a 2 px dark outline so it reads on bright and dark floors
+  ctx.fillStyle = fill; ctx.fill();
   if (ring) { ctx.lineWidth = 1.2; ctx.strokeStyle = ring; ctx.stroke(); }
 }
 function diamond(x, y, r, fill) {
+  if (ovs) { r *= ovs.blip; ctx.beginPath(); ctx.arc(x, y, r * 1.9, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.globalAlpha *= 0.22; ctx.fill(); ctx.globalAlpha /= 0.22; ctx.lineWidth = 1.5; ctx.strokeStyle = fill; ctx.globalAlpha *= 0.55; ctx.stroke(); ctx.globalAlpha /= 0.55; }   // soft glow ring
   ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath();
   ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#000'; ctx.stroke();
 }
 function label(text, x, y, color) {
-  ctx.font = '11px Segoe UI, Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(text, x, y);
+  if (muteLabels) return;
+  ctx.font = (ovs ? 'bold ' + ovs.textSize : '11') + 'px Segoe UI, Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.lineWidth = ovs ? 5 : 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  if (ovs && ovs.labelShadow) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 5; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1; ctx.strokeText(text, x, y); ctx.restore(); }
+  ctx.strokeText(text, x, y);
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
 const HUNT_COLORS = ['#ff9f1a', '#2ee6a6', '#c77dff', '#ffe14a', '#4dd2ff', '#ff6b6b', '#a8e05f'];
@@ -256,11 +268,19 @@ function drawEntities(project, R, big) {
   const objs = objTracker.update(feed.zone, list); lampInfo = { total: objs.total, lit: objs.lit };
   for (const e of list) {
     if (!e || e.s === 2 || e.s === 3) continue;       // dead
-    if (lib.hideObject(e, cfg)) continue;             // hide objects and doors
+    if (!ovx && lib.hideObject(e, cfg)) continue;     // hide objects and doors (the overlay has its own per-kind switches)
     const p = project(num(e.x), num(e.y));
     if (!p) continue;
-    const hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i, e.sph) : null;
+    let fa = 1, obj = null, hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i, e.sph) : null;
     if (!passFilter(e, hi)) continue;
+    if (ovx) {                                        // overlay: monsters and ??? always, everything else only when its extra is on
+      if ((e.k === 'p' || e.k === 'a' || e.k === 't') && !ovx.party) continue;
+      if (e.k === 'c' && !ovx.players) continue;
+      { const ok = lib.objectKind(e); if (ok === 'unknown' ? !ovx.objUnknown : (ok && !lib.objectShown(ok, ovx))) continue; if (ok === 'gate' || ok === 'chest' || ok === 'point') obj = ok; }
+      const special = (e.n || '').slice(0, 3) === '???' || (e.k === 'm' && (nm.has((e.n || '').toLowerCase()) || !!e.snm || !!hi));
+      if (!ovx.nms) hi = null;                          // no hunted / placeholder / NM highlight
+      if (ovx.hideFloors && ovFloor && !(special && ovx.floorSpecial)) { fa = lib.floorAlpha(lib.vertDelta(feed.me, e, ovFloor.axis), ovFloor.range); if (fa <= 0) continue; }   // above or below you: fade out then hide
+    }
     if (e.k === 'c' && (cfg.showPC === false || cfg.partyOnly)) continue;
     if (RECT && (p.x < RECT.x0 + 4 || p.x > RECT.x1 - 4 || p.y < RECT.y0 + 4 || p.y > RECT.y1 - 4)) {
       if (hi) {                                         // hunted monster off the edge: an arrow on the frame
@@ -272,7 +292,7 @@ function drawEntities(project, R, big) {
       continue;
     }
     if (cfg.hideFloors && !hi && e.k !== 'p' && e.k !== 'a' && e.k !== 't' && e.i !== feed.target && Math.abs(num(e.z) - num(feed.me.z)) > 10 && (e.n || '').slice(0, 3) !== '???') continue;
-    vis.push({ e, p, r: hi ? 5 : rank(e), hi });
+    vis.push({ e, p, r: hi ? 5 : rank(e), hi, fa, obj });
   }
   vis.sort((a, b) => a.r - b.r);
   lastVis = vis;
@@ -280,26 +300,26 @@ function drawEntities(project, R, big) {
   const casts = new Map(); for (const c of (Array.isArray(feed.cast) ? feed.cast : [])) if (c && c.a) casts.set(c.i, c);
   const crowded = vis.length > 150;                    // too many to read names: keep only the important labels
   let tgt = null;
-  for (const { e, p, hi } of vis) {
+  for (const { e, p, hi, fa, obj } of vis) {
     const name = e.n || '';
     const dist = Math.round(Math.hypot(num(e.x) - num(feed.me.x), num(e.y) - num(feed.me.y)));
     const dtxt = (cfg.showId ? '  #' + e.i : '') + (cfg.showDist ? '  ' + dist + 'y' : '');
-    const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm);
+    const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm) && (!ovx || ovx.nms);
     const unk = name.slice(0, 3) === '???';
     let drawn = true;
-    ctx.globalAlpha = e.srv ? 0.6 : 1;                // known only from the server feed (out of game range): a little fainter
+    ctx.globalAlpha = (e.srv ? 0.6 : 1) * fa;                // known only from the server feed (out of game range): a little fainter
     const names = cfg.showNames && !crowded;
     if (e.k === 'p') { dot(p.x, p.y, 5, '#3aa0ff', '#fff'); if (cfg.showNames && cfg.showPCNames !== false) label(name, p.x + 8, p.y, '#9fd0ff'); }
     else if (e.k === 'a') { dot(p.x, p.y, 4.5, '#9b87ff', '#fff'); if (cfg.showNames && cfg.showPCNames !== false) label(name, p.x + 8, p.y, '#cfc6ff'); }
     else if (e.k === 'c') { dot(p.x, p.y, 4, '#4be06a', '#0a3'); if (big && names && cfg.showPCNames !== false) label(name, p.x + 7, p.y, '#b6f5c4'); }
     else if (e.k === 't') { dot(p.x, p.y, 3.5, '#3de0d0', '#055'); }
-    else if (unk) { diamond(p.x, p.y, 7, '#ffd23a'); label('???' + dtxt, p.x + 9, p.y, '#ffe27a'); }
+    else if (unk) { diamond(p.x, p.y, ovs ? 8 : 7, '#ffd23a'); label('???' + dtxt, p.x + 9, p.y, '#ffe27a'); }
     else if (hi && hi.ph) { dot(p.x, p.y, 6.5, hi.color, '#fff'); ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = hi.color; ctx.stroke(); label('#' + e.i + ' ' + name + ' (PH for ' + hi.ph + ')' + dtxt, p.x + 13, p.y, hi.color); }
     else if (hi) { dot(p.x, p.y, 6.5, hi.color, '#fff'); label(name + (e.i != null ? ' #' + e.i : '') + dtxt, p.x + 9, p.y, hi.color); }
     else if (e.k === 'm') {
       if (!cfg.showMobs && !isNM) { drawn = false; }
       else if (isNM) { dot(p.x, p.y, 6, '#ff69b4', '#fff'); label(name + dtxt, p.x + 9, p.y, '#ff9ccd'); }
-      else { dot(p.x, p.y, e.s === 1 ? 4.5 : 3.5, e.s === 1 ? '#ff7a1a' : '#ff3b3b', '#400'); if (cfg.showHP && e.hp > 0 && e.hp < 100) { ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(p.x - 8, p.y + 6, 16, 3); ctx.fillStyle = e.hp > 50 ? '#5fe05f' : (e.hp > 25 ? '#ffd23a' : '#ff4a4a'); ctx.fillRect(p.x - 8, p.y + 6, 16 * e.hp / 100, 3); } if (big && names) label(name + (cfg.showId ? ' #' + e.i : ''), p.x + 7, p.y, '#ffb0b0'); else if (cfg.showId) label('#' + e.i, p.x + 6, p.y, '#ffb0b0');
+      else { dot(p.x, p.y, e.s === 1 ? 4.5 : 3.5, e.s === 1 ? '#ff7a1a' : '#ff3b3b', '#400'); if (cfg.showHP && (!ovx || ovx.labels) && e.hp > 0 && e.hp < 100) { ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(p.x - 8, p.y + 6, 16, 3); ctx.fillStyle = e.hp > 50 ? '#5fe05f' : (e.hp > 25 ? '#ffd23a' : '#ff4a4a'); ctx.fillRect(p.x - 8, p.y + 6, 16 * e.hp / 100, 3); } if (big && names) label(name + (cfg.showId ? ' #' + e.i : ''), p.x + 7, p.y, '#ffb0b0'); else if (cfg.showId) label('#' + e.i, p.x + 6, p.y, '#ffb0b0');
         const fl = zflags[name];
         if (fl && e.s !== 1) {                          // not for monsters already in a fight
           if (cfg.showAggro !== false && fl.a) ring(p.x, p.y, 7.5 * (cfg.blipSize || 1), '#ff9f1a');
@@ -312,6 +332,7 @@ function drawEntities(project, R, big) {
         }
       }
     }
+    else if (obj) { if (obj === 'chest') diamond(p.x, p.y, 6.5, '#ffcc33'); else if (obj === 'point') diamond(p.x, p.y, 6, '#5fe8c8'); else diamond(p.x, p.y, 5, '#cfc27a'); }   // overlay object markers: chest gold, point teal, door / gate / other grey-yellow
     else if (cfg.showNPC && cfg.showLamps !== false && objs.states.has(e.i)) {   // Nyzul Isle lamps: grey until their animation changes, then yellow
       const on = objs.states.get(e.i);
       diamond(p.x, p.y, 5.5, on ? '#ffe14a' : '#7d7d7d'); if (big || cfg.showId) label((on ? 'lit' : 'off') + (cfg.showId ? ' #' + e.i : ''), p.x + 8, p.y, on ? '#fff0a0' : '#aaaaaa');
@@ -322,9 +343,72 @@ function drawEntities(project, R, big) {
     ctx.globalAlpha = 1;
     if (drawn && feed.target && e.i === feed.target) tgt = p;
   }
-  { const liveIdx = new Set(); for (const e of list) if (e && e.s !== 2 && e.s !== 3) liveIdx.add(e.i); drawCamped(project, liveIdx); }
-  if (tgt && cfg.targetLine) { const mp = project(num(feed.me.x), num(feed.me.y)); if (mp) { ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(mp.x, mp.y); ctx.lineTo(tgt.x, tgt.y); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.restore(); } }
-  if (tgt) { ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  if (ovx && ovx.mobNames) drawMobNames(vis, nm);
+  if (ovx && ovx.objects) drawObjLabels(vis);
+  if (!ovx || ovx.timers) { const liveIdx = new Set(); for (const e of list) if (e && e.s !== 2 && e.s !== 3) liveIdx.add(e.i); drawCamped(project, liveIdx); }
+  if (tgt && (ovx ? ovx.targetLine : cfg.targetLine)) { const mp = project(num(feed.me.x), num(feed.me.y)); if (mp) { ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(mp.x, mp.y); ctx.lineTo(tgt.x, tgt.y); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.restore(); } }
+  if (tgt && (!ovx || ovx.targetLine)) { ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+}
+// your target: a pulsing ring (cyan, not an aggro colour) round its dot, its name and distance always shown, an edge arrow when beyond the ring,
+// faded on another floor, and a dot of its own for NPCs and players even when those are switched off
+function drawOvTarget(project, cx, cy, R, me, data) {
+  if (!ovx.targetHi) return;
+  const t = lib.pickTarget(data); if (!t) return;
+  const p0 = project(num(t.x), num(t.y)), pl = lib.targetPlace(p0, cx, cy, R, 8);
+  const dz = lib.vertDelta(me, t, ovFloor && ovFloor.axis), range = ovFloor ? ovFloor.range : 0;
+  const al = ovx.hideFloors ? lib.targetAlpha(dz, range) : 1, col = '#3df0ff', pulse = 1 + 0.18 * Math.sin(Date.now() / 220);
+  const dist = Math.round(Math.hypot(num(t.x) - num(me.x), num(t.y) - num(me.y)));
+  const vis = lastVis && lastVis.some((v) => v.e.i === t.i);
+  ctx.save(); ctx.globalAlpha = al;
+  if (ovx.targetLine && !vis && !t.self) { ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(pl.x, pl.y); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.setLineDash([]); }
+  if (pl.inside) {
+    if (!vis && !t.self) {                                               // not drawn by the normal pass (NPC, player, other floor): give it a dot
+      const fill = t.k === 'm' ? (t.s === 1 ? '#ff7a1a' : '#ff3b3b') : (t.k === 'n' ? '#e6d36a' : '#3aa0ff');
+      dot(pl.x, pl.y, t.k === 'm' ? 4 : 4.5, fill, '#fff');
+    }
+    const r = 14 * (ovs ? ovs.blip : 1) * pulse;
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, r, 0, Math.PI * 2); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.stroke(); ctx.lineWidth = 3.8; ctx.strokeStyle = col; ctx.stroke();
+    ctx.beginPath(); for (const a of [0, 1, 2, 3]) { const c = Math.cos(a * Math.PI / 2), s = Math.sin(a * Math.PI / 2); ctx.moveTo(pl.x + c * (r + 2), pl.y + s * (r + 2)); ctx.lineTo(pl.x + c * (r + 9), pl.y + s * (r + 9)); }
+    ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
+  } else {                                                               // beyond the ring: an arrow on the rim pointing out
+    ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle); ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-8, -9); ctx.lineTo(-8, 9); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.restore();
+  }
+  const txt = lib.truncName(t.n || '', 22) + (ovx.targetDist ? '  ' + dist + 'y' : '');
+  const left = pl.x > cx + R * 0.45, sv = muteLabels; muteLabels = false;
+  if (left) { ctx.font = '11px Segoe UI, Arial'; labelR(txt, pl.x - 14, pl.y, col); } else label(txt, pl.x + 14, pl.y, col);
+  muteLabels = sv; ctx.restore();
+}
+// object labels on the overlay: '???' (or the real name when the Labels extra is on) for the nearest N objects
+function drawObjLabels(vis) {
+  const max = Number((cfg.overlay || {}).maxNames), items = [], by = new Map();
+  for (const v of vis) if (v.obj) { items.push({ id: v.e.i, dist: Math.hypot(num(v.e.x) - num(feed.me.x), num(v.e.y) - num(feed.me.y)), must: false }); by.set(v.e.i, v); }
+  const keep = lib.pickNames(items, isNaN(max) ? 12 : max), saved = muteLabels; muteLabels = false;
+  for (const it of items) { if (!keep.has(it.id)) continue; const v = by.get(it.id); ctx.globalAlpha = v.fa; label(ovx.labels ? lib.truncName(v.e.n || '???', 18) : '???', v.p.x + 9, v.p.y, v.obj === 'chest' ? '#ffdc66' : (v.obj === 'point' ? '#8ff5dc' : '#e6dc9a')); }
+  ctx.globalAlpha = 1; muteLabels = saved;
+}
+// overlay monster names: small outlined text next to the dot, upright, coloured like the dot; the nearest few plus target / NM / ???
+function drawMobNames(vis, nm) {
+  const max = Number((cfg.overlay || {}).maxNames); const items = [], by = new Map();
+  for (const v of vis) {
+    const e = v.e, name = e.n || '', unk = name.slice(0, 3) === '???';
+    if (e.k !== 'm' && !unk) continue;
+    if (ovx.targetHi && e.i === feed.target) continue;                 // the target mark draws its own name
+    const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm);
+    if (!muteLabels && (unk || v.hi || (isNM && ovx.nms))) continue;     // the normal drawing already labelled this one
+    const dist = Math.hypot(num(e.x) - num(feed.me.x), num(e.y) - num(feed.me.y));
+    items.push({ id: e.i, dist, must: unk || isNM || e.i === feed.target }); by.set(e.i, { v, unk, isNM });
+  }
+  const keep = lib.pickNames(items, isNaN(max) ? 12 : max), saved = muteLabels; muteLabels = false;
+  for (const it of items) {
+    if (!keep.has(it.id)) continue;
+    const { v, unk, isNM } = by.get(it.id), e = v.e, name = e.n || '', fl = zflags[name];
+    let txt = unk ? '???' : lib.truncName(name, 18), col = e.s === 1 ? '#ff9a4a' : (fl && fl.a ? '#ffc060' : '#ff9d9d');
+    if (unk) col = '#ffe27a'; else if (isNM) col = '#ff9ccd'; else if (v.hi) col = v.hi.color;
+    if (!unk && ovx.mobLevel) { const lv = lib.fmtLevel(lib.findMob(zmobs, e)); if (lv) txt += ' ' + lv; }
+    ctx.globalAlpha = v.fa * (e.srv ? 0.6 : 1); label(txt, v.p.x + 8, v.p.y, col);
+  }
+  ctx.globalAlpha = 1; muteLabels = saved;
 }
 function drawCone(x, y, ang, len) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, len);
@@ -379,6 +463,7 @@ let flashUntil = 0, flashColor = '#ff9f1a';
 ipcRenderer.on('spawnAlert', (e, a) => {
   if (!a) return;
   alerts.push({ text: a.text, color: a.color || '#ff9f1a', t: Date.now() });
+  if (a.label === false) { alerts.pop(); }
   if (a.flash) { flashUntil = Date.now() + 2500; flashColor = a.color || '#ff9f1a'; }
   if (a.play) playSound(a.sound, a.volume);
 });
@@ -398,13 +483,15 @@ function feedTrail(d) {
   if (!L || Math.hypot(L.x - x, L.y - y) >= 1.5) { trail.pts.push({ x, y, z }); if (trail.pts.length > 400) trail.pts.shift(); }
 }
 function drawTrail(project) {
-  if (!cfg || cfg.showTrail === false || trail.pts.length < 2) return;
+  if (!cfg || (cfg.showTrail === false && !ovx) || trail.pts.length < 2) return;
   const n = trail.pts.length;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 2.2;
   let prev = project(trail.pts[0].x, trail.pts[0].y);
   for (let i = 1; i < n; i++) {
     const p = project(trail.pts[i].x, trail.pts[i].y);
-    ctx.strokeStyle = 'rgba(120,200,255,' + (0.1 + 0.6 * i / n).toFixed(2) + ')';
+    const al = ovx ? 0.35 + 0.65 * i / n : 0.1 + 0.6 * i / n;
+    if (ovx) { ctx.lineWidth = 5.2; ctx.strokeStyle = 'rgba(0,0,0,' + (al * 0.8).toFixed(2) + ')'; ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.lineWidth = 3.2; }   // dark edge so the trail shows on bright floors
+    ctx.strokeStyle = 'rgba(120,200,255,' + al.toFixed(2) + ')';
     ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); ctx.stroke();
     prev = p;
   }
@@ -499,20 +586,21 @@ function labelR(text, x, y, color) {
 }
 // Vana'diel clock and the time spent in this zone
 function drawClock(xr, y, data) {
-  if (!cfg || !cfg.showClock) return;
+  if (!cfg || !(ovx ? ovx.clock : cfg.showClock)) return;
   const now = Date.now(), v = lib.vanaTime(now);
   labelR(lib.fmtVana(v) + '  ' + v.phase, xr, y, v.color);
   if (data && data.zs) labelR('in zone ' + lib.fmtDur(now - data.zs), xr, y + 15, '#e8e0c8');
 }
 // target and player info panel: a box of lines (job / HP / MP / TP, then the target with level, flags, respawn)
-function infoFor(data) { return lib.infoPanel(data, { mobs: zmobs, flags: zflags, hideInCombat: !!(cfg && cfg.hideTargetInCombat) }); }
+function infoFor(data) { return lib.infoPanel(data, { mobs: zmobs, flags: zflags, hideInCombat: !!(cfg && cfg.hideTargetInCombat), hp: ovx ? !!ovx.myHP : !(cfg && cfg.showMyHP === false) }); }
 function drawInfoBox(x, y, lines, w) {
   if (!lines.length) return;
   ctx.font = '12px Segoe UI, Arial'; let bw = w || 0; for (const l of lines) bw = Math.max(bw, ctx.measureText(l.t).width + 14);
   const bh = lines.length * 16 + 8;
-  ctx.fillStyle = 'rgba(15,13,9,0.82)'; ctx.fillRect(x, y, bw, bh); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
+  const bare = ovs && ovs.background <= 0;                    // overlay with no tint: text only (dark outline), no panel
+  if (!bare) { ctx.fillStyle = 'rgba(15,13,9,0.82)'; ctx.fillRect(x, y, bw, bh); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1); }
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  lines.forEach((l, i) => { ctx.fillStyle = l.c; ctx.fillText(l.t, x + 7, y + 12 + i * 16); });
+  lines.forEach((l, i) => { if (bare) { ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.strokeText(l.t, x + 7, y + 12 + i * 16); } ctx.fillStyle = l.c; ctx.fillText(l.t, x + 7, y + 12 + i * 16); });
   return bw;
 }
 function panelLines(ip) {
@@ -790,7 +878,7 @@ function drawBig(W, H) {
   if (z > 1) centerText('x' + z.toFixed(2).replace(/\.?0+$/, ''), side - 26, side - 14 - (live && data.target ? 18 : 0), '11px Segoe UI, Arial', '#cdbb8a');
   if (live) {
     const ip = infoFor(data);
-    if (cfg.targetPanel !== false) { const L = panelLines(ip); if (L.length) drawInfoBox(8, 48, L, 150); }
+    if (cfg.targetPanel !== false) { const L = panelLines(Object.assign({}, ip, { self: [] })); if (L.length) drawInfoBox(8, 48, L, 150); }   // your own HP/MP line lives in the status bar below the map
     else if (ip.target) centerText('Target: ' + ip.short, side / 2, side - 14, '12px Segoe UI, Arial', '#ffd9a0');
     drawClock(side - 12, 52, data);
   }
@@ -806,6 +894,7 @@ function drawBig(W, H) {
   else if (me) l1 += '   (you are in ' + zoneName(data.zone) + ')';
   if (!found) l1 += '    (no map for this zone)';
   else if (!mapOk) l1 += '    (map image missing: ' + found.img + '.png)';
+  if (live) { try { const sl = infoFor(data).self || []; if (sl.length) l1 += '    ' + sl.join('  '); } catch (e) {} }
   if (live && stale) l1 += '    PAUSED';
   let l2 = '';
   if (view.mouse && view.mouse.y < side && view.unproject) {
@@ -822,60 +911,104 @@ function drawBig(W, H) {
 }
 
 // ---- overlay radar (AP Radar 3's Overlay Radar): see-through, no frame, drawn over the game around you ----
+// the main ring: dark halo outside and inside, bright core, so it reads on dark and bright floors
+function drawOvRing(cx, cy, R) {
+  const rw = ovs.ringWidth, rr = R - rw / 2;
+  ctx.save(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+  ctx.lineWidth = rw + 4; ctx.strokeStyle = lib.ringHalo(ovs.ringColor); ctx.stroke();
+  ctx.lineWidth = rw; ctx.strokeStyle = ovs.ringColor; ctx.stroke(); ctx.restore();
+}
+// click-through reminder: the radar cannot be grabbed while locked, Ctrl+Alt+L (or the tray icon) unlocks
+function drawOvBadge(cx, H) {
+  if (!ovLocked() || !ovx || !ovx.badge) return;
+  const t = 'LOCKED  click-through  (Ctrl+Alt+L)'; ctx.save(); ctx.globalAlpha = 0.9; ctx.font = 'bold 11px Segoe UI, Arial'; const tw = ctx.measureText(t).width + 14, bx = cx - tw / 2, by = H - 20;
+  ctx.fillStyle = 'rgba(15,13,9,0.8)'; ctx.fillRect(bx, by, tw, 16); ctx.strokeStyle = ovs.ringColor; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 15);
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, cx, by + 8.5); ctx.restore();
+}
+// overlay grid: a faint line every 20 yalms, turning with the radar (extra "grid")
+function drawOvGrid(cx, cy, k, a, mx, my) {
+  const step = 20; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, Math.min(cx, cy) - 8, 0, Math.PI * 2); ctx.clip(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath();
+  const n = Math.ceil(cx / (k * step)) + 2, gx = Math.round(mx / step), gy = Math.round(my / step), L = 4000;
+  for (let i = -n; i <= n; i++) {
+    const wx = (gx + i) * step - mx, wy = (gy + i) * step - my;
+    const p1 = lib.rotatePoint(wx, -L, a, k, cx, cy), p2 = lib.rotatePoint(wx, L, a, k, cx, cy), q1 = lib.rotatePoint(-L, wy, a, k, cx, cy), q2 = lib.rotatePoint(L, wy, a, k, cx, cy);
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y);
+  }
+  ctx.stroke(); ctx.restore();
+}
+// alert flash for the overlay: the ring blinks in the alert colour (no rectangle)
+function drawOvFlash(cx, cy, R) {
+  const left = flashUntil - Date.now(); if (left <= 0 || Math.floor(left / 250) % 2) return;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R - 3, 0, Math.PI * 2); ctx.lineWidth = 6; ctx.strokeStyle = flashColor; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.restore();
+}
 function drawOverlay(W, H) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(0,0,0,0)'; ctx.strokeStyle = 'rgba(0,0,0,0)'; ctx.setLineDash([]);   // never inherit a fill from the last frame
   ctx.clearRect(0, 0, W, H);
   const o = (cfg && cfg.overlay) || {};
   const data = (feed && feed.me && !feed.stale) ? feed : lastGood, me = data && data.me;
   const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 8;
   RECT = { x0: cx - R, y0: cy - R, x1: cx + R, y1: cy + R };
-  if (!cfg.locked) {                                    // unlocked: show the box so it can be placed (drag = move, corner = size, wheel = range)
+  if (ovLocked()) { if (!ovLockAt) ovLockAt = Date.now(); } else ovLockAt = 0;
+  ovs = lib.overlayStyle(o); ovx = lib.overlayExtras(o); ovFloor = { axis: o.floorAxis === 'y' ? 'y' : 'z', range: o.floorRange == null ? 8 : Number(o.floorRange) };
+  if (!ovLocked()) {                                    // unlocked: show the box so it can be placed (drag = move, corner = size, wheel = range)
     ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1.5; ctx.strokeRect(1, 1, W - 2, H - 2); ctx.restore();
-    ctx.fillStyle = 'rgba(15,13,9,0.35)'; ctx.fillRect(0, 0, W, H);
-    centerText('Overlay: drag = move, corner = size, wheel = range', cx, H - 26, '11px Segoe UI, Arial', '#e8e0c8');
-    centerText('Ctrl+Alt+L locks it (click-through)', cx, H - 12, '11px Segoe UI, Arial', '#e8e0c8');
+    if (ovx.info) { ctx.fillStyle = 'rgba(15,13,9,0.35)'; ctx.fillRect(0, 0, W, H); }       // (was an unguarded fillRect: with the info extra off it filled the window with whatever fillStyle the last frame left, e.g. the pink NM colour)
+    if (ovx.hint) { centerText('Drag = move   corner = size   wheel = range', cx, H - 40, '11px Segoe UI, Arial', '#fff'); centerText('Right-click > Re-center on me   Ctrl+Alt+L locks', cx, H - 26, '11px Segoe UI, Arial', '#fff'); }
     ctx.strokeStyle = '#cdbb8a'; for (let i = 0; i < 3; i++) { const q = 4 + i * 4; ctx.beginPath(); ctx.moveTo(W - 2, H - q); ctx.lineTo(W - q, H - 2); ctx.stroke(); }
   }
-  if (!me) { centerText('XI Radar overlay: waiting for the game', cx, cy, '12px Segoe UI, Arial', 'rgba(232,224,200,0.8)'); return; }
+  if (!me) { if (ovx.ring) drawOvRing(cx, cy, R); if (ovx.info) centerText('XI Radar overlay: waiting for the game', cx, cy, 'bold 12px Segoe UI, Arial', '#fff'); drawOvBadge(cx, H); ovs = ovx = null; return; }
   const saved = feed; feed = data;
-  ctx.globalAlpha = Math.max(0.2, Math.min(1, Number(o.opacity) || 0.9));
+  ctx.globalAlpha = ovs.opacity;
   const mx = num(me.x), my = num(me.y), mz = num(me.z), h = num(me.yaw);
   const range = Math.max(10, Math.min(300, Number(o.range) || 60)), k = R / range;
-  const a = cfg.rotate ? (-Math.PI / 2 - h) : 0, ca = Math.cos(a), sa = Math.sin(a);
-  const project = (ex, ey) => { const dx = (ex - mx) * k, dy = -(ey - my) * k; return { x: cx + dx * ca - dy * sa, y: cy + dx * sa + dy * ca, cx, cy }; };
+  const rot = lib.facingRotation(me, o.rotate !== false), a = rot.angle;
+  const project = (ex, ey) => { const p = lib.rotatePoint(ex - mx, ey - my, a, k, cx, cy); return { x: p.x, y: p.y, cx, cy }; };
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
   const found = pickMap(data.zone, mx, my, mz);
-  if (found && Number(o.mapOpacity) > 0) {             // optional faint zone map under the dots
+  if (found && ovx.map) {             // optional faint zone map under the dots
     const img = getImage(found.img);
     if (imgReady(img)) { const pxy = 2 * Math.abs(found.d[0]), sc = k / pxy, pp = toPic(found.d, mx, my);
-      ctx.save(); ctx.globalAlpha *= Math.min(1, Number(o.mapOpacity)); ctx.translate(cx, cy); ctx.rotate(a); ctx.drawImage(img, -pp.u * sc, -pp.v * sc, 512 * sc, 512 * sc); ctx.restore(); }
+      ctx.save(); ctx.globalAlpha *= Math.min(1, Number(o.mapOpacity) || 0.5); ctx.translate(cx, cy); ctx.rotate(a); ctx.drawImage(img, -pp.u * sc, -pp.v * sc, 512 * sc, 512 * sc); ctx.restore(); }
   }
-  if (o.background) { ctx.fillStyle = 'rgba(10,10,10,' + Math.min(0.8, Number(o.background)) + ')'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
-  for (const f of [0.5, 1]) { ctx.beginPath(); ctx.arc(cx, cy, R * f - 1, 0, Math.PI * 2); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(205,187,138,0.45)'; ctx.stroke(); }
-  label(Math.round(range / 2) + 'y', cx + 3, cy - R / 2 + 8, 'rgba(232,224,200,0.75)');
-  drawRangeRing(project, me); drawCustomRanges(project, me); drawTrail(project); drawMarkers(project, data.zone, found && found.key);
-  drawEntities(project, R, o.names !== false);
-  drawFlag(project, data.zone, found && found.key, me);
-  drawCone(cx, cy, cfg.rotate ? -Math.PI / 2 : h, Math.min(40, R * 0.3));
+  if (ovs.background > 0) { ctx.fillStyle = 'rgba(10,10,10,' + ovs.background + ')'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); }   // optional dark tint inside the ring
+  if (ovx.ring2) { ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.stroke(); ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.stroke(); }   // half range ring, dark under light so it shows on any floor
+  if (ovx.ring2) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy); ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7); ctx.stroke(); ctx.restore(); }
+  if (ovx.ring2) label(Math.round(range / 2) + 'y', cx + 3, cy - R / 2 + 8, 'rgba(255,255,255,0.9)');
+  if (ovx.ranges) { drawRangeRing(project, me); drawCustomRanges(project, me); } if (ovx.trail) drawTrail(project); if (ovx.grid) drawOvGrid(cx, cy, k, a, mx, my); if (ovx.markers) drawMarkers(project, data.zone, found && found.key);
+  muteLabels = !ovx.labels; try { drawEntities(project, R, ovx.labels); } finally { muteLabels = false; }
+  if (ovx.markers) drawFlag(project, data.zone, found && found.key, me);
+  if (ovx.cone) drawCone(cx, cy, rot.on ? -Math.PI / 2 : h, Math.min(40, R * 0.3));
   ctx.restore();
-  const nx = cx + Math.cos(-Math.PI / 2 + a) * (R - 2), ny = cy + Math.sin(-Math.PI / 2 + a) * (R - 2);
-  dot(nx, ny, 8, 'rgba(23,20,14,0.85)', '#cdbb8a'); ctx.fillStyle = '#ff4a4a'; ctx.font = 'bold 11px Segoe UI, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', nx, ny + 0.5); ctx.textAlign = 'left';
+  drawOvTarget(project, cx, cy, R, me, data);
+  if (ovx.ring) drawOvRing(cx, cy, R);
+  if (ovx.compass) { for (let i = 0; i < 4; i++) { const ang = lib.compassAngle(i, a), lx = cx + Math.cos(ang) * (R - 14), ly = cy + Math.sin(ang) * (R - 14);   // compass letters ride the ring and stay upright
+    if (i === 0) continue; centerText('NESW'[i], lx, ly, 'bold 12px Segoe UI, Arial', '#fff'); } }
+  if (ovx.compass) for (let i = 0; i < 16; i++) { const ang = -Math.PI / 2 + a + i * Math.PI / 8, r0 = R - (i % 2 ? 4 : 8); ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0); ctx.lineTo(cx + Math.cos(ang) * (R - 1), cy + Math.sin(ang) * (R - 1)); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); }
+  if (o.rotate !== false && !rot.ok && ovx.info) label('no heading in the feed (me.yaw): north is up', 6, H - 32, '#ffb0b0');
+  if (ovx.compass) { const nx = cx + Math.cos(-Math.PI / 2 + a) * (R - 2), ny = cy + Math.sin(-Math.PI / 2 + a) * (R - 2);
+  dot(nx, ny, 8, 'rgba(23,20,14,0.85)', '#cdbb8a'); ctx.fillStyle = '#ff4a4a'; ctx.font = 'bold 11px Segoe UI, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', nx, ny + 0.5); ctx.textAlign = 'left'; }
   // camping timers for this zone (AP Radar's camped mobs list), top left
-  if (o.timers !== false && cfg.camp !== false && cfg.tod && cfg.tod[data.zone]) {
+  if (ovx.timers && cfg.camp !== false && cfg.tod && cfg.tod[data.zone]) {
     const now = Date.now(), rows = Object.keys(cfg.tod[data.zone]).map((i) => cfg.tod[data.zone][i]).sort((p, q) => p.t - q.t).slice(0, 8);
     let y = 12;
     const cc = lib.campColors(cfg.campColor);
     for (const t of rows) { const el = now - t.t, rem = t.r ? t.r * 1000 - el : null, due = rem != null && rem <= 0;
       label(t.n + '  ' + (rem == null ? 'ToD ' + fmtClock(el) : (due ? 'DUE +' + fmtClock(-rem) : fmtClock(rem))), 6, y, due ? cc.due : cc.normal); y += 15; }
   }
-  if (o.info !== false) {
+  if (ovx.info) {
     const ip = infoFor(data);
     if (cfg.targetPanel !== false) { const L = panelLines(ip); if (L.length) { ctx.font = '12px Segoe UI, Arial'; let w = 0; for (const l of L) w = Math.max(w, ctx.measureText(l.t).width + 14); drawInfoBox(cx - w / 2, cy + R - 14 - L.length * 16, L, 0); } }
     else if (ip.target) centerText(ip.short.replace(/\s{2,}/g, '  '), cx, cy + R - 14, 'bold 12px Segoe UI, Arial', '#ffd9a0');
   }
+  if (ovx.hint && ovLocked() && Date.now() - ovLockAt < 6000) centerText('Click-through. Ctrl+Alt+L = move mode, Ctrl+Alt+U menu', cx, H - 40, '11px Segoe UI, Arial', '#fff');
+  if (ovx.zoneName) centerText(zoneName(data.zone), cx, 12, '12px Segoe UI, Arial', '#fff');
+  if (ovx.coords) centerText('X ' + mx.toFixed(1) + '   Y ' + my.toFixed(1) + '   Z ' + mz.toFixed(1), cx, ovx.zoneName ? 27 : 12, '11px Segoe UI, Arial', '#fff');
+  if (ovx.scale) labelR('ring = ' + Math.round(range) + ' yalms', W - 8, H - 12, '#fff');
   drawClock(W - 10, 14, data);
-  drawAlert(cx, 4);
-  drawFlash(cx - R, cy - R, 2 * R, 2 * R);
-  feed = saved; ctx.globalAlpha = 1;
+  drawAlert(cx, ovx.zoneName || ovx.coords ? 32 : 4);
+  drawOvFlash(cx, cy, R);
+  drawOvBadge(cx, H);
+  feed = saved; ctx.globalAlpha = 1; ovs = ovx = null;
 }
 
 // ---- big map panels: zone / floor browser with search and recent zones, and the marker editor ----
@@ -1059,10 +1192,11 @@ if (mode === 'big') {
   window.addEventListener('contextmenu', (e) => { e.preventDefault(); if (inPanel(e)) return; ipcRenderer.send('menu', menuInfo()); });
 }
 
+ipcRenderer.on('ovmoving', (e, v) => { ovMoving = !!v; });
 if (mode === 'overlay') {
   const G = 18; let rs = null, drag = null;
   window.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || (cfg && cfg.locked)) return;
+    if (e.button !== 0 || ovLocked()) return;
     const W = window.innerWidth, H = window.innerHeight;
     if (e.clientX >= W - G && e.clientY >= H - G) { rs = { x: e.screenX, y: e.screenY }; ipcRenderer.send('ores', { t: 'start' }); }
     else drag = { x: e.screenX, y: e.screenY };
@@ -1073,7 +1207,7 @@ if (mode === 'overlay') {
     else if (drag) { if (!(e.buttons & 1)) { drag = null; ipcRenderer.send('omoved'); return; } const dx = e.screenX - drag.x, dy = e.screenY - drag.y; if (dx || dy) { ipcRenderer.send('omove', { dx, dy }); drag = { x: e.screenX, y: e.screenY }; } }
   });
   window.addEventListener('mouseup', () => { if (rs) { rs = null; ipcRenderer.send('ores', { t: 'end' }); } if (drag) { drag = null; ipcRenderer.send('omoved'); } });
-  window.addEventListener('wheel', (e) => { if (!cfg || cfg.locked) return; ipcRenderer.send('orange', e.deltaY < 0 ? -1 : 1); });
+  window.addEventListener('wheel', (e) => { if (!cfg || ovLocked()) return; ipcRenderer.send('orange', e.deltaY < 0 ? -1 : 1); });
   window.addEventListener('contextmenu', (e) => { e.preventDefault(); ipcRenderer.send('menu', menuInfo()); });
 }
 
