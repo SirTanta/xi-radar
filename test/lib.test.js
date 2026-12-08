@@ -217,3 +217,54 @@ test('NM list text: trimmed, deduplicated case-insensitively, written with CRLF'
   const bundled = lib.parseNMText(fs.readFileSync(path.join(__dirname, '..', 'src', 'NMList.txt'), 'utf8'));
   assert.ok(bundled.length > 100, 'the bundled list survives a parse');
 });
+
+// ---- 1.2.0 overlay and triggers ----
+test('overlay: style defaults are visible at once and clamp bad values', () => {
+  const d = lib.overlayStyle({});
+  assert.equal(d.ringWidth, 3); assert.equal(d.ringColor, '#ffe14a'); assert.equal(d.dotOutline, true); assert.ok(d.background > 0);
+  const b = lib.overlayStyle({ ringWidth: 99, ringColor: 'red', background: 5, opacity: 0, dotOutline: false });
+  assert.equal(b.ringWidth, 12); assert.equal(b.ringColor, '#ffe14a'); assert.equal(b.background, 0.8); assert.equal(b.opacity, 0.2); assert.equal(b.dotOutline, false);
+  assert.equal(lib.overlayStyle(null).ringWidth, 3);
+});
+test('overlay: a 1.1 config with background 0 is lifted once, then left alone', () => {
+  const o = Object.assign({}, lib.OVERLAY_DEFAULTS, { background: 0, opacity: 0.5 });
+  lib.migrateOverlay(o); assert.equal(o.background, 0.12); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 2);
+  o.background = 0; lib.migrateOverlay(o); assert.equal(o.background, 0);       // the user switched it off after migration
+});
+test('overlay: ring halo contrasts with the ring colour', () => {
+  assert.match(lib.ringHalo('#ffe14a'), /^rgba\(0,0,0/); assert.match(lib.ringHalo('#101010'), /^rgba\(255,255,255/); assert.match(lib.ringHalo('junk'), /^rgba\(0,0,0/);
+});
+test('overlay: centerOverlay puts the window centre on the area centre, with offset', () => {
+  assert.deepEqual(lib.centerOverlay({ x: 0, y: 0, width: 1920, height: 1080 }, 400, 400), { x: 760, y: 340, width: 400, height: 400 });
+  assert.deepEqual(lib.centerOverlay({ x: -1920, y: 100, width: 1920, height: 1080 }, 360, 360, 10, -20), { x: -1920 + 960 - 180 + 10, y: 100 + 540 - 180 - 20, width: 360, height: 360 });
+  assert.equal(lib.centerOverlay(null, 300, 300), null); assert.equal(lib.centerOverlay({ x: 0, y: 0, width: 0, height: 10 }, 300, 300), null);
+  assert.equal(lib.centerOverlay({ x: 0, y: 0, width: 800, height: 600 }, 50, 50).width, 160);   // minimum window size
+});
+test('overlay: parseGameRect reads the PowerShell line and rejects junk', () => {
+  assert.deepEqual(lib.parseGameRect('100,50,1280,720\r\n'), { x: 100, y: 50, width: 1280, height: 720 });
+  assert.deepEqual(lib.parseGameRect('-1920,0,1920,1080'), { x: -1920, y: 0, width: 1920, height: 1080 });
+  assert.equal(lib.parseGameRect('none\r\n'), null); assert.equal(lib.parseGameRect(''), null); assert.equal(lib.parseGameRect('0,0,10,10'), null); assert.equal(lib.parseGameRect(null), null);
+});
+test('triggers: name, family, #id, regex tokens on monsters; old rules without a type still work', () => {
+  const m = (n, i, k) => ({ n, i, k: k || 'm' });
+  assert.equal(lib.ruleHit({ text: 'goblin' }, m('Goblin Smithy', 5)), true);           // family word
+  assert.equal(lib.ruleHit({ text: 'Lizzy, #268' }, m('Other', 268)), true);
+  assert.equal(lib.ruleHit({ text: '/^Gob.*Smithy$/' }, m('Goblin Smithy', 5)), true);
+  assert.equal(lib.ruleHit({ text: 'goblin', on: false }, m('Goblin Smithy', 5)), false);
+  assert.equal(lib.ruleHit({ text: 'goblin' }, m('Goblin Smithy', 5, 'c')), false);      // a player named like a mob is not a mob rule hit
+});
+test('triggers: ???, NM and player rules', () => {
+  const nm = ['leaping lizzy'];
+  assert.equal(lib.ruleHit({ type: 'unknown' }, { n: '???', k: 'n', i: 1 }), true);
+  assert.equal(lib.ruleHit({ type: 'unknown' }, { n: 'Bat', k: 'm', i: 1 }), false);
+  assert.equal(lib.ruleHit({ type: 'nm' }, { n: 'Leaping Lizzy', k: 'm', i: 2 }, nm), true);
+  assert.equal(lib.ruleHit({ type: 'nm' }, { n: 'Bat', k: 'm', i: 2, snm: true }, nm), true);
+  assert.equal(lib.ruleHit({ type: 'nm' }, { n: 'Bat', k: 'm', i: 2 }, nm), false);
+  assert.equal(lib.ruleHit({ type: 'pc', text: '' }, { n: 'Anyone', k: 'c', i: 9 }), true);
+  assert.equal(lib.ruleHit({ type: 'pc', text: 'nish, gor' }, { n: 'Gorgaz', k: 'c', i: 9 }), true);
+  assert.equal(lib.ruleHit({ type: 'pc', text: 'nish' }, { n: 'Gorgaz', k: 'c', i: 9 }), false);
+  assert.equal(lib.ruleHit({ type: 'pc', text: '' }, { n: 'Mob', k: 'm', i: 9 }), false);
+  assert.equal(lib.normalizeRule({ text: 'x', type: 'bogus' }).type, 'name');
+  assert.equal(lib.normalizeRule({ text: 'x', label: false }).label, false);
+  assert.equal(lib.normalizeRule(null), null);
+});

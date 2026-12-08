@@ -276,6 +276,84 @@ function parseNMText(text) {
 const serializeNM = (list) => list.join('\r\n') + (list.length ? '\r\n' : '');
 const nmMatchList = (list) => list.map((s) => s.toLowerCase());
 
+// ---------------------------------------------------------------- overlay (1.2.0)
+// Look and placement of the see-through overlay radar. All pure, so the tests cover them.
+const OVERLAY_DEFAULTS = {
+  on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.95, mapOpacity: 0, background: 0.12, timers: true, names: true, info: true,
+  ringWidth: 3, ringColor: '#ffe14a', dotOutline: true, labelShadow: true, lockBadge: true,
+  centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
+};
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+function overlayStyle(o) {
+  o = (o && typeof o === 'object') ? o : {};
+  const d = OVERLAY_DEFAULTS, b = (k) => (typeof o[k] === 'boolean' ? o[k] : d[k]);
+  return {
+    ringWidth: clamp(Math.round(numOr(Number(o.ringWidth), d.ringWidth)), 1, 12),
+    ringColor: HEX_COLOR.test(String(o.ringColor)) ? String(o.ringColor).toLowerCase() : d.ringColor,
+    dotOutline: b('dotOutline'), labelShadow: b('labelShadow'), lockBadge: b('lockBadge'),
+    background: clamp(numOr(Number(o.background), d.background), 0, 0.8),
+    opacity: clamp(numOr(Number(o.opacity), d.opacity), 0.2, 1),
+  };
+}
+// 1.1 configs saved overlay.background 0 and no ring settings, which left a locked overlay nearly invisible. Once per config, lift those to the 1.2 look.
+function migrateOverlay(o) {
+  if (!o || typeof o !== 'object') return o;
+  if ((Number(o.styleVer) || 0) < 2) { if (!(Number(o.background) > 0)) o.background = OVERLAY_DEFAULTS.background; if (!(Number(o.opacity) >= 0.8)) o.opacity = OVERLAY_DEFAULTS.opacity; o.styleVer = 2; }
+  return o;
+}
+// the outline colour that contrasts with the ring colour (dark ring on a light colour, white on a dark one)
+function ringHalo(hex) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex));
+  if (!m) return 'rgba(0,0,0,0.85)';
+  const l = 0.2126 * parseInt(m[1], 16) + 0.7152 * parseInt(m[2], 16) + 0.0722 * parseInt(m[3], 16);
+  return l > 110 ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.85)';
+}
+// Window rectangle that puts the radar origin (the window centre) on the middle of `area` ({x,y,width,height}).
+// Returns null when the area is unusable so callers keep the old position.
+function centerOverlay(area, w, h, offX, offY) {
+  if (!area || !isNum(area.x) || !isNum(area.y) || !isNum(area.width) || !isNum(area.height) || area.width < 1 || area.height < 1) return null;
+  w = Math.max(160, Math.round(numOr(w, 360))); h = Math.max(160, Math.round(numOr(h, 360)));
+  return { x: Math.round(area.x + area.width / 2 - w / 2 + numOr(Number(offX), 0)), y: Math.round(area.y + area.height / 2 - h / 2 + numOr(Number(offY), 0)), width: w, height: h };
+}
+// The PowerShell helper prints "x,y,w,h" (client area of the game window, screen pixels) or "none".
+function parseGameRect(text) {
+  const m = /^\s*(-?\d+),(-?\d+),(\d+),(\d+)\s*$/.exec(String(text || '').split(/\r?\n/).filter(Boolean).pop() || '');
+  if (!m) return null;
+  const r = { x: +m[1], y: +m[2], width: +m[3], height: +m[4] };
+  return r.width >= 200 && r.height >= 150 ? r : null;
+}
+
+// ---------------------------------------------------------------- trigger rules (1.2.0)
+// A rule is { text, type, sound, on, label, flash }. type: name (also family words such as Goblin), unknown (the ??? placeholders),
+// pc (other player characters, text = optional names), nm (NMList / server NM flag). Old rules without a type are name rules.
+const RULE_TYPES = ['name', 'unknown', 'pc', 'nm'];
+function tokenHit(tok, e) {                            // same syntax as the radar filters: words, #12, 0x1F, /regex/
+  tok = String(tok).trim(); if (!tok) return false;
+  const li = tok.lastIndexOf('/');
+  if (tok.length > 2 && tok[0] === '/' && li > 0) { try { return new RegExp(tok.slice(1, li), tok.slice(li + 1) || 'i').test(e.n || ''); } catch (err) { return false; } }
+  if (/^#?\d+$/.test(tok)) return e.i === parseInt(tok.replace('#', ''), 10);
+  if (/^#?0x[0-9a-f]+$/i.test(tok)) return e.i === parseInt(tok.replace('#', ''), 16);
+  return (e.n || '').toLowerCase().indexOf(tok.toLowerCase()) !== -1;
+}
+function normalizeRule(r) {
+  if (!r || typeof r !== 'object') return null;
+  return {
+    text: String(r.text == null ? '' : r.text).slice(0, 300),
+    type: RULE_TYPES.includes(r.type) ? r.type : 'name',
+    sound: r.sound, on: r.on !== false, label: r.label !== false, flash: r.flash !== false, once: r.once,
+  };
+}
+function ruleHit(rule, e, nmNames) {
+  const r = normalizeRule(rule); if (!r || !r.on || !e) return false;
+  const mobLike = e.k === 'm' || e.k === 'n';
+  switch (r.type) {
+    case 'unknown': return mobLike && (e.n || '').slice(0, 3) === '???';
+    case 'nm': return e.k === 'm' && ((nmNames && nmNames.includes((e.n || '').toLowerCase())) || !!e.snm);
+    case 'pc': return e.k === 'c' && (!r.text.trim() || r.text.split(',').some((t) => tokenHit(t, e)));
+    default: return mobLike && r.text.split(',').some((t) => tokenHit(t, e));
+  }
+}
+
 module.exports = {
   isNum, clamp, normalizeFeed, parseFeed, JOBS, jobAbbr, inCombat, findMob, fmtLevel, fmtDur, selfLines, infoPanel,
   isObjectName, isLampName, hideObject, createObjTracker,
@@ -284,4 +362,5 @@ module.exports = {
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,
   toastMs, refreshMs, frameMs, textRendering, lerpAngle, prepSmooth,
   parseNMText, serializeNM, nmMatchList,
+  OVERLAY_DEFAULTS, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
 };

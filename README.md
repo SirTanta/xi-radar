@@ -1,6 +1,6 @@
 # xi-radar
 
-Electron radar app for XI Forever Offline, replacing AP Radar 3. Version 1.1.0. See `README.txt` (user readme), `CHANGELOG.md`, `AP_RADAR3_PARITY.md`, `MAPPY_AND_AP_IMPORT_NOTES.md`, `docs/RELEASE.md`, `docs/APRADARDB.md`.
+Electron radar app for XI Forever Offline, replacing AP Radar 3. Version 1.2.0 (draft, overlay work on branch feat/overlay-clickthrough; 1.1.0 is the last tagged release). See `README.txt` (user readme), `CHANGELOG.md`, `AP_RADAR3_PARITY.md`, `MAPPY_AND_AP_IMPORT_NOTES.md`, `docs/RELEASE.md`, `docs/APRADARDB.md`.
 
 - `src/` app source (packed into app.asar): main.js, renderer.js, lib.js (pure helpers, unit tested), index.html, hunt.html, nmedit.html, namebox.html, legend.html, mapdefs.json, NMList.txt, phdata.json
 - `test/` unit tests for lib.js (`npm test`)

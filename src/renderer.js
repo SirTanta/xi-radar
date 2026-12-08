@@ -121,9 +121,12 @@ const zoneName = (z) => (mapdefs && mapdefs.names && mapdefs.names[String(z)]) |
 const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
 
 // ---- drawing helpers ----
+let ovs = null;                                       // overlay look (lib.overlayStyle), set while the overlay window draws
 function dot(x, y, r, fill, ring) {
   r = r * ((cfg && cfg.blipSize) || 1);
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (ovs && ovs.dotOutline) { ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.stroke(); }   // dark halo so dots show on bright floors
+  ctx.fillStyle = fill; ctx.fill();
   if (ring) { ctx.lineWidth = 1.2; ctx.strokeStyle = ring; ctx.stroke(); }
 }
 function diamond(x, y, r, fill) {
@@ -132,7 +135,9 @@ function diamond(x, y, r, fill) {
 }
 function label(text, x, y, color) {
   ctx.font = '11px Segoe UI, Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(text, x, y);
+  ctx.lineWidth = ovs ? 4 : 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  if (ovs && ovs.labelShadow) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 5; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1; ctx.strokeText(text, x, y); ctx.restore(); }
+  ctx.strokeText(text, x, y);
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
 const HUNT_COLORS = ['#ff9f1a', '#2ee6a6', '#c77dff', '#ffe14a', '#4dd2ff', '#ff6b6b', '#a8e05f'];
@@ -379,6 +384,7 @@ let flashUntil = 0, flashColor = '#ff9f1a';
 ipcRenderer.on('spawnAlert', (e, a) => {
   if (!a) return;
   alerts.push({ text: a.text, color: a.color || '#ff9f1a', t: Date.now() });
+  if (a.label === false) { alerts.pop(); }
   if (a.flash) { flashUntil = Date.now() + 2500; flashColor = a.color || '#ff9f1a'; }
   if (a.play) playSound(a.sound, a.volume);
 });
@@ -822,12 +828,27 @@ function drawBig(W, H) {
 }
 
 // ---- overlay radar (AP Radar 3's Overlay Radar): see-through, no frame, drawn over the game around you ----
+// the main ring: dark halo outside and inside, bright core, so it reads on dark and bright floors
+function drawOvRing(cx, cy, R) {
+  const rw = ovs.ringWidth, rr = R - rw / 2;
+  ctx.save(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+  ctx.lineWidth = rw + 4; ctx.strokeStyle = lib.ringHalo(ovs.ringColor); ctx.stroke();
+  ctx.lineWidth = rw; ctx.strokeStyle = ovs.ringColor; ctx.stroke(); ctx.restore();
+}
+// click-through reminder: the radar cannot be grabbed while locked, Ctrl+Alt+L (or the tray icon) unlocks
+function drawOvBadge(cx, H) {
+  if (!cfg.locked || !ovs.lockBadge) return;
+  const t = 'LOCKED  click-through  (Ctrl+Alt+L)'; ctx.save(); ctx.globalAlpha = 0.9; ctx.font = 'bold 11px Segoe UI, Arial'; const tw = ctx.measureText(t).width + 14, bx = cx - tw / 2, by = H - 20;
+  ctx.fillStyle = 'rgba(15,13,9,0.8)'; ctx.fillRect(bx, by, tw, 16); ctx.strokeStyle = ovs.ringColor; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 15);
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, cx, by + 8.5); ctx.restore();
+}
 function drawOverlay(W, H) {
   ctx.clearRect(0, 0, W, H);
   const o = (cfg && cfg.overlay) || {};
   const data = (feed && feed.me && !feed.stale) ? feed : lastGood, me = data && data.me;
   const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 8;
   RECT = { x0: cx - R, y0: cy - R, x1: cx + R, y1: cy + R };
+  ovs = lib.overlayStyle(o);
   if (!cfg.locked) {                                    // unlocked: show the box so it can be placed (drag = move, corner = size, wheel = range)
     ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1.5; ctx.strokeRect(1, 1, W - 2, H - 2); ctx.restore();
     ctx.fillStyle = 'rgba(15,13,9,0.35)'; ctx.fillRect(0, 0, W, H);
@@ -835,9 +856,9 @@ function drawOverlay(W, H) {
     centerText('Ctrl+Alt+L locks it (click-through)', cx, H - 12, '11px Segoe UI, Arial', '#e8e0c8');
     ctx.strokeStyle = '#cdbb8a'; for (let i = 0; i < 3; i++) { const q = 4 + i * 4; ctx.beginPath(); ctx.moveTo(W - 2, H - q); ctx.lineTo(W - q, H - 2); ctx.stroke(); }
   }
-  if (!me) { centerText('XI Radar overlay: waiting for the game', cx, cy, '12px Segoe UI, Arial', 'rgba(232,224,200,0.8)'); return; }
+  if (!me) { drawOvRing(cx, cy, R); centerText('XI Radar overlay: waiting for the game', cx, cy, 'bold 12px Segoe UI, Arial', '#fff'); drawOvBadge(cx, H); ovs = null; return; }
   const saved = feed; feed = data;
-  ctx.globalAlpha = Math.max(0.2, Math.min(1, Number(o.opacity) || 0.9));
+  ctx.globalAlpha = ovs.opacity;
   const mx = num(me.x), my = num(me.y), mz = num(me.z), h = num(me.yaw);
   const range = Math.max(10, Math.min(300, Number(o.range) || 60)), k = R / range;
   const a = cfg.rotate ? (-Math.PI / 2 - h) : 0, ca = Math.cos(a), sa = Math.sin(a);
@@ -849,14 +870,16 @@ function drawOverlay(W, H) {
     if (imgReady(img)) { const pxy = 2 * Math.abs(found.d[0]), sc = k / pxy, pp = toPic(found.d, mx, my);
       ctx.save(); ctx.globalAlpha *= Math.min(1, Number(o.mapOpacity)); ctx.translate(cx, cy); ctx.rotate(a); ctx.drawImage(img, -pp.u * sc, -pp.v * sc, 512 * sc, 512 * sc); ctx.restore(); }
   }
-  if (o.background) { ctx.fillStyle = 'rgba(10,10,10,' + Math.min(0.8, Number(o.background)) + ')'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); }
-  for (const f of [0.5, 1]) { ctx.beginPath(); ctx.arc(cx, cy, R * f - 1, 0, Math.PI * 2); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(205,187,138,0.45)'; ctx.stroke(); }
-  label(Math.round(range / 2) + 'y', cx + 3, cy - R / 2 + 8, 'rgba(232,224,200,0.75)');
+  if (ovs.background > 0) { ctx.fillStyle = 'rgba(10,10,10,' + ovs.background + ')'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); }   // optional dark tint inside the ring
+  { ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke(); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.stroke(); }   // half range ring, dark under light so it shows on any floor
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy); ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7); ctx.stroke(); ctx.restore();
+  label(Math.round(range / 2) + 'y', cx + 3, cy - R / 2 + 8, 'rgba(255,255,255,0.9)');
   drawRangeRing(project, me); drawCustomRanges(project, me); drawTrail(project); drawMarkers(project, data.zone, found && found.key);
   drawEntities(project, R, o.names !== false);
   drawFlag(project, data.zone, found && found.key, me);
   drawCone(cx, cy, cfg.rotate ? -Math.PI / 2 : h, Math.min(40, R * 0.3));
   ctx.restore();
+  drawOvRing(cx, cy, R);
   const nx = cx + Math.cos(-Math.PI / 2 + a) * (R - 2), ny = cy + Math.sin(-Math.PI / 2 + a) * (R - 2);
   dot(nx, ny, 8, 'rgba(23,20,14,0.85)', '#cdbb8a'); ctx.fillStyle = '#ff4a4a'; ctx.font = 'bold 11px Segoe UI, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', nx, ny + 0.5); ctx.textAlign = 'left';
   // camping timers for this zone (AP Radar's camped mobs list), top left
@@ -875,7 +898,8 @@ function drawOverlay(W, H) {
   drawClock(W - 10, 14, data);
   drawAlert(cx, 4);
   drawFlash(cx - R, cy - R, 2 * R, 2 * R);
-  feed = saved; ctx.globalAlpha = 1;
+  drawOvBadge(cx, H);
+  feed = saved; ctx.globalAlpha = 1; ovs = null;
 }
 
 // ---- big map panels: zone / floor browser with search and recent zones, and the marker editor ----

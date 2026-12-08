@@ -31,9 +31,9 @@ const defaults = {
   showMini: false, bigSide: 520, bigOpacity: 0.8, bigZoom: 1, huntWin: { x: 200, y: 120, w: 460, h: 640 }, seen: {},
   // Mappy style map + AP Radar map versions
   // AP Radar 3 style: overlay radar, spawn alerts, hide with the game
-  overlay: { on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.9, mapOpacity: 0, background: 0, timers: true, names: true, info: true },
+  overlay: Object.assign({}, require('./lib').OVERLAY_DEFAULTS),
   alerts: { on: true, nm: true, hunted: true, ph: true, unknown: true, unknownRange: 100, rules: [], sound: 'chime', volume: 0.7, repeat: false, repeatSec: 60,
-            mute: false, quiet: false, quietFrom: '23:00', quietTo: '07:00', toast: false, flash: true, respawnDue: true, toastSec: 8 },
+            mute: false, quiet: false, quietFrom: '23:00', quietTo: '07:00', toast: false, flash: true, respawnDue: true, toastSec: 8, pc: false, pcRange: 60, overlayLabel: true },
   // 1.1: server feed (omniscient): the file server-feed/radar_feed.lua writes on the game server. Off by default.
   serverFeed: { on: false, path: 'C:\\FFXI Forever\\xi-forever-offline-server-v0.1.28\\radar_feed.json', alerts: true, timers: true, ph: true },
   hideUnfocused: false, gameProcs: ['pol', 'ffxi', 'xiloader', 'ashita-cli', 'ashita', 'windower', 'XI Radar', 'electron'],
@@ -65,6 +65,7 @@ cfg.bigZoom = Math.max(1, Math.min(6, n(cfg.bigZoom, 1)));
 cfg.mapsBundled = path.join(exeDir, 'maps');              // XI Radar's own copy of the maps (used when a picture is not in cfg.maps)
 for (const k of ['overlay', 'alerts', 'serverFeed']) cfg[k] = Object.assign({}, defaults[k], (cfg[k] && typeof cfg[k] === 'object') ? cfg[k] : {});
 if (!Array.isArray(cfg.alerts.rules)) cfg.alerts.rules = [];
+lib.migrateOverlay(cfg.overlay);
 for (const k of ['mapSet', 'bigView']) if (!cfg[k] || typeof cfg[k] !== 'object' || Array.isArray(cfg[k])) cfg[k] = {};
 for (const k of ['flagLog', 'recentZones']) if (!Array.isArray(cfg[k])) cfg[k] = [];
 cfg.big.w = Math.max(300, n(cfg.big.w, 640)); cfg.big.h = Math.max(300, n(cfg.big.h, 680));
@@ -285,7 +286,9 @@ function setMiniBounds(b) {
 
 function applyLock() {
   // locked = click-through; mouse moves are still forwarded so hover fade and tooltips keep working
-  for (const w of [mini, big, overlay]) if (w && !w.isDestroyed()) w.setIgnoreMouseEvents(!!cfg.locked, { forward: true });
+  for (const w of [mini, big]) if (w && !w.isDestroyed()) w.setIgnoreMouseEvents(!!cfg.locked, { forward: true });
+  // the overlay never needs hover, so locked means every click goes to the game underneath (no forwarding)
+  if (overlay && !overlay.isDestroyed()) { if (cfg.locked) overlay.setIgnoreMouseEvents(true); else overlay.setIgnoreMouseEvents(false); }
   pushCfg();
 }
 
@@ -331,7 +334,8 @@ let overlay = null;
 function overlayBounds() { const o = cfg.overlay; return { x: Math.round(o.x), y: Math.round(o.y), width: Math.max(160, Math.round(o.w)), height: Math.max(160, Math.round(o.h)) }; }
 function createOverlay() {
   if (overlay && !overlay.isDestroyed()) { overlay.showInactive(); return; }
-  const b = onScreen(overlayBounds()); cfg.overlay.x = b.x; cfg.overlay.y = b.y;
+  const b0 = overlayBounds(), c0 = cfg.overlay.centerOnMe !== false ? lib.centerOverlay(overlayAreaNow(), b0.width, b0.height, cfg.overlay.offsetX, cfg.overlay.offsetY) : null;
+  const b = c0 || onScreen(b0); cfg.overlay.x = b.x; cfg.overlay.y = b.y;
   overlay = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height, frame: false, transparent: true, alwaysOnTop: true, resizable: false, maximizable: false, fullscreenable: false,
     hasShadow: false, skipTaskbar: true, focusable: false, title: 'XI Radar - Overlay', backgroundColor: '#00000000', show: false, ...(cfg.hideAltTab ? { type: 'toolbar' } : {}),
@@ -339,23 +343,78 @@ function createOverlay() {
   });
   overlay.setAlwaysOnTop(true, 'screen-saver');
   overlay.loadFile(path.join(__dirname, 'index.html'), { query: { mode: 'overlay' } });
-  overlay.webContents.on('did-finish-load', () => { overlay.webContents.send('init', initData()); applyLock(); if (!focusHidden) overlay.showInactive(); });
-  overlay.on('closed', () => { overlay = null; });
+  overlay.webContents.on('did-finish-load', () => { overlay.webContents.send('init', initData()); applyLock(); if (!focusHidden) overlay.showInactive(); centerOverlayNow(); startGamePoll(); });
+  overlay.on('closed', () => { overlay = null; stopGamePoll(); });
 }
+// ---- overlay placement: radar origin = window centre = the middle of the screen (or of the game window) ----
+// The player stands in the middle of the game's client area, so a window centred there puts the ring around the character.
+let lastArea = null, gameNote = '', gameTimer = null, gameBusy = false;
+function overlayAreaNow() {
+  if (cfg.overlay.followGame && lastArea) return lastArea;
+  const c = overlay && !overlay.isDestroyed() ? overlay.getBounds() : { x: cfg.overlay.x, y: cfg.overlay.y, width: 0, height: 0 };
+  return screen.getDisplayNearestPoint({ x: c.x + c.width / 2, y: c.y + c.height / 2 }).bounds;
+}
+// PowerShell one-shot: client rectangle of the game window in screen pixels, matched by window title or by a gameProcs process name. Prints "x,y,w,h" or "none".
+const GAME_RECT_PS = 'Add-Type -TypeDefinition \'using System;using System.Runtime.InteropServices;public class XRW{[StructLayout(LayoutKind.Sequential)]public struct R{public int L,T,Rt,B;}[StructLayout(LayoutKind.Sequential)]public struct P{public int X,Y;}'
+  + '[DllImport("user32.dll")]public static extern bool SetProcessDPIAware();[DllImport("user32.dll")]public static extern bool GetClientRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern bool ClientToScreen(IntPtr h,ref P p);}\';'
+  + '[void][XRW]::SetProcessDPIAware();$t=$env:XIR_TITLE;$pn=@($env:XIR_PROCS -split \',\' | ?{$_});'
+  + '$w=Get-Process | ?{$_.MainWindowHandle -ne 0 -and (($t -and $_.MainWindowTitle -like "*$t*") -or ($pn -contains $_.ProcessName.ToLower()))} | select -First 1;'
+  + 'if(-not $w){\'none\'}else{$r=New-Object XRW+R;[void][XRW]::GetClientRect($w.MainWindowHandle,[ref]$r);$p=New-Object XRW+P;[void][XRW]::ClientToScreen($w.MainWindowHandle,[ref]$p);"$($p.X),$($p.Y),$($r.Rt),$($r.B)"}';
+function findGameRect(cb) {
+  if (process.platform !== 'win32' || gameBusy) return cb(undefined);
+  gameBusy = true;
+  const { execFile } = require('child_process');
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', GAME_RECT_PS], {
+    windowsHide: true, timeout: 8000, env: Object.assign({}, process.env, { XIR_TITLE: cfg.overlay.gameTitle || '', XIR_PROCS: (cfg.gameProcs || []).map((p) => String(p).toLowerCase()).join(',') }),
+  }, (err, out) => {
+    gameBusy = false;
+    const r = err ? null : lib.parseGameRect(out);
+    if (!r) return cb(null);
+    let d = r; try { d = screen.screenToDipRect(null, r); } catch (e) {}               // physical pixels to the DIPs Electron windows use
+    cb(d);
+  });
+}
+function centerOverlayNow() {
+  const o = cfg.overlay; if (!overlay || overlay.isDestroyed() || o.centerOnMe === false) return;
+  const apply = () => { const r = overlay && !overlay.isDestroyed() && lib.centerOverlay(overlayAreaNow(), o.w, o.h, o.offsetX, o.offsetY); if (r) { overlay.setBounds(r); o.x = r.x; o.y = r.y; save(); } };
+  if (!o.followGame) { apply(); return; }
+  findGameRect((r) => {
+    if (r) { lastArea = r; gameNote = ''; }
+    else { lastArea = null; gameNote = r === undefined ? 'the game window position cannot be read on this system: centred on the screen' : 'game window not found (title "' + (o.gameTitle || '') + '"): centred on the screen'; if (r === null) overlayNotice(gameNote); }
+    apply();
+  });
+}
+function startGamePoll() {
+  stopGamePoll();
+  if (!cfg.overlay.followGame || cfg.overlay.centerOnMe === false) return;
+  gameTimer = setInterval(() => { if (!overlay || overlay.isDestroyed() || !cfg.overlay.followGame || gameBusy) return; const was = lastArea; findGameRect((r) => { if (r && (!was || r.x !== was.x || r.y !== was.y || r.width !== was.width || r.height !== was.height)) { lastArea = r; if (!(overlay && !overlay.isDestroyed()) ) return; const nb = lib.centerOverlay(r, cfg.overlay.w, cfg.overlay.h, cfg.overlay.offsetX, cfg.overlay.offsetY); if (nb) { overlay.setBounds(nb); cfg.overlay.x = nb.x; cfg.overlay.y = nb.y; } } }); }, 4000);
+}
+function stopGamePoll() { if (gameTimer) { clearInterval(gameTimer); gameTimer = null; } }
+let noticeTimes = {};
+function overlayNotice(text) {                         // a visible message on every radar window, once per distinct text per minute
+  const now = Date.now(); if (noticeTimes[text] && now - noticeTimes[text] < 60000) return; noticeTimes[text] = now;
+  for (const w of [overlay, mini, big]) if (w && !w.isDestroyed()) w.webContents.send('spawnAlert', { text, color: '#ff6b6b', flash: false, play: false });
+  try { if (Notification.isSupported()) new Notification({ title: 'XI Radar', body: text, silent: true }).show(); } catch (e) {}
+}
+function setOverlay(patch) { Object.assign(cfg.overlay, patch); save(); pushCfg(); }
 function toggleOverlay() {
   if (overlay && !overlay.isDestroyed()) { overlay.close(); cfg.overlay.on = false; }
   else { cfg.overlay.on = true; createOverlay(); }
   save(); pushCfg();
 }
 ipcMain.on('omove', (e, d) => { if (!overlay || overlay.isDestroyed() || cfg.locked) return; const r = overlay.getBounds(); overlay.setBounds({ x: Math.round(r.x + d.dx), y: Math.round(r.y + d.dy), width: r.width, height: r.height }); });
-ipcMain.on('omoved', () => { if (!overlay || overlay.isDestroyed()) return; const r = overlay.getBounds(); Object.assign(cfg.overlay, { x: r.x, y: r.y }); save(); });
+ipcMain.on('omoved', () => {
+  if (!overlay || overlay.isDestroyed()) return; const r = overlay.getBounds(); Object.assign(cfg.overlay, { x: r.x, y: r.y });
+  if (cfg.overlay.centerOnMe !== false) { const a = overlayAreaNow(); Object.assign(cfg.overlay, { offsetX: Math.round(r.x + r.width / 2 - (a.x + a.width / 2)), offsetY: Math.round(r.y + r.height / 2 - (a.y + a.height / 2)) }); }
+  save(); pushCfg();
+});
 let oStart = null;
 ipcMain.on('ores', (e, d) => {
   if (!overlay || overlay.isDestroyed() || cfg.locked) return;
   if (d.t === 'start') { oStart = overlay.getBounds(); return; }
   if (!oStart) return;
   if (d.t === 'move') overlay.setBounds({ x: oStart.x, y: oStart.y, width: Math.max(160, Math.min(2000, oStart.width + d.dx)), height: Math.max(160, Math.min(2000, oStart.height + d.dy)) });
-  else { const r = overlay.getBounds(); Object.assign(cfg.overlay, { x: r.x, y: r.y, w: r.width, h: r.height }); oStart = null; save(); }
+  else { const r = overlay.getBounds(); Object.assign(cfg.overlay, { x: r.x, y: r.y, w: r.width, h: r.height }); oStart = null; save(); centerOverlayNow(); }
 });
 ipcMain.on('orange', (e, d) => { cfg.overlay.range = Math.max(10, Math.min(300, Math.round((cfg.overlay.range || 60) * (d > 0 ? 1.2 : 1 / 1.2)))); save(); pushCfg(); });
 
@@ -470,14 +529,7 @@ let spawnLogPath = path.join(dataDir, 'spawnlog.json'), spawnLog = [];
 try { const l = JSON.parse(fs.readFileSync(spawnLogPath, 'utf8')); if (Array.isArray(l)) spawnLog = l.slice(-300); } catch (e) {}
 let slTimer = null;
 function saveSpawnLog() { clearTimeout(slTimer); slTimer = setTimeout(() => { const t = JSON.stringify(spawnLog.slice(-300)); try { fs.writeFileSync(spawnLogPath, t); } catch (e) { try { spawnLogPath = path.join(app.getPath('userData'), 'spawnlog.json'); fs.writeFileSync(spawnLogPath, t); } catch (e2) {} } }, 500); }
-function tokenHit(tok, e) {                            // same syntax as the radar filters: words, #12, 0x1F, /regex/
-  tok = String(tok).trim(); if (!tok) return false;
-  const li = tok.lastIndexOf('/');
-  if (tok.length > 2 && tok[0] === '/' && li > 0) { try { return new RegExp(tok.slice(1, li), tok.slice(li + 1) || 'i').test(e.n || ''); } catch (err) { return false; } }
-  if (/^#?\d+$/.test(tok)) return e.i === parseInt(tok.replace('#', ''), 10);
-  if (/^#?0x[0-9a-f]+$/i.test(tok)) return e.i === parseInt(tok.replace('#', ''), 16);
-  return (e.n || '').toLowerCase().indexOf(tok.toLowerCase()) !== -1;
-}
+const tokenHit = lib.tokenHit;
 function phFor(zone, e) {
   const z = phData[String(zone)]; if (!z) return null;
   for (const nmName of Object.keys(z)) for (const p of z[nmName]) if (p.i != null ? p.i === e.i : (p.n || '').toLowerCase() === (e.n || '').toLowerCase()) return nmName;
@@ -485,7 +537,8 @@ function phFor(zone, e) {
 }
 function alertWhy(e, zone, dist) {                     // which alert rule (if any) this monster / ??? matches
   const A = cfg.alerts, n = (e.n || '').toLowerCase();
-  for (const r of A.rules) if (r && r.on !== false && String(r.text || '').split(',').some((t) => tokenHit(t, e))) return { why: 'watch: ' + r.text, sound: r.sound || A.sound, color: '#2ee6a6', once: r.once };
+  for (const r of A.rules) if (r && lib.ruleHit(r, e, nmList)) { const nr = lib.normalizeRule(r); return { why: (nr.type === 'name' ? 'watch: ' : nr.type + ': ') + (nr.text || nr.type), sound: r.sound || A.sound, color: nr.type === 'pc' ? '#9fd0ff' : '#2ee6a6', once: r.once, label: nr.label, flash: nr.flash }; }
+  if (e.k === 'c' && A.pc) return dist <= (A.pcRange || 60) ? { why: 'player', sound: A.sound, color: '#9fd0ff' } : null;
   if (e.k === 'm' && A.hunted && huntHit(e, zone)) return { why: 'hunted', sound: cfg.huntAlert === false ? 'none' : A.sound, color: '#ff9f1a' };
   if (e.k === 'm' && A.nm && (nmList.includes(n) || e.snm)) return { why: 'NM', sound: A.sound, color: '#ff69b4' };
   if (e.k === 'm' && A.ph) { const nm = (cfg.hunt || []).length ? (e.sph || phFor(zone, e)) : null; if (nm && (cfg.hunt || []).some((h) => h.id == null && h.name.toLowerCase() === nm.toLowerCase())) return { why: 'PH for ' + nm, sound: A.sound, color: '#c77dff' }; }
@@ -505,7 +558,7 @@ function fireAlert(entry, hit) {
   const A = cfg.alerts, silent = A.mute || inQuiet();
   const player = [big, mini, overlay, huntWin].find((w) => w && !w.isDestroyed());
   const text = entry.name + (entry.i != null ? ' #' + entry.i : '') + '  ' + entry.ev + (entry.why ? ' (' + entry.why + ')' : '') + (entry.d != null ? '  ' + entry.d + 'y' : '');
-  for (const w of [mini, big, overlay]) if (w && !w.isDestroyed()) w.webContents.send('spawnAlert', { text, color: hit.color, flash: A.flash !== false, play: !silent && w === player, sound: hit.sound, volume: A.volume });
+  for (const w of [mini, big, overlay]) if (w && !w.isDestroyed()) w.webContents.send('spawnAlert', { text, color: hit.color, flash: A.flash !== false && hit.flash !== false, label: A.overlayLabel !== false && hit.label !== false, play: !silent && w === player, sound: hit.sound, volume: A.volume });
   if (player === huntWin && !silent) huntWin.webContents.send('playSound', { sound: hit.sound, volume: A.volume });
   if (A.toast && !silent && Notification.isSupported()) {
     try {
@@ -522,7 +575,7 @@ function checkSpawns(d) {
   if (spawnSt.zone !== d.zone) { spawnSt.zone = d.zone; spawnSt.first = true; spawnSt.ents = new Map(); }
   const mx = Number(d.me.x) || 0, my = Number(d.me.y) || 0, seen = new Set();
   for (const e of d.e) {
-    if (!e || (e.k !== 'm' && e.k !== 'n')) continue;
+    if (!e || (e.k !== 'm' && e.k !== 'n' && e.k !== 'c')) continue;
     seen.add(e.i);
     const alive = e.s !== 2 && e.s !== 3, st = spawnSt.ents.get(e.i);
     let ev = null;
@@ -561,12 +614,13 @@ function checkRespawnDue() {
 setInterval(() => { try { checkRespawnDue(); } catch (e) {} }, 1000);
 ipcMain.on('alerts:set', (e, patch) => {
   if (!patch || typeof patch !== 'object') return;
-  const A = cfg.alerts, B = ['on', 'nm', 'hunted', 'ph', 'unknown', 'repeat', 'mute', 'quiet', 'toast', 'flash', 'respawnDue'];
+  const A = cfg.alerts, B = ['on', 'nm', 'hunted', 'ph', 'unknown', 'repeat', 'mute', 'quiet', 'toast', 'flash', 'respawnDue', 'pc', 'overlayLabel'];
   for (const k of B) if (k in patch) A[k] = !!patch[k];
   if ('sound' in patch && ['none', 'beep', 'chime', 'ding', 'alarm', 'low'].includes(patch.sound)) A.sound = patch.sound;
   if ('volume' in patch) A.volume = Math.max(0, Math.min(1, Number(patch.volume) || 0));
   if ('repeatSec' in patch) A.repeatSec = Math.max(10, Math.min(3600, Number(patch.repeatSec) || 60));
   if ('toastSec' in patch) A.toastSec = Math.max(1, Math.min(60, Math.round(Number(patch.toastSec) || 8)));
+  if ('pcRange' in patch) A.pcRange = Math.max(10, Math.min(500, Number(patch.pcRange) || 60));
   if ('unknownRange' in patch) A.unknownRange = Math.max(10, Math.min(500, Number(patch.unknownRange) || 100));
   for (const k of ['quietFrom', 'quietTo']) if (k in patch && /^\d{1,2}:\d{2}$/.test(String(patch[k]))) A[k] = String(patch[k]);
   save(); pushCfg();
@@ -574,7 +628,7 @@ ipcMain.on('alerts:set', (e, patch) => {
 ipcMain.on('alerts:rule', (e, d) => {
   if (!d) return;
   const A = cfg.alerts;
-  if (d.add && String(d.add).trim()) A.rules.push({ text: String(d.add).trim().slice(0, 300), sound: ['none', 'beep', 'chime', 'ding', 'alarm', 'low'].includes(d.sound) ? d.sound : A.sound, on: true });
+  if ((d.add && String(d.add).trim()) || ['unknown', 'nm', 'pc'].includes(d.type)) A.rules.push({ text: String(d.add || '').trim().slice(0, 300), type: lib.RULE_TYPES.includes(d.type) ? d.type : 'name', label: d.label !== false, flash: d.flash !== false, sound: ['none', 'beep', 'chime', 'ding', 'alarm', 'low'].includes(d.sound) ? d.sound : A.sound, on: true });
   if (d.remove != null) A.rules.splice(Number(d.remove), 1);
   if (d.toggle != null && A.rules[Number(d.toggle)]) A.rules[Number(d.toggle)].on = A.rules[Number(d.toggle)].on === false;
   save(); pushCfg();
@@ -584,11 +638,36 @@ ipcMain.on('spawnlog:clear', () => { spawnLog = []; saveSpawnLog(); if (huntWin 
 ipcMain.on('hideUnfocused', (e, v) => { cfg.hideUnfocused = !!v; save(); pushCfg(); applyFocusWatch(); });
 ipcMain.on('overlay:set', (e, p) => {
   if (!p) return; const o = cfg.overlay;
-  for (const k of ['timers', 'names', 'info']) if (k in p) o[k] = !!p[k];
+  for (const k of ['timers', 'names', 'info', 'dotOutline', 'labelShadow', 'lockBadge', 'centerOnMe', 'followGame']) if (k in p) o[k] = !!p[k];
+  if ('ringColor' in p && /^#[0-9a-f]{6}$/i.test(String(p.ringColor))) o.ringColor = String(p.ringColor).toLowerCase();
+  if ('ringWidth' in p) o.ringWidth = Math.max(1, Math.min(12, Math.round(Number(p.ringWidth) || 3)));
+  if ('gameTitle' in p) o.gameTitle = String(p.gameTitle).slice(0, 80);
+  if ('w' in p || 'h' in p) { o.w = Math.max(160, Math.min(2000, Math.round(Number(p.w) || o.w))); o.h = Math.max(160, Math.min(2000, Math.round(Number(p.h) || o.h))); }
+  if ('recenter' in p) { o.offsetX = 0; o.offsetY = 0; }
   for (const [k, lo, hi] of [['opacity', 0.2, 1], ['mapOpacity', 0, 1], ['background', 0, 0.8], ['range', 10, 300]]) if (k in p) o[k] = Math.max(lo, Math.min(hi, Number(p[k]) || 0));
   save(); pushCfg();
 });
 
+// Hotkeys another program already owns do not register. Say so on screen and give a tray icon with the same actions, so a locked overlay can always be unlocked.
+let tray = null;
+function hotkeyFallback(bad) {
+  const msg = 'Hotkey not available: ' + bad.join(', ') + '. Use the XI Radar tray icon (Lock, Overlay) instead.';
+  try {
+    const { Tray, nativeImage } = require('electron');
+    const img = nativeImage.createFromPath(path.join(__dirname, 'legend.png')).resize({ width: 16, height: 16 });
+    tray = new Tray(img); tray.setToolTip('XI Radar (hotkeys unavailable: ' + bad.length + ')');
+    const build = () => Menu.buildFromTemplate([
+      { label: 'Locked (click-through)', type: 'checkbox', checked: !!cfg.locked, click: () => { toggleLock(); } },
+      { label: 'Overlay radar', type: 'checkbox', checked: !!(overlay && !overlay.isDestroyed()), click: toggleOverlay },
+      { label: 'Re-center overlay on me', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },
+      { label: 'Show map', click: toggleBig }, { label: 'Hunt list', click: () => createHunt() },
+      { type: 'separator' }, { label: 'Quit XI Radar', click: () => app.quit() },
+    ]);
+    tray.on('click', () => tray.popUpContextMenu(build())); tray.on('right-click', () => tray.popUpContextMenu(build()));
+  } catch (e) { tray = null; }
+  console.error(msg);
+  setTimeout(() => overlayNotice(msg), 2500);
+}
 function toggleBig() { if (big && !big.isDestroyed()) { if (big.isVisible()) big.hide(); else big.show(); } else createBig(); }
 function createHunt() {
   if (huntWin && !huntWin.isDestroyed()) { huntWin.show(); huntWin.focus(); return; }
@@ -811,6 +890,32 @@ function menuTemplate(info, win) {
       { label: 'Names on the overlay', type: 'checkbox', checked: cfg.overlay.names !== false, click: () => { cfg.overlay.names = cfg.overlay.names === false; save(); pushCfg(); } },
       { label: 'Camping timers on the overlay', type: 'checkbox', checked: cfg.overlay.timers !== false, click: () => { cfg.overlay.timers = cfg.overlay.timers === false; save(); pushCfg(); } },
       { label: 'Target line on the overlay', type: 'checkbox', checked: cfg.overlay.info !== false, click: () => { cfg.overlay.info = cfg.overlay.info === false; save(); pushCfg(); } },
+      { type: 'separator' },
+      { label: 'Center on me (ring around the character at the screen center)', type: 'checkbox', checked: cfg.overlay.centerOnMe !== false, click: () => { setOverlay({ centerOnMe: cfg.overlay.centerOnMe === false }); centerOverlayNow(); startGamePoll(); } },
+      { label: 'Follow the game window (found by its title)', type: 'checkbox', checked: !!cfg.overlay.followGame, click: () => { setOverlay({ followGame: !cfg.overlay.followGame }); centerOverlayNow(); startGamePoll(); } },
+      { label: 'Re-center now (forget the dragged offset)', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },
+      { label: 'Size', submenu: [360, 500, 700, 900, 1100].map((n) => ({ label: n + ' px', type: 'radio', checked: Math.round(cfg.overlay.w) === n && Math.round(cfg.overlay.h) === n, click: () => { setOverlay({ w: n, h: n }); centerOverlayNow(); } })) },
+      { type: 'separator' },
+      { label: 'Ring width', submenu: [1, 2, 3, 4, 6, 8].map((n) => ({ label: n + ' px' + (n === 3 ? ' (default)' : ''), type: 'radio', checked: lib.overlayStyle(cfg.overlay).ringWidth === n, click: () => setOverlay({ ringWidth: n }) })) },
+      { label: 'Ring colour', submenu: [['Yellow (default)', '#ffe14a'], ['Cyan', '#2ee6ff'], ['Magenta', '#ff4fd8'], ['Lime', '#7dff4a'], ['Orange', '#ff9f1a'], ['White', '#ffffff'], ['Black', '#101010']].map(([n, c]) => ({ label: n, type: 'radio', checked: lib.overlayStyle(cfg.overlay).ringColor === c, click: () => setOverlay({ ringColor: c }) })) },
+      { label: 'Outline on dots', type: 'checkbox', checked: cfg.overlay.dotOutline !== false, click: () => setOverlay({ dotOutline: cfg.overlay.dotOutline === false }) },
+      { label: 'Shadow behind labels', type: 'checkbox', checked: cfg.overlay.labelShadow !== false, click: () => setOverlay({ labelShadow: cfg.overlay.labelShadow === false }) },
+      { label: 'LOCKED indicator while click-through', type: 'checkbox', checked: cfg.overlay.lockBadge !== false, click: () => setOverlay({ lockBadge: cfg.overlay.lockBadge === false }) },
+      { type: 'separator' },
+      { label: 'Triggers (alert on the overlay)', submenu: [
+        { label: 'Spawn alerts on', type: 'checkbox', checked: cfg.alerts.on !== false, click: () => { cfg.alerts.on = cfg.alerts.on === false; save(); pushCfg(); } },
+        { label: '??? placeholders (question marks)', type: 'checkbox', checked: cfg.alerts.unknown !== false, click: () => { cfg.alerts.unknown = cfg.alerts.unknown === false; save(); pushCfg(); } },
+        { label: 'NMs (NMList.txt and the server NM flag)', type: 'checkbox', checked: cfg.alerts.nm !== false, click: () => { cfg.alerts.nm = cfg.alerts.nm === false; save(); pushCfg(); } },
+        { label: 'Hunted monsters', type: 'checkbox', checked: cfg.alerts.hunted !== false, click: () => { cfg.alerts.hunted = cfg.alerts.hunted === false; save(); pushCfg(); } },
+        { label: 'Other players coming near', type: 'checkbox', checked: !!cfg.alerts.pc, click: () => { cfg.alerts.pc = !cfg.alerts.pc; save(); pushCfg(); } },
+        { label: 'Player alert range', submenu: [30, 60, 100, 150].map((n) => ({ label: n + ' yalms', type: 'radio', checked: (cfg.alerts.pcRange || 60) === n, click: () => { cfg.alerts.pcRange = n; save(); pushCfg(); } })) },
+        { type: 'separator' },
+        { label: 'Label on the radar and overlay', type: 'checkbox', checked: cfg.alerts.overlayLabel !== false, click: () => { cfg.alerts.overlayLabel = cfg.alerts.overlayLabel === false; save(); pushCfg(); } },
+        { label: 'Flash the ring edge', type: 'checkbox', checked: cfg.alerts.flash !== false, click: () => { cfg.alerts.flash = cfg.alerts.flash === false; save(); pushCfg(); } },
+        { label: 'Mute sounds', type: 'checkbox', checked: !!cfg.alerts.mute, click: () => { cfg.alerts.mute = !cfg.alerts.mute; save(); pushCfg(); } },
+        { label: 'Watch current target by name', click: () => { const t = lastFeedData && (lastFeedData.e || []).find((x) => x.i === lastFeedData.target); if (t && t.n) { cfg.alerts.rules.push({ text: t.n, type: 'name', sound: cfg.alerts.sound, on: true }); save(); pushCfg(); } } },
+        { label: 'Add monster names, families, players (Hunt window, Alerts tab)', click: () => { createHunt(); setTimeout(() => { if (huntWin && !huntWin.isDestroyed()) huntWin.webContents.send('tab', 'alerts'); }, 400); } },
+      ] },
     ] },
     { label: 'Hide radar windows when FFXI is not the active window', type: 'checkbox', checked: !!cfg.hideUnfocused, click: () => { cfg.hideUnfocused = !cfg.hideUnfocused; save(); pushCfg(); applyFocusWatch(); } },
     { label: 'Spawn alerts', submenu: [
@@ -1085,17 +1190,20 @@ app.whenReady().then(() => {
   writeCfg();                                            // first run: create config.json right away
   createBig();
   if (cfg.showMini) createMini();
-  try { globalShortcut.register('Control+Alt+L', toggleLock); } catch (e) {}
-  try { globalShortcut.register('Control+Alt+M', toggleBig); } catch (e) {}
-  try { globalShortcut.register('Control+Alt+H', toggleHunt); } catch (e) {}
-  try { globalShortcut.register('Control+Alt+O', toggleOverlay); } catch (e) {}
+  const bad = [];
+  const reg = (acc, fn, what) => { let ok = false; try { ok = globalShortcut.register(acc, fn); } catch (e) {} if (!ok) bad.push(acc + ' (' + what + ')'); return ok; };
+  reg('Control+Alt+L', toggleLock, 'lock / click-through');
+  reg('Control+Alt+M', toggleBig, 'map');
+  reg('Control+Alt+H', toggleHunt, 'hunt list');
+  reg('Control+Alt+O', toggleOverlay, 'overlay on/off');
   if (cfg.overlay.on) createOverlay();
   applyFocusWatch();
-  try { globalShortcut.register('Control+Alt+R', () => { cfg.rotate = !cfg.rotate; save(); pushCfg(); }); } catch (e) {}
+  reg('Control+Alt+R', () => { cfg.rotate = !cfg.rotate; save(); pushCfg(); }, 'rotate');
+  if (bad.length) hotkeyFallback(bad);
   screen.on('display-removed', () => { if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
-  screen.on('display-metrics-changed', () => { if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
+  screen.on('display-metrics-changed', () => { centerOverlayNow(); if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
 });
 app.on('second-instance', () => { if (cfg.locked) { cfg.locked = false; applyLock(); save(); } setFocusHidden(false); if (big && !big.isDestroyed()) big.show(); if (mini && !mini.isDestroyed()) mini.show(); });
 app.on('before-quit', () => { quitting = true; clearTimeout(saveTimer); writeCfg(); clearTimeout(mSaveTimer); writeMarkers(); });
-app.on('will-quit', () => { globalShortcut.unregisterAll(); stopFocusWatch(); });
+app.on('will-quit', () => { stopGamePoll(); globalShortcut.unregisterAll(); stopFocusWatch(); });
 app.on('window-all-closed', () => { if (!recreating) app.quit(); });

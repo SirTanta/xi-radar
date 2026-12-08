@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0 (draft, not tagged)
+
+Overlay radar: visible when locked, centred on you, and trigger rules. Everything is off or unchanged for the mini radar and the big map.
+
+### Added
+- Overlay "Center on me" (default on): the overlay window is centred on the screen so the ring sits around the character in the middle of the game. Dragging it when unlocked remembers the offset; "Re-center now" clears it. Overlay settings > Size has square presets.
+- Overlay "Follow the game window": finds the game window by title (`overlay.gameTitle`, default FINAL FANTASY XI) or by a `gameProcs` process name, reads its client area with one small PowerShell call every 4 seconds and centres on it. If the window or its position cannot be read the overlay centres on the screen and a red banner says so.
+- Locked overlay is true click-through: mouse events are ignored (no forwarding), so you target and click everything underneath. A "LOCKED click-through (Ctrl+Alt+L)" badge shows while locked, switchable off (Overlay settings > LOCKED indicator).
+- Visibility: ring width (1 to 12) and colour options (default 3 px yellow with an automatic dark or light halo), dark outline on every dot, shadow behind labels, a dark tint inside the ring, a centre cross, a brighter half-range ring. The ring and the LOCKED badge also draw while the game feed is not there yet.
+- Existing configs: `overlay.background` 0 and low opacity from 1.1 are lifted once to the new defaults (marker `overlay.styleVer`). Set the tint back to Off in the menu to keep it clear afterwards.
+- Trigger rules (Overlay settings > Triggers, and Hunt > Alerts tab): a watch line now has a type: monster name or family word (Goblin, #id, 0x code, /regex/), every ??? spot, every NM, or players (names optional, empty = any). Per line sound, on-screen label on/off. New global switch "Other players coming near" with a range (`alerts.pc`, `alerts.pcRange`) and "Label on the radar and overlay" (`alerts.overlayLabel`). Old rules keep working as name rules.
+- Hotkey check: if Ctrl+Alt+L / O / M / H / R is already owned by another program, XI Radar shows a banner and a Windows notification naming it and adds a tray icon with Lock, Overlay, Re-center, Map, Hunt and Quit, so a locked overlay can always be unlocked.
+
+### Notes
+- The mob data has no real "family" column, so family triggers are name word matches ("goblin" matches every Goblin ...). 
+- Game window follow needs Windows and PowerShell. It was exercised against an ordinary window here, not against FFXI itself.
+
 ## 1.1.0
 
 Server feed (omniscient). Needs the new server module `server-feed/radar_feed.lua` on the game server (not installed by this release, see `server-feed/README.md`). Off by default on both sides: with the module off or the toggle off, XI Radar behaves exactly like 1.0.0.
