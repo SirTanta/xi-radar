@@ -878,7 +878,7 @@ function drawBig(W, H) {
   if (z > 1) centerText('x' + z.toFixed(2).replace(/\.?0+$/, ''), side - 26, side - 14 - (live && data.target ? 18 : 0), '11px Segoe UI, Arial', '#cdbb8a');
   if (live) {
     const ip = infoFor(data);
-    if (cfg.targetPanel !== false) { const L = panelLines(ip); if (L.length) drawInfoBox(8, 48, L, 150); }
+    if (cfg.targetPanel !== false) { const L = panelLines(Object.assign({}, ip, { self: [] })); if (L.length) drawInfoBox(8, 48, L, 150); }   // your own HP/MP line lives in the status bar below the map
     else if (ip.target) centerText('Target: ' + ip.short, side / 2, side - 14, '12px Segoe UI, Arial', '#ffd9a0');
     drawClock(side - 12, 52, data);
   }
@@ -894,6 +894,7 @@ function drawBig(W, H) {
   else if (me) l1 += '   (you are in ' + zoneName(data.zone) + ')';
   if (!found) l1 += '    (no map for this zone)';
   else if (!mapOk) l1 += '    (map image missing: ' + found.img + '.png)';
+  if (live) { try { const sl = infoFor(data).self || []; if (sl.length) l1 += '    ' + sl.join('  '); } catch (e) {} }
   if (live && stale) l1 += '    PAUSED';
   let l2 = '';
   if (view.mouse && view.mouse.y < side && view.unproject) {
