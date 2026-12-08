@@ -802,7 +802,7 @@ ipcMain.on('hunt:toggle', (e, d) => {
   else { const h = { name: d.name }; if (d.id != null) { h.id = d.id; h.zone = d.zone; } cfg.hunt.push(h); }
   save(); pushCfg();
 });
-const CFG_FLAGS = new Set(['showSpell', 'showJA', 'showPC', 'showPCNames', 'partyOnly', 'showId', 'showAggro', 'showLink', 'showSight', 'camp', 'campAll', 'showMobs', 'showNPC', 'showNames', 'showHP', 'showDist', 'targetLine', 'hideFloors', 'huntAlert', 'hideTargetInCombat', 'targetPanel', 'hideObjects', 'showLamps', 'showClock', 'smooth', 'hideAltTab', 'showMyHP']);
+const CFG_FLAGS = new Set(['showSpell', 'showJA', 'showPC', 'showPCNames', 'partyOnly', 'showId', 'showAggro', 'showLink', 'showSight', 'camp', 'campAll', 'showMobs', 'showNPC', 'showNames', 'showHP', 'showDist', 'targetLine', 'hideFloors', 'huntAlert', 'hideTargetInCombat', 'targetPanel', 'hideObjects', 'showLamps', 'showClock', 'smooth', 'hideAltTab', 'showMyHP', 'autoRecentre']);
 ipcMain.on('cfg:set', (e, d) => {
   if (!d || typeof d.key !== 'string') return;
   if (d.key.startsWith('filters.')) {
@@ -931,6 +931,7 @@ function mapMenu(info, isBig) {
     { label: 'Smooth map when zoomed in (off = sharp pixels)', type: 'checkbox', checked: cfg.mapSmooth !== false, click: set('mapSmooth', true) },
     { label: 'Visible range ring', submenu: [0, 25, 50, 75].map((r) => ({ label: r ? r + ' yalms' : 'Off', type: 'radio', checked: (Number(cfg.rangeRing) || 0) === r, click: () => { cfg.rangeRing = r; save(); pushCfg(); } })) },
     { label: 'Show my HP in the info box', type: 'checkbox', checked: cfg.showMyHP !== false, click: set('showMyHP', true) },
+    { label: 'Re-centre on me automatically after zooming or looking around', type: 'checkbox', checked: cfg.autoRecentre !== false, click: set('autoRecentre', true) },
     { label: 'Fade when the mouse is away', type: 'checkbox', checked: !!cfg.fadeAway, click: set('fadeAway', false) },
     { label: 'Fade to', submenu: [0.5, 0.35, 0.2].map((o) => ({ label: Math.round(o * 100) + '%', type: 'radio', checked: Math.abs((Number(cfg.fadeOpacity) || 0.35) - o) < 0.01, click: () => { cfg.fadeOpacity = o; save(); pushCfg(); } })) },
     { label: 'Map legend (AP Radar)', click: showLegend },
