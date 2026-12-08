@@ -72,12 +72,13 @@ function infoPanel(d, opts) {
   if (opts.hideInCombat && inCombat(me)) { res.hidden = true; return res; }
   const m = findMob(opts.mobs, te), f = opts.flags && opts.flags[te.n];
   const dist = Math.round(Math.hypot(numOr(te.x, 0) - numOr(me && me.x, 0), numOr(te.y, 0) - numOr(me && me.y, 0)));
-  const l1 = [te.n + '  #' + te.i];
+  const idn = identify(te, opts.zone, opts.ident), l1 = [te.n + '  ' + idText(te, opts.zone)];
   const l2 = [];
   const lv = fmtLevel(m); if (lv) l2.push(lv);
   if (te.k === 'm' || te.k === 'p' || te.k === 'a') l2.push('HP ' + numOr(te.hp, 0) + '%');
   l2.push(dist + 'y');
   const tags = [];
+  if (idn) tags.push(identDescr(idn));
   if (m && m.nm) tags.push('NM');
   if (f) { if (f.a) tags.push('aggro'); if (f.l) tags.push('links'); if (f.si) tags.push('sight'); if (f.so) tags.push('sound'); }
   if (m && m.r) tags.push('respawn ' + fmtDur(m.r * 1000));
@@ -91,8 +92,9 @@ const OBJECT_RE = /\b(door|gate|lamp|elevator|lift|portal|switch|lever|mechanism
 const LAMP_RE = /\blamp\b/i;
 const isObjectName = (n) => OBJECT_RE.test(String(n || ''));
 const isLampName = (n) => LAMP_RE.test(String(n || ''));
-function hideObject(e, cfg) {                                  // AP Radar's "hide objects and doors"; lamps stay when lamp tracking is on
-  if (!cfg || !cfg.hideObjects || !e || e.k !== 'n' || !isObjectName(e.n)) return false;
+function hideObject(e, cfg, id) {                              // AP Radar's "hide objects and doors"; lamps stay when lamp tracking is on. id = identify() result
+  if (!cfg || !cfg.hideObjects || !e || e.k !== 'n') return false;
+  if (!(isObjectName(e.n) || (id && id.src === 'id' && id.kind === 'gate'))) return false;
   if (cfg.showLamps !== false && isLampName(e.n)) return false;
   return true;
 }
@@ -384,20 +386,55 @@ const targetAlpha = (dz, range) => Math.max(0.4, floorAlpha(dz, range));
 // -> 'unknown' (a ??? placeholder), 'chest', 'point' (home point, junction, guide ...), 'gate' (door, gate, lamp, lever ... any other object), 'npc', or null (monsters, players).
 const CHEST_RE = /\b(chest|coffer|casket|strongbox|treasure)\b/i;
 const POINT_RE = /\b(home ?point|ethereal junction|survival guide|waypoint|nomad moogle|explorer moogle|geomagnetic|dimensional portal|runic portal|ephemeral|obelisk|monument)\b/i;
-function objectKind(e) {
+// ---- identification by server id ---------------------------------------------------------------------------
+// identdata.json (dev/build_ident.py) knows every static NPC / object of the server by zone id + target index. The feed's `i` IS the
+// target index (server id & 0xFFF), so a home point, a warp pad or a ??? is looked up by its id, not guessed from its name.
+// Names only decide when an id is not in the table (instanced or dynamic entities, or a zone the table does not know).
+const WARP_RE = /^warp\d+$/i;
+const NAME_CODES = [['H', /\bhome ?point\b/i], ['G', /\bsurvival guide\b/i], ['J', /\bethereal junction\b/i], ['W', /\bwaypoint\b/i], ['P', WARP_RE]];
+const serverId = (zone, i) => (isNum(zone) && isNum(i) && zone >= 0 ? 0x1000000 + zone * 4096 + i : null);   // the id npcs.yaml uses
+// -> { code, kind, label, src: 'id' | 'name', sid } or null when nothing is known. Only NPC-type entities (k 'n') and ??? names are looked up.
+function identify(e, zone, tbl) {
   if (!e) return null;
+  const n = String(e.n || ''), unk = n.slice(0, 3) === '???';
+  if (e.k !== 'n' && !(unk && e.k !== 'm' && e.k !== 'p' && e.k !== 'a' && e.k !== 'c' && e.k !== 't')) return null;
+  const sid = serverId(Number(zone), e.i);
+  const row = tbl && tbl.z && tbl.z[String(zone)] && isNum(e.i) ? tbl.z[String(zone)][String(e.i)] : null;
+  if (row) {
+    const code = row[0], bar = row.indexOf('|'), def = tbl.codes && tbl.codes[code];
+    if (def) return { code, kind: def[1], label: bar > 0 ? row.slice(bar + 1) : (code === 'N' || code === 'X' || code === 'Q' ? (unk ? '???' : n) : (def[0] || n)), src: 'id', sid };
+  }
+  for (const [code, re] of NAME_CODES) if (re.test(n)) return { code, kind: 'point', label: n, src: 'name', sid };
+  return null;
+}
+// Which marker an entity gets. -> 'unknown' (a ??? placeholder), 'quest' (a ??? the server says is no NM: quest object, treasure spot),
+// 'chest', 'point' (home point, junction, guide, waypoint, warp pad ...), 'gate' (door, gate, lamp ... any other object), 'npc', or null (monsters, players).
+// opts: { zone, ident: identdata, allUnknown: 'Show all ??? as before' } (all optional: without them it classifies by name only).
+function objectKind(e, opts) {
+  if (!e) return null;
+  opts = opts || {};
   const n = String(e.n || '');
-  if (n.slice(0, 3) === '???') return 'unknown';
+  const id = identify(e, opts.zone, opts.ident);
+  if (n.slice(0, 3) === '???') {
+    if (!id || opts.allUnknown) return 'unknown';
+    return id.kind === 'npc' ? 'unknown' : id.kind;
+  }
   if (e.k !== 'n') return null;
+  if (id && id.src === 'id' && id.kind !== 'npc') return id.kind;
   if (CHEST_RE.test(n)) return 'chest';
-  if (POINT_RE.test(n)) return 'point';
+  if (POINT_RE.test(n) || WARP_RE.test(n)) return 'point';
   if (isObjectName(n)) return 'gate';
   return 'npc';
 }
+const DESCR = { H: 'Home point', G: 'Survival guide', J: 'Ethereal junction', W: 'Waypoint', P: 'Warp pad', T: 'Teleporter / portal', D: 'Door or gate', O: 'Object', R: 'Gathering spot or footprint', C: 'Chest / crate / pyxis', N: '??? NM placeholder or pop point', Q: '??? quest or treasure object (not an NM)', X: '??? (server data does not say what)' };
+// one line for the tooltip and the target panel: what the server data says this is (null when nothing is known)
+const identDescr = (id) => (id ? (DESCR[id.code] || 'Object') + (id.src === 'id' ? '  (server data)' : '  (by name)') : null);
+// text for the Show IDs option and the tooltips: '#2' (target index) and, where the zone is known, the server id npcs.yaml uses
+const idText = (e, zone) => { if (!e || !isNum(e.i)) return ''; const s = serverId(Number(zone), e.i); return '#' + e.i + (s != null && e.k === 'n' ? ' [' + s + ']' : ''); };
 // x = overlayExtras(). unknown is its own switch; the three object kinds need the 'objects' master; npc follows the NPCs extra.
 function objectShown(kind, x) {
   if (!kind || !x) return false;
-  if (kind === 'unknown') return !!x.objUnknown;
+  if (kind === 'unknown' || kind === 'quest') return !!x.objUnknown;
   if (kind === 'npc') return !!x.npcs;
   return !!x.objects && !!x[{ gate: 'objGates', chest: 'objChests', point: 'objPoints' }[kind]];
 }
@@ -477,5 +514,5 @@ module.exports = {
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,
   toastMs, refreshMs, frameMs, textRendering, lerpAngle, prepSmooth,
   parseNMText, serializeNM, nmMatchList,
-  OVERLAY_DEFAULTS, BLIP_SIZES, objectKind, objectShown, pickTarget, targetPlace, targetAlpha, overlayLocked, moveExpired, truncName, pickNames, vertDelta, floorAlpha, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
+  OVERLAY_DEFAULTS, BLIP_SIZES, identify, serverId, idText, identDescr, objectKind, objectShown, pickTarget, targetPlace, targetAlpha, overlayLocked, moveExpired, truncName, pickNames, vertDelta, floorAlpha, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
 };
