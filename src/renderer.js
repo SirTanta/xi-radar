@@ -122,6 +122,8 @@ const num = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
 
 // ---- drawing helpers ----
 let ovFloor = null;                                   // { axis, range } for the overlay's other-floor filter
+let ovMoving = false;                                 // 'Move overlay' mode (main process tells us)
+const ovLocked = () => lib.overlayLocked(cfg && cfg.overlay, ovMoving);   // the overlay's own click-through state, separate from the map's cfg.locked
 let ovLockAt = 0;                                     // when the overlay was locked (the hint shows a few seconds after)
 let ovx = null, muteLabels = false;                    // overlay extras (lib.overlayExtras) while the overlay draws; muteLabels hides entity labels
 let ovs = null;                                       // overlay look (lib.overlayStyle), set while the overlay window draws
@@ -875,7 +877,7 @@ function drawOvRing(cx, cy, R) {
 }
 // click-through reminder: the radar cannot be grabbed while locked, Ctrl+Alt+L (or the tray icon) unlocks
 function drawOvBadge(cx, H) {
-  if (!cfg.locked || !ovx || !ovx.badge) return;
+  if (!ovLocked() || !ovx || !ovx.badge) return;
   const t = 'LOCKED  click-through  (Ctrl+Alt+L)'; ctx.save(); ctx.globalAlpha = 0.9; ctx.font = 'bold 11px Segoe UI, Arial'; const tw = ctx.measureText(t).width + 14, bx = cx - tw / 2, by = H - 20;
   ctx.fillStyle = 'rgba(15,13,9,0.8)'; ctx.fillRect(bx, by, tw, 16); ctx.strokeStyle = ovs.ringColor; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 15);
   ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, cx, by + 8.5); ctx.restore();
@@ -903,9 +905,9 @@ function drawOverlay(W, H) {
   const data = (feed && feed.me && !feed.stale) ? feed : lastGood, me = data && data.me;
   const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 8;
   RECT = { x0: cx - R, y0: cy - R, x1: cx + R, y1: cy + R };
-  if (cfg.locked) { if (!ovLockAt) ovLockAt = Date.now(); } else ovLockAt = 0;
+  if (ovLocked()) { if (!ovLockAt) ovLockAt = Date.now(); } else ovLockAt = 0;
   ovs = lib.overlayStyle(o); ovx = lib.overlayExtras(o); ovFloor = { axis: o.floorAxis === 'y' ? 'y' : 'z', range: o.floorRange == null ? 8 : Number(o.floorRange) };
-  if (!cfg.locked) {                                    // unlocked: show the box so it can be placed (drag = move, corner = size, wheel = range)
+  if (!ovLocked()) {                                    // unlocked: show the box so it can be placed (drag = move, corner = size, wheel = range)
     ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1.5; ctx.strokeRect(1, 1, W - 2, H - 2); ctx.restore();
     if (ovx.info) { ctx.fillStyle = 'rgba(15,13,9,0.35)'; ctx.fillRect(0, 0, W, H); }       // (was an unguarded fillRect: with the info extra off it filled the window with whatever fillStyle the last frame left, e.g. the pink NM colour)
     if (ovx.hint) { centerText('Drag = move   corner = size   wheel = range', cx, H - 40, '11px Segoe UI, Arial', '#fff'); centerText('Right-click > Re-center on me   Ctrl+Alt+L locks', cx, H - 26, '11px Segoe UI, Arial', '#fff'); }
@@ -954,7 +956,7 @@ function drawOverlay(W, H) {
     if (cfg.targetPanel !== false) { const L = panelLines(ip); if (L.length) { ctx.font = '12px Segoe UI, Arial'; let w = 0; for (const l of L) w = Math.max(w, ctx.measureText(l.t).width + 14); drawInfoBox(cx - w / 2, cy + R - 14 - L.length * 16, L, 0); } }
     else if (ip.target) centerText(ip.short.replace(/\s{2,}/g, '  '), cx, cy + R - 14, 'bold 12px Segoe UI, Arial', '#ffd9a0');
   }
-  if (ovx.hint && cfg.locked && Date.now() - ovLockAt < 6000) centerText('Locked, click-through. Ctrl+Alt+L unlocks, Ctrl+Alt+U menu', cx, H - 40, '11px Segoe UI, Arial', '#fff');
+  if (ovx.hint && ovLocked() && Date.now() - ovLockAt < 6000) centerText('Click-through. Ctrl+Alt+L = move mode, Ctrl+Alt+U menu', cx, H - 40, '11px Segoe UI, Arial', '#fff');
   if (ovx.zoneName) centerText(zoneName(data.zone), cx, 12, '12px Segoe UI, Arial', '#fff');
   if (ovx.coords) centerText('X ' + mx.toFixed(1) + '   Y ' + my.toFixed(1) + '   Z ' + mz.toFixed(1), cx, ovx.zoneName ? 27 : 12, '11px Segoe UI, Arial', '#fff');
   if (ovx.scale) labelR('ring = ' + Math.round(range) + ' yalms', W - 8, H - 12, '#fff');
@@ -1146,10 +1148,11 @@ if (mode === 'big') {
   window.addEventListener('contextmenu', (e) => { e.preventDefault(); if (inPanel(e)) return; ipcRenderer.send('menu', menuInfo()); });
 }
 
+ipcRenderer.on('ovmoving', (e, v) => { ovMoving = !!v; });
 if (mode === 'overlay') {
   const G = 18; let rs = null, drag = null;
   window.addEventListener('mousedown', (e) => {
-    if (e.button !== 0 || (cfg && cfg.locked)) return;
+    if (e.button !== 0 || ovLocked()) return;
     const W = window.innerWidth, H = window.innerHeight;
     if (e.clientX >= W - G && e.clientY >= H - G) { rs = { x: e.screenX, y: e.screenY }; ipcRenderer.send('ores', { t: 'start' }); }
     else drag = { x: e.screenX, y: e.screenY };
@@ -1160,7 +1163,7 @@ if (mode === 'overlay') {
     else if (drag) { if (!(e.buttons & 1)) { drag = null; ipcRenderer.send('omoved'); return; } const dx = e.screenX - drag.x, dy = e.screenY - drag.y; if (dx || dy) { ipcRenderer.send('omove', { dx, dy }); drag = { x: e.screenX, y: e.screenY }; } }
   });
   window.addEventListener('mouseup', () => { if (rs) { rs = null; ipcRenderer.send('ores', { t: 'end' }); } if (drag) { drag = null; ipcRenderer.send('omoved'); } });
-  window.addEventListener('wheel', (e) => { if (!cfg || cfg.locked) return; ipcRenderer.send('orange', e.deltaY < 0 ? -1 : 1); });
+  window.addEventListener('wheel', (e) => { if (!cfg || ovLocked()) return; ipcRenderer.send('orange', e.deltaY < 0 ? -1 : 1); });
   window.addEventListener('contextmenu', (e) => { e.preventDefault(); ipcRenderer.send('menu', menuInfo()); });
 }
 

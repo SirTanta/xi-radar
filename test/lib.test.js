@@ -228,11 +228,11 @@ test('overlay: style defaults are visible at once and clamp bad values', () => {
 });
 test('overlay: migration applies the minimal preset once and never adds a tint', () => {
   const o = Object.assign({}, lib.OVERLAY_DEFAULTS, { background: 0.3, opacity: 0.5, extras: lib.extrasPreset('all') });
-  lib.migrateOverlay(o); assert.equal(o.background, 0); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 5); assert.equal(lib.extrasName(o.extras), 'minimal'); assert.equal(o.extras.mobNames, true);
+  lib.migrateOverlay(o); assert.equal(o.background, 0); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 6); assert.equal(lib.extrasName(o.extras), 'minimal'); assert.equal(o.extras.mobNames, true);
   o.extras.ring = true; o.extras.mobNames = false; o.background = 0.2; lib.migrateOverlay(o);                       // later choices are left alone
   assert.equal(o.extras.ring, true); assert.equal(o.extras.mobNames, false); assert.equal(o.background, 0.2);
   const v4 = Object.assign({}, lib.OVERLAY_DEFAULTS, { styleVer: 4, extras: Object.assign(lib.extrasPreset('minimal'), { mobNames: false, ring: true }) });
-  lib.migrateOverlay(v4); assert.equal(v4.extras.mobNames, true); assert.equal(v4.extras.ring, true); assert.equal(v4.styleVer, 5);   // a 1.2 f9af018 config gets names once
+  lib.migrateOverlay(v4); assert.equal(v4.extras.mobNames, true); assert.equal(v4.extras.ring, true); assert.equal(v4.styleVer, 6);   // a 1.2 f9af018 config gets names once
   assert.equal(lib.OVERLAY_DEFAULTS.background, 0); assert.equal(lib.overlayStyle({}).background, 0);
 });
 test('overlay extras: presets, normalising and names', () => {
@@ -366,4 +366,16 @@ test('names: truncation and declutter', () => {
   assert.equal(lib.pickNames(items, 99).size, 5); assert.equal(lib.pickNames([], 5).size, 0); assert.equal(lib.pickNames(null, 5).size, 0);
   assert.equal(lib.pickNames([{ id: 'a', dist: 3 }, { id: 'b', dist: 3 }], 1).has('a'), true);   // ties are stable
   assert.equal(lib.OVERLAY_DEFAULTS.maxNames, 12); assert.equal(lib.extrasPreset('minimal').mobNames, true); assert.equal(lib.extrasPreset('none').mobNames, false);
+});
+
+test('click-through: the overlay has its own lock, Move mode lifts it, and it expires', () => {
+  assert.equal(lib.overlayLocked({ clickThrough: true }, false), true);
+  assert.equal(lib.overlayLocked({}, false), true);                      // default on
+  assert.equal(lib.overlayLocked({ clickThrough: true }, true), false);  // Move overlay mode
+  assert.equal(lib.overlayLocked({ clickThrough: false }, false), false);
+  assert.equal(lib.overlayLocked(null, false), false);
+  assert.equal(lib.moveExpired(1000, 15999, 15000), false); assert.equal(lib.moveExpired(1000, 16000, 15000), true); assert.equal(lib.moveExpired(0, 14000), false); assert.equal(lib.moveExpired(0, 15000), true);
+  assert.equal(lib.OVERLAY_DEFAULTS.clickThrough, true);
+  for (const locked of [true, false]) { const o = Object.assign({}, lib.OVERLAY_DEFAULTS, { clickThrough: false }); delete o.styleVer; o.legacyLocked = locked; lib.migrateOverlay(o); assert.equal(o.clickThrough, true); }   // old configs: once to click-through on
+  const kept = Object.assign({}, lib.OVERLAY_DEFAULTS, { styleVer: 6, clickThrough: false }); lib.migrateOverlay(kept); assert.equal(kept.clickThrough, false);   // a later choice stays
 });

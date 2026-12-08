@@ -294,7 +294,7 @@ const extrasName = (x) => { for (const n of ['only', 'minimal', 'all']) { const 
 const OVERLAY_DEFAULTS = {
   on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.95, mapOpacity: 0, background: 0, timers: true, names: true, info: true,
   ringWidth: 3, ringColor: '#ffe14a', dotOutline: true, labelShadow: true, lockBadge: true,
-  rotate: true, extras: extrasPreset('minimal'), software: false, maxNames: 12, floorRange: 8, floorAxis: 'z', centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
+  rotate: true, extras: extrasPreset('minimal'), software: false, clickThrough: true, maxNames: 12, floorRange: 8, floorAxis: 'z', centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
 };
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 function overlayStyle(o) {
@@ -311,12 +311,14 @@ function overlayStyle(o) {
 // Marks a config as seen by 1.2. The dark tint stays whatever the user chose (default Off): nothing grey is ever added to an old config.
 function migrateOverlay(o) {
   if (!o || typeof o !== 'object') return o;
-  if ((Number(o.styleVer) || 0) < 5) {                      // 5: monster names on (once)
+  if ((Number(o.styleVer) || 0) < 6) {                      // 5: monster names on (once); 6: the overlay's own click-through (the old single lock no longer decides it)
+    if ((Number(o.styleVer) || 0) < 5) {
     if ((Number(o.styleVer) || 0) < 4) {                      // once: the minimal preset (monsters and ??? only). Later toggles are never overridden.
     if (!(Number(o.opacity) >= 0.8)) o.opacity = OVERLAY_DEFAULTS.opacity;
     o.extras = extrasPreset('minimal'); o.background = 0;
     }
-    o.extras = Object.assign({}, overlayExtras(o), { mobNames: true }); o.styleVer = 5;
+    o.extras = Object.assign({}, overlayExtras(o), { mobNames: true }); }
+    o.clickThrough = true; o.styleVer = 6;
   }
   return o;
 }
@@ -355,6 +357,9 @@ function pickNames(items, max) {
   for (const it of rest.slice(0, Math.max(0, Math.round(numOr(Number(max), 12))))) keep.add(it.id);
   return keep;
 }
+// The overlay's own lock: click-through on and not in 'Move overlay' mode. moveExpired: Move mode ends after idleMs without a drag, resize or wheel.
+const overlayLocked = (o, moving) => !!(o && o.clickThrough !== false) && !moving;
+const moveExpired = (lastActivity, now, idleMs) => now - lastActivity >= (idleMs || 15000);
 // Overlay watchdog. st = what the main process can read about the overlay window; returns the list of repairs to make ([] = healthy).
 // 'recreate' means the window is gone (closed, destroyed, or its renderer died), anything else is a light repair on the live window.
 function overlayRepairs(st) {
@@ -431,5 +436,5 @@ module.exports = {
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,
   toastMs, refreshMs, frameMs, textRendering, lerpAngle, prepSmooth,
   parseNMText, serializeNM, nmMatchList,
-  OVERLAY_DEFAULTS, truncName, pickNames, vertDelta, floorAlpha, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
+  OVERLAY_DEFAULTS, overlayLocked, moveExpired, truncName, pickNames, vertDelta, floorAlpha, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
 };

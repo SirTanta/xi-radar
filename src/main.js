@@ -289,10 +289,29 @@ function setMiniBounds(b) {
 function applyLock() {
   // locked = click-through; mouse moves are still forwarded so hover fade and tooltips keep working
   for (const w of [mini, big]) if (w && !w.isDestroyed()) w.setIgnoreMouseEvents(!!cfg.locked, { forward: true });
-  // the overlay never needs hover, so locked means every click goes to the game underneath (no forwarding)
-  if (overlay && !overlay.isDestroyed()) { if (cfg.locked) overlay.setIgnoreMouseEvents(true); else overlay.setIgnoreMouseEvents(false); }
+  applyOverlayMouse();
   pushCfg();
 }
+// The overlay has its own click-through (cfg.overlay.clickThrough, default on). 'Move overlay' mode turns it off for a while to drag, resize and set the range.
+let overlayMoving = false, moveTimer = null, moveLast = 0;
+const overlayIsLocked = () => lib.overlayLocked(cfg.overlay, overlayMoving);
+function applyOverlayMouse() {
+  if (!overlay || overlay.isDestroyed()) return;
+  overlay.setIgnoreMouseEvents(overlayIsLocked(), { forward: true });          // click-through: every click goes to the game (or to the map window) underneath
+  overlay.webContents.send('ovmoving', overlayMoving);
+}
+function setOverlayMoving(on) {
+  overlayMoving = !!on; moveLast = Date.now(); clearInterval(moveTimer); moveTimer = null;
+  if (overlayMoving) moveTimer = setInterval(() => { if (lib.moveExpired(moveLast, Date.now(), 15000)) setOverlayMoving(false); }, 1000);
+  applyOverlayMouse(); pushCfg();
+  overlayNotice(overlayMoving ? 'Overlay: move mode (drag, wheel = range). Back to click-through after 15 s idle or Ctrl+Alt+L' : 'Overlay: click-through on', true);
+}
+// Ctrl+Alt+L: click-through off -> on; click-through on -> Move overlay mode; Move overlay mode -> click-through
+function toggleOverlayLock() {
+  if (cfg.overlay.clickThrough === false) { cfg.overlay.clickThrough = true; save(); setOverlayMoving(false); return; }
+  setOverlayMoving(!overlayMoving);
+}
+function setOverlayClickThrough(on) { cfg.overlay.clickThrough = !!on; save(); setOverlayMoving(false); }
 
 function createMini() {
   const b = onScreen(miniBounds());
@@ -394,8 +413,8 @@ function startGamePoll() {
 }
 function stopGamePoll() { if (gameTimer) { clearInterval(gameTimer); gameTimer = null; } }
 let noticeTimes = {};
-function overlayNotice(text) {                         // a visible message on every radar window, once per distinct text per minute
-  const now = Date.now(); if (noticeTimes[text] && now - noticeTimes[text] < 60000) return; noticeTimes[text] = now;
+function overlayNotice(text, force) {                         // a visible message on every radar window, once per distinct text per minute
+  const now = Date.now(); if (!force && noticeTimes[text] && now - noticeTimes[text] < 60000) return; noticeTimes[text] = now;
   for (const w of [overlay, mini, big]) if (w && !w.isDestroyed()) w.webContents.send('spawnAlert', { text, color: '#ff6b6b', flash: false, play: false });
   try { if (Notification.isSupported()) new Notification({ title: 'XI Radar', body: text, silent: true }).show(); } catch (e) {}
 }
@@ -446,7 +465,7 @@ function watchOverlay(w) {
 function recreateOverlay(reason, force) {
   if (!cfg.overlay.on || quitting) return;
   const now = Date.now(); if (!force && !lib.recreateAllowed(lastRecreate, now, 2000)) return;
-  lastRecreate = now; overlayLog('recreate: ' + reason + ' (locked=' + !!cfg.locked + ')');
+  lastRecreate = now; overlayLog('recreate: ' + reason + ' (clickThrough=' + overlayIsLocked() + ')');
   const old = overlay; overlay = null; stopGamePoll();
   if (old && !old.isDestroyed()) { try { const r = old.getBounds(); Object.assign(cfg.overlay, { x: r.x, y: r.y }); } catch (e) {} try { old.destroy(); } catch (e) {} }
   createOverlay();
@@ -454,7 +473,7 @@ function recreateOverlay(reason, force) {
 function overlayWatchdog() {
   if (!cfg.overlay.on || quitting) return;
   const w = overlay, ok = !!(w && !w.isDestroyed());
-  const st = { exists: !!w, destroyed: !ok, crashed: overlayCrashed, wantVisible: !focusHidden, visible: ok && w.isVisible(), onTop: ok && w.isAlwaysOnTop(), locked: !!cfg.locked, bounds: ok ? w.getBounds() : null, expected: ok ? lib.centerOverlay(overlayAreaNow(), cfg.overlay.w, cfg.overlay.h, cfg.overlay.offsetX, cfg.overlay.offsetY) || overlayBounds() : null, bg: '#00000000' };
+  const st = { exists: !!w, destroyed: !ok, crashed: overlayCrashed, wantVisible: !focusHidden, visible: ok && w.isVisible(), onTop: ok && w.isAlwaysOnTop(), locked: overlayIsLocked(), bounds: ok ? w.getBounds() : null, expected: ok ? lib.centerOverlay(overlayAreaNow(), cfg.overlay.w, cfg.overlay.h, cfg.overlay.offsetX, cfg.overlay.offsetY) || overlayBounds() : null, bg: '#00000000' };
   if (cfg.overlay.centerOnMe === false) st.expected = overlayBounds();
   const fix = lib.overlayRepairs(st);
   if (!fix.length) return;
@@ -467,11 +486,11 @@ function overlayWatchdog() {
 setInterval(() => { try { if (overlay && !overlay.isDestroyed() && cfg.overlay.on) { overlay.setBackgroundColor('#00000000'); overlay.webContents.invalidate(); } overlayWatchdog(); } catch (e) {} }, 4000).unref();
 function resetOverlay() { cfg.overlay.on = true; recreateOverlay('manual reset', true); if (!overlay) createOverlay(); }
 function toggleOverlay() {
-  if (overlay && !overlay.isDestroyed()) { overlay.close(); cfg.overlay.on = false; }
+  if (overlay && !overlay.isDestroyed()) { overlay.close(); cfg.overlay.on = false; overlayMoving = false; }
   else { cfg.overlay.on = true; createOverlay(); }
   save(); pushCfg();
 }
-ipcMain.on('omove', (e, d) => { if (!overlay || overlay.isDestroyed() || cfg.locked) return; const r = overlay.getBounds(); overlay.setBounds({ x: Math.round(r.x + d.dx), y: Math.round(r.y + d.dy), width: r.width, height: r.height }); });
+ipcMain.on('omove', (e, d) => { if (!overlay || overlay.isDestroyed() || overlayIsLocked()) return; moveLast = Date.now(); const r = overlay.getBounds(); overlay.setBounds({ x: Math.round(r.x + d.dx), y: Math.round(r.y + d.dy), width: r.width, height: r.height }); });
 ipcMain.on('omoved', () => {
   if (!overlay || overlay.isDestroyed()) return; const r = overlay.getBounds(); Object.assign(cfg.overlay, { x: r.x, y: r.y });
   if (cfg.overlay.centerOnMe !== false) { const a = overlayAreaNow(); Object.assign(cfg.overlay, { offsetX: Math.round(r.x + r.width / 2 - (a.x + a.width / 2)), offsetY: Math.round(r.y + r.height / 2 - (a.y + a.height / 2)) }); }
@@ -479,13 +498,13 @@ ipcMain.on('omoved', () => {
 });
 let oStart = null;
 ipcMain.on('ores', (e, d) => {
-  if (!overlay || overlay.isDestroyed() || cfg.locked) return;
+  if (!overlay || overlay.isDestroyed() || overlayIsLocked()) return; moveLast = Date.now();
   if (d.t === 'start') { oStart = overlay.getBounds(); return; }
   if (!oStart) return;
   if (d.t === 'move') overlay.setBounds({ x: oStart.x, y: oStart.y, width: Math.max(160, Math.min(2000, oStart.width + d.dx)), height: Math.max(160, Math.min(2000, oStart.height + d.dy)) });
   else { const r = overlay.getBounds(); Object.assign(cfg.overlay, { x: r.x, y: r.y, w: r.width, h: r.height }); oStart = null; save(); centerOverlayNow(); }
 });
-ipcMain.on('orange', (e, d) => { cfg.overlay.range = Math.max(10, Math.min(300, Math.round((cfg.overlay.range || 60) * (d > 0 ? 1.2 : 1 / 1.2)))); save(); pushCfg(); });
+ipcMain.on('orange', (e, d) => { moveLast = Date.now(); cfg.overlay.range = Math.max(10, Math.min(300, Math.round((cfg.overlay.range || 60) * (d > 0 ? 1.2 : 1 / 1.2)))); save(); pushCfg(); });
 
 // ---- hide with the game (AP Radar 3: "disable topmost for radars when ffxi is not in focus") ----
 // one small PowerShell loop prints the name of the process that owns the foreground window twice a second
@@ -726,9 +745,14 @@ function makeTray() {
     const img = nativeImage.createFromPath(path.join(__dirname, 'legend.png')).resize({ width: 16, height: 16 });
     tray = new Tray(img); tray.setToolTip('XI Radar');
     const build = () => Menu.buildFromTemplate([
-      { label: 'Locked (click-through)', type: 'checkbox', checked: !!cfg.locked, click: () => { toggleLock(); } },
+      { label: 'Overlay click-through', type: 'checkbox', checked: cfg.overlay.clickThrough !== false, click: () => setOverlayClickThrough(cfg.overlay.clickThrough === false) },
+      { label: 'Move overlay (15 s)', type: 'checkbox', checked: overlayMoving, click: () => setOverlayMoving(!overlayMoving) },
+      { label: 'Overlay settings', submenu: (menuTemplate({}, big || mini || overlay).find((i) => i.label === 'Overlay settings') || { submenu: [] }).submenu },
+      { label: 'Lock the map windows', type: 'checkbox', checked: !!cfg.locked, click: () => { toggleLock(); } },
       { label: 'Overlay radar', type: 'checkbox', checked: !!(overlay && !overlay.isDestroyed()), click: toggleOverlay },
       { label: 'Overlay extras', submenu: extrasMenu() },
+    { label: 'Overlay click-through (clicks go to the game)', type: 'checkbox', checked: cfg.overlay.clickThrough !== false, click: () => setOverlayClickThrough(cfg.overlay.clickThrough === false) },
+    { label: 'Move overlay (drag, wheel = range; back to click-through after 15 s idle)    Ctrl+Alt+L', type: 'checkbox', checked: overlayMoving, click: () => setOverlayMoving(!overlayMoving) },
     { label: 'Reset overlay (fixes a pink or black fill)    Ctrl+Alt+K', click: resetOverlay },
       { label: 'Reset overlay (fixes a pink or black fill)', click: resetOverlay },
       { label: 'Re-center overlay on me', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },
@@ -742,19 +766,7 @@ function makeTray() {
 function hotkeyFallback(bad) {
   makeTray();
   const msg = 'Hotkey not available: ' + bad.join(', ') + '. Use the XI Radar tray icon (Lock, Overlay) instead.';
-  try {
-    const { Tray, nativeImage } = require('electron');
-    const img = nativeImage.createFromPath(path.join(__dirname, 'legend.png')).resize({ width: 16, height: 16 });
-    tray = new Tray(img); tray.setToolTip('XI Radar (hotkeys unavailable: ' + bad.length + ')');
-    const build = () => Menu.buildFromTemplate([
-      { label: 'Locked (click-through)', type: 'checkbox', checked: !!cfg.locked, click: () => { toggleLock(); } },
-      { label: 'Overlay radar', type: 'checkbox', checked: !!(overlay && !overlay.isDestroyed()), click: toggleOverlay },
-      { label: 'Re-center overlay on me', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },
-      { label: 'Show map', click: toggleBig }, { label: 'Hunt list', click: () => createHunt() },
-      { type: 'separator' }, { label: 'Quit XI Radar', click: () => app.quit() },
-    ]);
-    tray.on('click', () => tray.popUpContextMenu(build())); tray.on('right-click', () => tray.popUpContextMenu(build()));
-  } catch (e) { tray = null; }
+  try { if (tray) tray.setToolTip('XI Radar (hotkeys unavailable: ' + bad.length + ')'); } catch (e) {}
   console.error(msg);
   setTimeout(() => overlayNotice(msg), 2500);
 }
@@ -936,7 +948,7 @@ function menuTemplate(info, win) {
   const op = (label, o) => ({ label, type: 'radio', checked: Math.abs(cfg[opKey] - o) < 0.01, click: () => { cfg[opKey] = o; save(); pushCfg(); } });
   return [
     ...mapMenu(info, isBig),
-    { label: 'Locked (click-through)    Ctrl+Alt+L', type: 'checkbox', checked: cfg.locked, click: toggleLock },
+    { label: 'Lock the map windows (click-through)    Ctrl+Alt+Shift+L', type: 'checkbox', checked: cfg.locked, click: toggleLock },
     { label: 'Rotate with facing    Ctrl+Alt+R', type: 'checkbox', checked: cfg.rotate, click: set('rotate') },
     { label: 'Show monsters', type: 'checkbox', checked: cfg.showMobs, click: set('showMobs') },
     { label: 'Show NPCs', type: 'checkbox', checked: cfg.showNPC, click: set('showNPC') },
@@ -1285,7 +1297,8 @@ app.whenReady().then(() => {
   if (cfg.showMini) createMini();
   const bad = [];
   const reg = (acc, fn, what) => { let ok = false; try { ok = globalShortcut.register(acc, fn); } catch (e) {} if (!ok) bad.push(acc + ' (' + what + ')'); return ok; };
-  reg('Control+Alt+L', toggleLock, 'lock / click-through');
+  reg('Control+Alt+L', toggleOverlayLock, 'overlay click-through / move');
+  reg('Control+Alt+Shift+L', toggleLock, 'lock the map windows');
   reg('Control+Alt+M', toggleBig, 'map');
   reg('Control+Alt+H', toggleHunt, 'hunt list');
   reg('Control+Alt+O', toggleOverlay, 'overlay on/off');
