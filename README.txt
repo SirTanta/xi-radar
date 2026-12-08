@@ -7,7 +7,7 @@ INSTALLING
      XI-Radar-maps-main.zip         the main zone maps (needed)
      XI-Radar-maps-native.zip       maps read from the game files (needed for zones the main pack lacks)
      XI-Radar-maps-special-sets.zip optional alternative map versions (Limbus, Sacrarium, ships, labeled)
-3. Copy feedadarfeed.lua only if you want the older addon feed; the XI Helper plugin feed needs nothing.
+3. The feed folder holds radarfeed.lua, only for the older addon feed; the XI Helper plugin feed needs nothing.
 
 An FFXIV style round minimap for XI Forever Offline. It floats on top of the game and shows
 your position on the zone map, your party, monsters, NPCs, NMs and ??? spots. It replaces AP Radar.
