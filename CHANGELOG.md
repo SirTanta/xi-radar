@@ -5,6 +5,7 @@
 Overlay radar: visible when locked, centred on you, and trigger rules. Everything is off or unchanged for the mini radar and the big map.
 
 ### Added
+- Overlay rotates with your facing (Overlay settings > Overlay rotates with my facing, default on, `overlay.rotate`): like a normal radar, your facing is always the top; dots, the zone map, the range rings and the N marker turn around you as you turn. Compass letters E, S, W and tick marks ride the ring and stay upright, labels and the info box stay upright. Uses `me.yaw` (radians) from the feed. If a feed has no `me.yaw` the overlay stays north-up and shows a small note. The mini radar's own `rotate` key is unchanged.
 - Overlay "Center on me" (default on): the overlay window is centred on the screen so the ring sits around the character in the middle of the game. Dragging it when unlocked remembers the offset; "Re-center now" clears it. Overlay settings > Size has square presets.
 - Overlay "Follow the game window": finds the game window by title (`overlay.gameTitle`, default FINAL FANTASY XI) or by a `gameProcs` process name, reads its client area with one small PowerShell call every 4 seconds and centres on it. If the window or its position cannot be read the overlay centres on the screen and a red banner says so.
 - Locked overlay is true click-through: mouse events are ignored (no forwarding), so you target and click everything underneath. A "LOCKED click-through (Ctrl+Alt+L)" badge shows while locked, switchable off (Overlay settings > LOCKED indicator).

@@ -638,7 +638,7 @@ ipcMain.on('spawnlog:clear', () => { spawnLog = []; saveSpawnLog(); if (huntWin 
 ipcMain.on('hideUnfocused', (e, v) => { cfg.hideUnfocused = !!v; save(); pushCfg(); applyFocusWatch(); });
 ipcMain.on('overlay:set', (e, p) => {
   if (!p) return; const o = cfg.overlay;
-  for (const k of ['timers', 'names', 'info', 'dotOutline', 'labelShadow', 'lockBadge', 'centerOnMe', 'followGame']) if (k in p) o[k] = !!p[k];
+  for (const k of ['timers', 'names', 'info', 'dotOutline', 'labelShadow', 'lockBadge', 'centerOnMe', 'followGame', 'rotate']) if (k in p) o[k] = !!p[k];
   if ('ringColor' in p && /^#[0-9a-f]{6}$/i.test(String(p.ringColor))) o.ringColor = String(p.ringColor).toLowerCase();
   if ('ringWidth' in p) o.ringWidth = Math.max(1, Math.min(12, Math.round(Number(p.ringWidth) || 3)));
   if ('gameTitle' in p) o.gameTitle = String(p.gameTitle).slice(0, 80);
@@ -891,6 +891,7 @@ function menuTemplate(info, win) {
       { label: 'Camping timers on the overlay', type: 'checkbox', checked: cfg.overlay.timers !== false, click: () => { cfg.overlay.timers = cfg.overlay.timers === false; save(); pushCfg(); } },
       { label: 'Target line on the overlay', type: 'checkbox', checked: cfg.overlay.info !== false, click: () => { cfg.overlay.info = cfg.overlay.info === false; save(); pushCfg(); } },
       { type: 'separator' },
+      { label: 'Overlay rotates with my facing (heading up)', type: 'checkbox', checked: cfg.overlay.rotate !== false, click: () => setOverlay({ rotate: cfg.overlay.rotate === false }) },
       { label: 'Center on me (ring around the character at the screen center)', type: 'checkbox', checked: cfg.overlay.centerOnMe !== false, click: () => { setOverlay({ centerOnMe: cfg.overlay.centerOnMe === false }); centerOverlayNow(); startGamePoll(); } },
       { label: 'Follow the game window (found by its title)', type: 'checkbox', checked: !!cfg.overlay.followGame, click: () => { setOverlay({ followGame: !cfg.overlay.followGame }); centerOverlayNow(); startGamePoll(); } },
       { label: 'Re-center now (forget the dragged offset)', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },

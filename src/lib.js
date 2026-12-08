@@ -281,7 +281,7 @@ const nmMatchList = (list) => list.map((s) => s.toLowerCase());
 const OVERLAY_DEFAULTS = {
   on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.95, mapOpacity: 0, background: 0.12, timers: true, names: true, info: true,
   ringWidth: 3, ringColor: '#ffe14a', dotOutline: true, labelShadow: true, lockBadge: true,
-  centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
+  rotate: true, centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
 };
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 function overlayStyle(o) {
@@ -301,6 +301,20 @@ function migrateOverlay(o) {
   if ((Number(o.styleVer) || 0) < 2) { if (!(Number(o.background) > 0)) o.background = OVERLAY_DEFAULTS.background; if (!(Number(o.opacity) >= 0.8)) o.opacity = OVERLAY_DEFAULTS.opacity; o.styleVer = 2; }
   return o;
 }
+// Rotation with the player's facing. The feed field is me.yaw (radians, Ashita GetLocalPositionYaw, written by feed/radarfeed.lua).
+// angle is the screen rotation that puts the facing direction at the top; ok=false means the feed has no usable yaw (north-up fallback).
+function facingRotation(me, enabled) {
+  if (!enabled) return { angle: 0, on: false, ok: true };
+  if (!me || !isNum(me.yaw)) return { angle: 0, on: false, ok: false };
+  return { angle: -Math.PI / 2 - me.yaw, on: true, ok: true };
+}
+// world offset (dx east, dy north, in yalms) to a screen point around (cx,cy) at k px per yalm, rotated by angle
+function rotatePoint(dx, dy, angle, k, cx, cy) {
+  const x = dx * k, y = -dy * k, c = Math.cos(angle), s = Math.sin(angle);
+  return { x: cx + x * c - y * s, y: cy + x * s + y * c };
+}
+// screen angle of a compass direction (0 = N, 1 = E, 2 = S, 3 = W) for a given rotation
+const compassAngle = (idx, angle) => -Math.PI / 2 + idx * Math.PI / 2 + angle;
 // the outline colour that contrasts with the ring colour (dark ring on a light colour, white on a dark one)
 function ringHalo(hex) {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex));
@@ -362,5 +376,5 @@ module.exports = {
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,
   toastMs, refreshMs, frameMs, textRendering, lerpAngle, prepSmooth,
   parseNMText, serializeNM, nmMatchList,
-  OVERLAY_DEFAULTS, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
+  OVERLAY_DEFAULTS, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
 };

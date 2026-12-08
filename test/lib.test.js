@@ -268,3 +268,30 @@ test('triggers: ???, NM and player rules', () => {
   assert.equal(lib.normalizeRule({ text: 'x', label: false }).label, false);
   assert.equal(lib.normalizeRule(null), null);
 });
+
+test('rotation: facingRotation needs me.yaw, off or missing means north up', () => {
+  assert.deepEqual(lib.facingRotation({ yaw: 0 }, false), { angle: 0, on: false, ok: true });
+  assert.deepEqual(lib.facingRotation({ x: 1 }, true), { angle: 0, on: false, ok: false });
+  assert.deepEqual(lib.facingRotation(null, true), { angle: 0, on: false, ok: false });
+  const r = lib.facingRotation({ yaw: 1 }, true); assert.equal(r.on, true); assert.ok(Math.abs(r.angle - (-Math.PI / 2 - 1)) < 1e-12);
+});
+test('rotation: whatever is in front of the player lands straight up, mobs turn around the ring', () => {
+  // north-up: 10 yalms north is up, east is right
+  assert.deepEqual(roundP(lib.rotatePoint(0, 10, 0, 2, 100, 100)), { x: 100, y: 80 });
+  assert.deepEqual(roundP(lib.rotatePoint(10, 0, 0, 2, 100, 100)), { x: 120, y: 100 });
+  // the feed's facing vector on screen is (cos yaw, sin yaw), i.e. world dx=cos, dy=-sin (same as the cone and the mini radar)
+  for (const yaw of [0, 0.7, 1.9, -2.4, 3.1]) {
+    const a = lib.facingRotation({ yaw }, true).angle;
+    const ahead = roundP(lib.rotatePoint(Math.cos(yaw) * 10, -Math.sin(yaw) * 10, a, 1, 0, 0));
+    assert.ok(Math.abs(ahead.x) < 1e-5 && Math.abs(ahead.y + 10) < 1e-5, 'yaw ' + yaw + ' -> ' + JSON.stringify(ahead));
+  }
+  // a mob due north: facing north (yaw -pi/2) puts it up, turning to face east (yaw 0) it moves a quarter turn round the ring
+  const n0 = roundP(lib.rotatePoint(0, 10, lib.facingRotation({ yaw: -Math.PI / 2 }, true).angle, 1, 0, 0));
+  const n1 = roundP(lib.rotatePoint(0, 10, lib.facingRotation({ yaw: 0 }, true).angle, 1, 0, 0));
+  assert.deepEqual(n0, { x: 0, y: -10 });
+  assert.deepEqual(n1, { x: -10, y: 0 });
+  assert.ok(Math.abs(lib.compassAngle(0, 0) + Math.PI / 2) < 1e-12);
+  assert.ok(Math.abs(lib.compassAngle(1, 0)) < 1e-12);
+  assert.ok(Math.abs(lib.compassAngle(2, 0.5) - (Math.PI / 2 + 0.5)) < 1e-12);
+});
+function roundP(p) { return { x: Math.round(p.x * 1e6) / 1e6 + 0, y: Math.round(p.y * 1e6) / 1e6 + 0 }; }

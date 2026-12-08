@@ -861,8 +861,8 @@ function drawOverlay(W, H) {
   ctx.globalAlpha = ovs.opacity;
   const mx = num(me.x), my = num(me.y), mz = num(me.z), h = num(me.yaw);
   const range = Math.max(10, Math.min(300, Number(o.range) || 60)), k = R / range;
-  const a = cfg.rotate ? (-Math.PI / 2 - h) : 0, ca = Math.cos(a), sa = Math.sin(a);
-  const project = (ex, ey) => { const dx = (ex - mx) * k, dy = -(ey - my) * k; return { x: cx + dx * ca - dy * sa, y: cy + dx * sa + dy * ca, cx, cy }; };
+  const rot = lib.facingRotation(me, o.rotate !== false), a = rot.angle;
+  const project = (ex, ey) => { const p = lib.rotatePoint(ex - mx, ey - my, a, k, cx, cy); return { x: p.x, y: p.y, cx, cy }; };
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
   const found = pickMap(data.zone, mx, my, mz);
   if (found && Number(o.mapOpacity) > 0) {             // optional faint zone map under the dots
@@ -877,9 +877,13 @@ function drawOverlay(W, H) {
   drawRangeRing(project, me); drawCustomRanges(project, me); drawTrail(project); drawMarkers(project, data.zone, found && found.key);
   drawEntities(project, R, o.names !== false);
   drawFlag(project, data.zone, found && found.key, me);
-  drawCone(cx, cy, cfg.rotate ? -Math.PI / 2 : h, Math.min(40, R * 0.3));
+  drawCone(cx, cy, rot.on ? -Math.PI / 2 : h, Math.min(40, R * 0.3));
   ctx.restore();
   drawOvRing(cx, cy, R);
+  for (let i = 0; i < 4; i++) { const ang = lib.compassAngle(i, a), lx = cx + Math.cos(ang) * (R - 14), ly = cy + Math.sin(ang) * (R - 14);   // compass letters ride the ring and stay upright
+    if (i === 0) continue; centerText('NESW'[i], lx, ly, 'bold 12px Segoe UI, Arial', '#fff'); }
+  for (let i = 0; i < 16; i++) { const ang = -Math.PI / 2 + a + i * Math.PI / 8, r0 = R - (i % 2 ? 4 : 8); ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0); ctx.lineTo(cx + Math.cos(ang) * (R - 1), cy + Math.sin(ang) * (R - 1)); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); }
+  if (o.rotate !== false && !rot.ok) label('no heading in the feed (me.yaw): north is up', 6, H - 32, '#ffb0b0');
   const nx = cx + Math.cos(-Math.PI / 2 + a) * (R - 2), ny = cy + Math.sin(-Math.PI / 2 + a) * (R - 2);
   dot(nx, ny, 8, 'rgba(23,20,14,0.85)', '#cdbb8a'); ctx.fillStyle = '#ff4a4a'; ctx.font = 'bold 11px Segoe UI, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', nx, ny + 0.5); ctx.textAlign = 'left';
   // camping timers for this zone (AP Radar's camped mobs list), top left
