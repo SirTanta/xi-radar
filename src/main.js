@@ -18,6 +18,7 @@ const exeDir = app.isPackaged ? path.dirname(process.execPath) : __dirname;
 const dataDir = argOf('data-dir') || (SMOKE ? path.join(require('os').tmpdir(), 'xi-radar-smoke') : exeDir);   // a smoke run never touches the real config
 if (dataDir !== exeDir) { try { fs.mkdirSync(dataDir, { recursive: true }); } catch (e) {} }
 let cfgPath = path.join(dataDir, 'config.json');
+let softwareGL = false;
 const defaults = {
   feed: 'C:\\FFXI Forever\\XI Forever Offline\\Ashita\\addons\\radarfeed\\feed.json',
   maps: 'C:\\FFXI Forever\\XI Forever Offline\\Ashita\\addons\\radarplus\\maps',
@@ -66,6 +67,7 @@ cfg.mapsBundled = path.join(exeDir, 'maps');              // XI Radar's own copy
 for (const k of ['overlay', 'alerts', 'serverFeed']) cfg[k] = Object.assign({}, defaults[k], (cfg[k] && typeof cfg[k] === 'object') ? cfg[k] : {});
 if (!Array.isArray(cfg.alerts.rules)) cfg.alerts.rules = [];
 lib.migrateOverlay(cfg.overlay);
+if (cfg.overlay.software === true) { softwareGL = true; try { app.disableHardwareAcceleration(); } catch (e) {} }   // 'Software rendering for the overlay': takes effect at the next start
 for (const k of ['mapSet', 'bigView']) if (!cfg[k] || typeof cfg[k] !== 'object' || Array.isArray(cfg[k])) cfg[k] = {};
 for (const k of ['flagLog', 'recentZones']) if (!Array.isArray(cfg[k])) cfg[k] = [];
 cfg.big.w = Math.max(300, n(cfg.big.w, 640)); cfg.big.h = Math.max(300, n(cfg.big.h, 680));
@@ -338,10 +340,11 @@ function createOverlay() {
   const b = c0 || onScreen(b0); cfg.overlay.x = b.x; cfg.overlay.y = b.y;
   overlay = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height, frame: false, transparent: true, alwaysOnTop: true, resizable: false, maximizable: false, fullscreenable: false,
-    hasShadow: false, skipTaskbar: true, focusable: false, title: 'XI Radar - Overlay', backgroundColor: '#00000000', show: false, ...(cfg.hideAltTab ? { type: 'toolbar' } : {}),
+    hasShadow: false, thickFrame: false, skipTaskbar: true, focusable: false, title: 'XI Radar - Overlay', backgroundColor: '#00000000', show: false, ...(cfg.hideAltTab ? { type: 'toolbar' } : {}),
     webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false },
   });
-  overlay.setAlwaysOnTop(true, 'screen-saver');
+  overlay.setAlwaysOnTop(true, 'screen-saver'); overlay.setBackgroundColor('#00000000');
+  watchOverlay(overlay);
   overlay.loadFile(path.join(__dirname, 'index.html'), { query: { mode: 'overlay' } });
   overlay.webContents.on('did-finish-load', () => { overlay.webContents.send('init', initData()); applyLock(); if (!focusHidden) overlay.showInactive(); centerOverlayNow(); startGamePoll(); });
   overlay.on('closed', () => { overlay = null; stopGamePoll(); });
@@ -423,6 +426,44 @@ function showFullMenu() {                              // the whole right-click 
   Menu.buildFromTemplate(menuTemplate({}, w)).popup();
 }
 function setOverlay(patch) { Object.assign(cfg.overlay, patch); save(); pushCfg(); }
+// ---- overlay watchdog: a transparent always-on-top window can lose its paint (GPU process loss, display change, sleep, lock screen) and show a solid fill ----
+const overlayLogPath = () => path.join(app.getPath('appData'), 'xi-radar', 'overlay.log');
+function overlayLog(reason) {                           // reasons only: no names, positions or chat
+  try {
+    const f = overlayLogPath(); fs.mkdirSync(path.dirname(f), { recursive: true });
+    try { if (fs.statSync(f).size > lib.OVERLAY_LOG_MAX) fs.writeFileSync(f, ''); } catch (e) {}
+    fs.appendFileSync(f, lib.overlayLogLine(Date.now(), reason + (softwareGL ? ' [software rendering]' : '')));
+  } catch (e) {}
+}
+let overlayCrashed = false, lastRecreate = 0;
+function watchOverlay(w) {
+  overlayCrashed = false;
+  w.webContents.on('render-process-gone', (e, d) => { overlayCrashed = true; recreateOverlay('render-process-gone: ' + ((d && d.reason) || '?')); });
+  w.on('unresponsive', () => recreateOverlay('unresponsive'));
+}
+function recreateOverlay(reason, force) {
+  if (!cfg.overlay.on || quitting) return;
+  const now = Date.now(); if (!force && !lib.recreateAllowed(lastRecreate, now, 2000)) return;
+  lastRecreate = now; overlayLog('recreate: ' + reason + ' (locked=' + !!cfg.locked + ')');
+  const old = overlay; overlay = null; stopGamePoll();
+  if (old && !old.isDestroyed()) { try { const r = old.getBounds(); Object.assign(cfg.overlay, { x: r.x, y: r.y }); } catch (e) {} try { old.destroy(); } catch (e) {} }
+  createOverlay();
+}
+function overlayWatchdog() {
+  if (!cfg.overlay.on || quitting) return;
+  const w = overlay, ok = !!(w && !w.isDestroyed());
+  const st = { exists: !!w, destroyed: !ok, crashed: overlayCrashed, wantVisible: !focusHidden, visible: ok && w.isVisible(), onTop: ok && w.isAlwaysOnTop(), locked: !!cfg.locked, bounds: ok ? w.getBounds() : null, expected: ok ? lib.centerOverlay(overlayAreaNow(), cfg.overlay.w, cfg.overlay.h, cfg.overlay.offsetX, cfg.overlay.offsetY) || overlayBounds() : null, bg: '#00000000' };
+  if (cfg.overlay.centerOnMe === false) st.expected = overlayBounds();
+  const fix = lib.overlayRepairs(st);
+  if (!fix.length) return;
+  if (fix.includes('recreate')) { recreateOverlay('watchdog: window missing'); return; }
+  overlayLog('repair: ' + fix.join(','));
+  if (fix.includes('show')) w.showInactive();
+  if (fix.includes('ontop')) w.setAlwaysOnTop(true, 'screen-saver');
+  if (fix.includes('bounds') && st.expected) w.setBounds(st.expected);
+}
+setInterval(() => { try { if (overlay && !overlay.isDestroyed() && cfg.overlay.on) { overlay.setBackgroundColor('#00000000'); overlay.webContents.invalidate(); } overlayWatchdog(); } catch (e) {} }, 4000).unref();
+function resetOverlay() { cfg.overlay.on = true; recreateOverlay('manual reset', true); if (!overlay) createOverlay(); }
 function toggleOverlay() {
   if (overlay && !overlay.isDestroyed()) { overlay.close(); cfg.overlay.on = false; }
   else { cfg.overlay.on = true; createOverlay(); }
@@ -686,6 +727,8 @@ function makeTray() {
       { label: 'Locked (click-through)', type: 'checkbox', checked: !!cfg.locked, click: () => { toggleLock(); } },
       { label: 'Overlay radar', type: 'checkbox', checked: !!(overlay && !overlay.isDestroyed()), click: toggleOverlay },
       { label: 'Overlay extras', submenu: extrasMenu() },
+    { label: 'Reset overlay (fixes a pink or black fill)    Ctrl+Alt+K', click: resetOverlay },
+      { label: 'Reset overlay (fixes a pink or black fill)', click: resetOverlay },
       { label: 'Re-center overlay on me', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },
       { label: 'Map window (Mappy style)', click: toggleBig }, { label: 'Hunt list', click: () => createHunt() },
       { label: 'Full menu...', click: showFullMenu },
@@ -939,6 +982,7 @@ function menuTemplate(info, win) {
       { label: 'Overlay rotates with my facing (heading up)', type: 'checkbox', checked: cfg.overlay.rotate !== false, click: () => setOverlay({ rotate: cfg.overlay.rotate === false }) },
       { label: 'Center on me (ring around the character at the screen center)', type: 'checkbox', checked: cfg.overlay.centerOnMe !== false, click: () => { setOverlay({ centerOnMe: cfg.overlay.centerOnMe === false }); centerOverlayNow(); startGamePoll(); } },
       { label: 'Follow the game window (found by its title)', type: 'checkbox', checked: !!cfg.overlay.followGame, click: () => { setOverlay({ followGame: !cfg.overlay.followGame }); centerOverlayNow(); startGamePoll(); } },
+      { label: 'Software rendering for the overlay (fixes GPU glitches; restart to apply)', type: 'checkbox', checked: !!cfg.overlay.software, click: () => setOverlay({ software: !cfg.overlay.software }) },
       { label: 'Re-center now (forget the dragged offset)', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },
       { label: 'Size', submenu: [360, 500, 700, 900, 1100].map((n) => ({ label: n + ' px', type: 'radio', checked: Math.round(cfg.overlay.w) === n && Math.round(cfg.overlay.h) === n, click: () => { setOverlay({ w: n, h: n }); centerOverlayNow(); } })) },
       { type: 'separator' },
@@ -1242,15 +1286,20 @@ app.whenReady().then(() => {
   reg('Control+Alt+H', toggleHunt, 'hunt list');
   reg('Control+Alt+O', toggleOverlay, 'overlay on/off');
   if (cfg.overlay.on) createOverlay();
+  overlayLog('start v' + APP_VERSION + ' overlay=' + (cfg.overlay.on ? 'on' : 'off'));
   applyFocusWatch();
   reg('Control+Alt+U', showFullMenu, 'full menu');
+  reg('Control+Alt+K', resetOverlay, 'reset overlay');
+  try { const { powerMonitor } = require('electron'); for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, () => setTimeout(() => recreateOverlay('power: ' + ev), 1500)); } catch (e) {}
   makeTray();
   reg('Control+Alt+R', () => { cfg.rotate = !cfg.rotate; save(); pushCfg(); }, 'rotate');
   if (bad.length) hotkeyFallback(bad);
   screen.on('display-removed', () => { if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
-  screen.on('display-metrics-changed', () => { centerOverlayNow(); if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
+  screen.on('display-metrics-changed', () => { if (cfg.overlay.on) setTimeout(() => recreateOverlay('display-metrics-changed'), 800); centerOverlayNow(); if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
 });
 app.on('second-instance', () => { if (cfg.locked) { cfg.locked = false; applyLock(); save(); } setFocusHidden(false); if (big && !big.isDestroyed()) big.show(); if (mini && !mini.isDestroyed()) mini.show(); });
 app.on('before-quit', () => { quitting = true; clearTimeout(saveTimer); writeCfg(); clearTimeout(mSaveTimer); writeMarkers(); });
+app.on('child-process-gone', (e, d) => { if (d && (d.type === 'GPU' || d.type === 'Utility')) recreateOverlay('child-process-gone: ' + d.type + ' ' + (d.reason || '')); });
+app.on('render-process-gone', (e, wc, d) => { if (overlay && !overlay.isDestroyed() && wc === overlay.webContents) return; });
 app.on('will-quit', () => { stopGamePoll(); globalShortcut.unregisterAll(); stopFocusWatch(); });
 app.on('window-all-closed', () => { if (!recreating) app.quit(); });

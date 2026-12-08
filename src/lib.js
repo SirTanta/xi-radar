@@ -292,7 +292,7 @@ const extrasName = (x) => { for (const n of ['only', 'minimal', 'all']) { const 
 const OVERLAY_DEFAULTS = {
   on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.95, mapOpacity: 0, background: 0, timers: true, names: true, info: true,
   ringWidth: 3, ringColor: '#ffe14a', dotOutline: true, labelShadow: true, lockBadge: true,
-  rotate: true, extras: extrasPreset('minimal'), centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
+  rotate: true, extras: extrasPreset('minimal'), software: false, centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
 };
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 function overlayStyle(o) {
@@ -329,6 +329,21 @@ function rotatePoint(dx, dy, angle, k, cx, cy) {
 }
 // screen angle of a compass direction (0 = N, 1 = E, 2 = S, 3 = W) for a given rotation
 const compassAngle = (idx, angle) => -Math.PI / 2 + idx * Math.PI / 2 + angle;
+// Overlay watchdog. st = what the main process can read about the overlay window; returns the list of repairs to make ([] = healthy).
+// 'recreate' means the window is gone (closed, destroyed, or its renderer died), anything else is a light repair on the live window.
+function overlayRepairs(st) {
+  if (!st || !st.exists || st.destroyed || st.crashed) return ['recreate'];
+  const out = [];
+  if (st.wantVisible && !st.visible) out.push('show');
+  if (!st.onTop) out.push('ontop');
+  if (st.locked && st.bounds && st.expected && ['x', 'y', 'width', 'height'].some((k) => Math.abs((st.bounds[k] || 0) - (st.expected[k] || 0)) > 2)) out.push('bounds');
+  if (st.bg !== '#00000000') out.push('background');
+  return out;
+}
+const OVERLAY_LOG_MAX = 100000;
+const overlayLogLine = (ts, reason) => new Date(ts).toISOString() + '  ' + String(reason).replace(/[\r\n]+/g, ' ').slice(0, 200) + '\n';
+// the same flicker guard for every trigger: at most one recreate per minGapMs
+const recreateAllowed = (last, now, minGapMs) => !last || now - last >= (minGapMs || 2000);
 // the outline colour that contrasts with the ring colour (dark ring on a light colour, white on a dark one)
 function ringHalo(hex) {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex));
@@ -390,5 +405,5 @@ module.exports = {
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,
   toastMs, refreshMs, frameMs, textRendering, lerpAngle, prepSmooth,
   parseNMText, serializeNM, nmMatchList,
-  OVERLAY_DEFAULTS, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
+  OVERLAY_DEFAULTS, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
 };

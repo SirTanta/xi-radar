@@ -312,3 +312,23 @@ test('rotation: whatever is in front of the player lands straight up, mobs turn 
   assert.ok(Math.abs(lib.compassAngle(2, 0.5) - (Math.PI / 2 + 0.5)) < 1e-12);
 });
 function roundP(p) { return { x: Math.round(p.x * 1e6) / 1e6 + 0, y: Math.round(p.y * 1e6) / 1e6 + 0 }; }
+
+// ---- overlay watchdog (pink / black fill fix) ----
+test('watchdog: a healthy overlay needs no repair, a dead one is recreated', () => {
+  const ok = { exists: true, destroyed: false, crashed: false, wantVisible: true, visible: true, onTop: true, locked: true, bounds: { x: 10, y: 10, width: 360, height: 360 }, expected: { x: 11, y: 9, width: 360, height: 360 }, bg: '#00000000' };
+  assert.deepEqual(lib.overlayRepairs(ok), []);
+  assert.deepEqual(lib.overlayRepairs(null), ['recreate']);
+  assert.deepEqual(lib.overlayRepairs(Object.assign({}, ok, { destroyed: true })), ['recreate']);
+  assert.deepEqual(lib.overlayRepairs(Object.assign({}, ok, { crashed: true })), ['recreate']);
+  assert.deepEqual(lib.overlayRepairs(Object.assign({}, ok, { visible: false, onTop: false })), ['show', 'ontop']);
+  assert.deepEqual(lib.overlayRepairs(Object.assign({}, ok, { visible: false, wantVisible: false })), []);        // hidden on purpose (game not in focus)
+  assert.deepEqual(lib.overlayRepairs(Object.assign({}, ok, { bounds: { x: 500, y: 10, width: 360, height: 360 } })), ['bounds']);
+  assert.deepEqual(lib.overlayRepairs(Object.assign({}, ok, { locked: false, bounds: { x: 500, y: 10, width: 360, height: 360 } })), []);   // being dragged
+  assert.deepEqual(lib.overlayRepairs(Object.assign({}, ok, { bg: '#ff00ff' })), ['background']);
+});
+test('watchdog: log line and recreate gap', () => {
+  const l = lib.overlayLogLine(0, 'recreate: gpu\r\nmore'); assert.match(l, /^1970-01-01T00:00:00.000Z  recreate: gpu more\n$/);
+  assert.equal(lib.overlayLogLine(0, 'x'.repeat(500)).length < 260, true);
+  assert.equal(lib.recreateAllowed(0, 100, 2000), true); assert.equal(lib.recreateAllowed(1000, 2000, 2000), false); assert.equal(lib.recreateAllowed(1000, 3000, 2000), true);
+  assert.equal(lib.OVERLAY_DEFAULTS.software, false);
+});

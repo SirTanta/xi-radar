@@ -871,6 +871,7 @@ function drawOvFlash(cx, cy, R) {
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R - 3, 0, Math.PI * 2); ctx.lineWidth = 6; ctx.strokeStyle = flashColor; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.restore();
 }
 function drawOverlay(W, H) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(0,0,0,0)'; ctx.strokeStyle = 'rgba(0,0,0,0)'; ctx.setLineDash([]);   // never inherit a fill from the last frame
   ctx.clearRect(0, 0, W, H);
   const o = (cfg && cfg.overlay) || {};
   const data = (feed && feed.me && !feed.stale) ? feed : lastGood, me = data && data.me;
@@ -880,7 +881,7 @@ function drawOverlay(W, H) {
   ovs = lib.overlayStyle(o); ovx = lib.overlayExtras(o);
   if (!cfg.locked) {                                    // unlocked: show the box so it can be placed (drag = move, corner = size, wheel = range)
     ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#cdbb8a'; ctx.lineWidth = 1.5; ctx.strokeRect(1, 1, W - 2, H - 2); ctx.restore();
-    if (ovx.info) ctx.fillStyle = 'rgba(15,13,9,0.35)'; ctx.fillRect(0, 0, W, H);
+    if (ovx.info) { ctx.fillStyle = 'rgba(15,13,9,0.35)'; ctx.fillRect(0, 0, W, H); }       // (was an unguarded fillRect: with the info extra off it filled the window with whatever fillStyle the last frame left, e.g. the pink NM colour)
     if (ovx.hint) { centerText('Drag = move   corner = size   wheel = range', cx, H - 40, '11px Segoe UI, Arial', '#fff'); centerText('Right-click > Re-center on me   Ctrl+Alt+L locks', cx, H - 26, '11px Segoe UI, Arial', '#fff'); }
     ctx.strokeStyle = '#cdbb8a'; for (let i = 0; i < 3; i++) { const q = 4 + i * 4; ctx.beginPath(); ctx.moveTo(W - 2, H - q); ctx.lineTo(W - q, H - 2); ctx.stroke(); }
   }

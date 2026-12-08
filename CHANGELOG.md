@@ -16,6 +16,10 @@ Overlay radar: visible when locked, centred on you, and trigger rules. Everythin
 - Trigger rules (Overlay settings > Triggers, and Hunt > Alerts tab): a watch line now has a type: monster name or family word (Goblin, #id, 0x code, /regex/), every ??? spot, every NM, or players (names optional, empty = any). Per line sound, on-screen label on/off. New global switch "Other players coming near" with a range (`alerts.pc`, `alerts.pcRange`) and "Label on the radar and overlay" (`alerts.overlayLabel`). Old rules keep working as name rules.
 - Hotkey check: if Ctrl+Alt+L / O / M / H / R is already owned by another program, XI Radar shows a banner and a Windows notification naming it and adds a tray icon with Lock, Overlay, Re-center, Map, Hunt and Quit, so a locked overlay can always be unlocked.
 
+### Fixed
+- Solid pink (or other colour) fill over the whole overlay while unlocked: with the 'Info box' extra off, an unguarded fillRect over the whole window used whatever fill colour the previous frame left behind (for example the NM pink). The fill is now only drawn with the extra on, and every overlay frame resets the canvas state first.
+- Overlay watchdog: the overlay window is recreated with the same bounds and lock state when its renderer dies, the GPU or utility process is lost, it becomes unresponsive, the display metrics change, or the PC resumes or unlocks. Every 4 seconds the background colour is re-applied, the window is repainted, and a hidden, not-on-top or displaced (when locked) window is repaired. Reset: right-click > Reset overlay, tray > Reset overlay, or Ctrl+Alt+K (Ctrl+Alt+R stays the rotate hotkey). Ctrl+Alt+O on always builds a fresh window. Overlay settings > Software rendering for the overlay (overlay.software, off by default, applies at the next start). Each recreate or repair is logged by reason only to %APPDATA%\xi-radar\overlay.log.
+
 ### Notes
 - The mob data has no real "family" column, so family triggers are name word matches ("goblin" matches every Goblin ...). 
 - Game window follow needs Windows and PowerShell. It was exercised against an ordinary window here, not against FFXI itself.
