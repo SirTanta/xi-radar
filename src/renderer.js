@@ -128,20 +128,21 @@ let ovLockAt = 0;                                     // when the overlay was lo
 let ovx = null, muteLabels = false;                    // overlay extras (lib.overlayExtras) while the overlay draws; muteLabels hides entity labels
 let ovs = null;                                       // overlay look (lib.overlayStyle), set while the overlay window draws
 function dot(x, y, r, fill, ring) {
-  r = r * ((cfg && cfg.blipSize) || 1);
+  r = r * ((cfg && cfg.blipSize) || 1) * (ovs ? ovs.blip : 1);
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-  if (ovs && ovs.dotOutline) { ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.stroke(); }   // dark halo so dots show on bright floors
+  if (ovs) { ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(0,0,0,0.95)'; ctx.stroke(); return; }   // overlay: solid colour with a 2 px dark outline so it reads on bright and dark floors
   ctx.fillStyle = fill; ctx.fill();
   if (ring) { ctx.lineWidth = 1.2; ctx.strokeStyle = ring; ctx.stroke(); }
 }
 function diamond(x, y, r, fill) {
+  if (ovs) { r *= ovs.blip; ctx.beginPath(); ctx.arc(x, y, r * 1.9, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.globalAlpha *= 0.22; ctx.fill(); ctx.globalAlpha /= 0.22; ctx.lineWidth = 1.5; ctx.strokeStyle = fill; ctx.globalAlpha *= 0.55; ctx.stroke(); ctx.globalAlpha /= 0.55; }   // soft glow ring
   ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath();
   ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#000'; ctx.stroke();
 }
 function label(text, x, y, color) {
   if (muteLabels) return;
-  ctx.font = '11px Segoe UI, Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.lineWidth = ovs ? 4 : 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.font = (ovs ? 'bold ' + ovs.textSize : '11') + 'px Segoe UI, Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.lineWidth = ovs ? 5 : 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
   if (ovs && ovs.labelShadow) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 5; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1; ctx.strokeText(text, x, y); ctx.restore(); }
   ctx.strokeText(text, x, y);
   ctx.fillStyle = color; ctx.fillText(text, x, y);
@@ -267,15 +268,15 @@ function drawEntities(project, R, big) {
   const objs = objTracker.update(feed.zone, list); lampInfo = { total: objs.total, lit: objs.lit };
   for (const e of list) {
     if (!e || e.s === 2 || e.s === 3) continue;       // dead
-    if (lib.hideObject(e, cfg)) continue;             // hide objects and doors
+    if (!ovx && lib.hideObject(e, cfg)) continue;     // hide objects and doors (the overlay has its own per-kind switches)
     const p = project(num(e.x), num(e.y));
     if (!p) continue;
-    let fa = 1, hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i, e.sph) : null;
+    let fa = 1, obj = null, hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i, e.sph) : null;
     if (!passFilter(e, hi)) continue;
     if (ovx) {                                        // overlay: monsters and ??? always, everything else only when its extra is on
       if ((e.k === 'p' || e.k === 'a' || e.k === 't') && !ovx.party) continue;
       if (e.k === 'c' && !ovx.players) continue;
-      if (e.k !== 'm' && e.k !== 'p' && e.k !== 'a' && e.k !== 't' && e.k !== 'c' && (e.n || '').slice(0, 3) !== '???' && !ovx.npcs) continue;
+      { const ok = lib.objectKind(e); if (ok === 'unknown' ? !ovx.objUnknown : (ok && !lib.objectShown(ok, ovx))) continue; if (ok === 'gate' || ok === 'chest' || ok === 'point') obj = ok; }
       const special = (e.n || '').slice(0, 3) === '???' || (e.k === 'm' && (nm.has((e.n || '').toLowerCase()) || !!e.snm || !!hi));
       if (!ovx.nms) hi = null;                          // no hunted / placeholder / NM highlight
       if (ovx.hideFloors && ovFloor && !(special && ovx.floorSpecial)) { fa = lib.floorAlpha(lib.vertDelta(feed.me, e, ovFloor.axis), ovFloor.range); if (fa <= 0) continue; }   // above or below you: fade out then hide
@@ -291,7 +292,7 @@ function drawEntities(project, R, big) {
       continue;
     }
     if (cfg.hideFloors && !hi && e.k !== 'p' && e.k !== 'a' && e.k !== 't' && e.i !== feed.target && Math.abs(num(e.z) - num(feed.me.z)) > 10 && (e.n || '').slice(0, 3) !== '???') continue;
-    vis.push({ e, p, r: hi ? 5 : rank(e), hi, fa });
+    vis.push({ e, p, r: hi ? 5 : rank(e), hi, fa, obj });
   }
   vis.sort((a, b) => a.r - b.r);
   lastVis = vis;
@@ -299,7 +300,7 @@ function drawEntities(project, R, big) {
   const casts = new Map(); for (const c of (Array.isArray(feed.cast) ? feed.cast : [])) if (c && c.a) casts.set(c.i, c);
   const crowded = vis.length > 150;                    // too many to read names: keep only the important labels
   let tgt = null;
-  for (const { e, p, hi, fa } of vis) {
+  for (const { e, p, hi, fa, obj } of vis) {
     const name = e.n || '';
     const dist = Math.round(Math.hypot(num(e.x) - num(feed.me.x), num(e.y) - num(feed.me.y)));
     const dtxt = (cfg.showId ? '  #' + e.i : '') + (cfg.showDist ? '  ' + dist + 'y' : '');
@@ -312,7 +313,7 @@ function drawEntities(project, R, big) {
     else if (e.k === 'a') { dot(p.x, p.y, 4.5, '#9b87ff', '#fff'); if (cfg.showNames && cfg.showPCNames !== false) label(name, p.x + 8, p.y, '#cfc6ff'); }
     else if (e.k === 'c') { dot(p.x, p.y, 4, '#4be06a', '#0a3'); if (big && names && cfg.showPCNames !== false) label(name, p.x + 7, p.y, '#b6f5c4'); }
     else if (e.k === 't') { dot(p.x, p.y, 3.5, '#3de0d0', '#055'); }
-    else if (unk) { diamond(p.x, p.y, 7, '#ffd23a'); label('???' + dtxt, p.x + 9, p.y, '#ffe27a'); }
+    else if (unk) { diamond(p.x, p.y, ovs ? 8 : 7, '#ffd23a'); label('???' + dtxt, p.x + 9, p.y, '#ffe27a'); }
     else if (hi && hi.ph) { dot(p.x, p.y, 6.5, hi.color, '#fff'); ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = hi.color; ctx.stroke(); label('#' + e.i + ' ' + name + ' (PH for ' + hi.ph + ')' + dtxt, p.x + 13, p.y, hi.color); }
     else if (hi) { dot(p.x, p.y, 6.5, hi.color, '#fff'); label(name + (e.i != null ? ' #' + e.i : '') + dtxt, p.x + 9, p.y, hi.color); }
     else if (e.k === 'm') {
@@ -331,6 +332,7 @@ function drawEntities(project, R, big) {
         }
       }
     }
+    else if (obj) { if (obj === 'chest') diamond(p.x, p.y, 6.5, '#ffcc33'); else if (obj === 'point') diamond(p.x, p.y, 6, '#5fe8c8'); else diamond(p.x, p.y, 5, '#cfc27a'); }   // overlay object markers: chest gold, point teal, door / gate / other grey-yellow
     else if (cfg.showNPC && cfg.showLamps !== false && objs.states.has(e.i)) {   // Nyzul Isle lamps: grey until their animation changes, then yellow
       const on = objs.states.get(e.i);
       diamond(p.x, p.y, 5.5, on ? '#ffe14a' : '#7d7d7d'); if (big || cfg.showId) label((on ? 'lit' : 'off') + (cfg.showId ? ' #' + e.i : ''), p.x + 8, p.y, on ? '#fff0a0' : '#aaaaaa');
@@ -342,9 +344,48 @@ function drawEntities(project, R, big) {
     if (drawn && feed.target && e.i === feed.target) tgt = p;
   }
   if (ovx && ovx.mobNames) drawMobNames(vis, nm);
+  if (ovx && ovx.objects) drawObjLabels(vis);
   if (!ovx || ovx.timers) { const liveIdx = new Set(); for (const e of list) if (e && e.s !== 2 && e.s !== 3) liveIdx.add(e.i); drawCamped(project, liveIdx); }
   if (tgt && (ovx ? ovx.targetLine : cfg.targetLine)) { const mp = project(num(feed.me.x), num(feed.me.y)); if (mp) { ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(mp.x, mp.y); ctx.lineTo(tgt.x, tgt.y); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.restore(); } }
   if (tgt && (!ovx || ovx.targetLine)) { ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+}
+// your target: a pulsing ring (cyan, not an aggro colour) round its dot, its name and distance always shown, an edge arrow when beyond the ring,
+// faded on another floor, and a dot of its own for NPCs and players even when those are switched off
+function drawOvTarget(project, cx, cy, R, me, data) {
+  if (!ovx.targetHi) return;
+  const t = lib.pickTarget(data); if (!t) return;
+  const p0 = project(num(t.x), num(t.y)), pl = lib.targetPlace(p0, cx, cy, R, 8);
+  const dz = lib.vertDelta(me, t, ovFloor && ovFloor.axis), range = ovFloor ? ovFloor.range : 0;
+  const al = ovx.hideFloors ? lib.targetAlpha(dz, range) : 1, col = '#3df0ff', pulse = 1 + 0.18 * Math.sin(Date.now() / 220);
+  const dist = Math.round(Math.hypot(num(t.x) - num(me.x), num(t.y) - num(me.y)));
+  const vis = lastVis && lastVis.some((v) => v.e.i === t.i);
+  ctx.save(); ctx.globalAlpha = al;
+  if (ovx.targetLine && !vis && !t.self) { ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(pl.x, pl.y); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.setLineDash([]); }
+  if (pl.inside) {
+    if (!vis && !t.self) {                                               // not drawn by the normal pass (NPC, player, other floor): give it a dot
+      const fill = t.k === 'm' ? (t.s === 1 ? '#ff7a1a' : '#ff3b3b') : (t.k === 'n' ? '#e6d36a' : '#3aa0ff');
+      dot(pl.x, pl.y, t.k === 'm' ? 4 : 4.5, fill, '#fff');
+    }
+    const r = 14 * (ovs ? ovs.blip : 1) * pulse;
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, r, 0, Math.PI * 2); ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.stroke(); ctx.lineWidth = 3.8; ctx.strokeStyle = col; ctx.stroke();
+    ctx.beginPath(); for (const a of [0, 1, 2, 3]) { const c = Math.cos(a * Math.PI / 2), s = Math.sin(a * Math.PI / 2); ctx.moveTo(pl.x + c * (r + 2), pl.y + s * (r + 2)); ctx.lineTo(pl.x + c * (r + 9), pl.y + s * (r + 9)); }
+    ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
+  } else {                                                               // beyond the ring: an arrow on the rim pointing out
+    ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle); ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-8, -9); ctx.lineTo(-8, 9); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.restore();
+  }
+  const txt = lib.truncName(t.n || '', 22) + (ovx.targetDist ? '  ' + dist + 'y' : '');
+  const left = pl.x > cx + R * 0.45, sv = muteLabels; muteLabels = false;
+  if (left) { ctx.font = '11px Segoe UI, Arial'; labelR(txt, pl.x - 14, pl.y, col); } else label(txt, pl.x + 14, pl.y, col);
+  muteLabels = sv; ctx.restore();
+}
+// object labels on the overlay: '???' (or the real name when the Labels extra is on) for the nearest N objects
+function drawObjLabels(vis) {
+  const max = Number((cfg.overlay || {}).maxNames), items = [], by = new Map();
+  for (const v of vis) if (v.obj) { items.push({ id: v.e.i, dist: Math.hypot(num(v.e.x) - num(feed.me.x), num(v.e.y) - num(feed.me.y)), must: false }); by.set(v.e.i, v); }
+  const keep = lib.pickNames(items, isNaN(max) ? 12 : max), saved = muteLabels; muteLabels = false;
+  for (const it of items) { if (!keep.has(it.id)) continue; const v = by.get(it.id); ctx.globalAlpha = v.fa; label(ovx.labels ? lib.truncName(v.e.n || '???', 18) : '???', v.p.x + 9, v.p.y, v.obj === 'chest' ? '#ffdc66' : (v.obj === 'point' ? '#8ff5dc' : '#e6dc9a')); }
+  ctx.globalAlpha = 1; muteLabels = saved;
 }
 // overlay monster names: small outlined text next to the dot, upright, coloured like the dot; the nearest few plus target / NM / ???
 function drawMobNames(vis, nm) {
@@ -352,6 +393,7 @@ function drawMobNames(vis, nm) {
   for (const v of vis) {
     const e = v.e, name = e.n || '', unk = name.slice(0, 3) === '???';
     if (e.k !== 'm' && !unk) continue;
+    if (ovx.targetHi && e.i === feed.target) continue;                 // the target mark draws its own name
     const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm);
     if (!muteLabels && (unk || v.hi || (isNM && ovx.nms))) continue;     // the normal drawing already labelled this one
     const dist = Math.hypot(num(e.x) - num(feed.me.x), num(e.y) - num(feed.me.y));
@@ -447,8 +489,8 @@ function drawTrail(project) {
   let prev = project(trail.pts[0].x, trail.pts[0].y);
   for (let i = 1; i < n; i++) {
     const p = project(trail.pts[i].x, trail.pts[i].y);
-    const al = 0.1 + 0.6 * i / n;
-    if (ovx) { ctx.lineWidth = 4.2; ctx.strokeStyle = 'rgba(0,0,0,' + (al * 0.8).toFixed(2) + ')'; ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.lineWidth = 2.2; }   // dark edge so the trail shows on bright floors
+    const al = ovx ? 0.35 + 0.65 * i / n : 0.1 + 0.6 * i / n;
+    if (ovx) { ctx.lineWidth = 5.2; ctx.strokeStyle = 'rgba(0,0,0,' + (al * 0.8).toFixed(2) + ')'; ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.lineWidth = 3.2; }   // dark edge so the trail shows on bright floors
     ctx.strokeStyle = 'rgba(120,200,255,' + al.toFixed(2) + ')';
     ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); ctx.stroke();
     prev = p;
@@ -928,14 +970,15 @@ function drawOverlay(W, H) {
       ctx.save(); ctx.globalAlpha *= Math.min(1, Number(o.mapOpacity) || 0.5); ctx.translate(cx, cy); ctx.rotate(a); ctx.drawImage(img, -pp.u * sc, -pp.v * sc, 512 * sc, 512 * sc); ctx.restore(); }
   }
   if (ovs.background > 0) { ctx.fillStyle = 'rgba(10,10,10,' + ovs.background + ')'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); }   // optional dark tint inside the ring
-  if (ovx.ring2) { ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke(); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.stroke(); }   // half range ring, dark under light so it shows on any floor
-  if (ovx.ring2) ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy); ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7); ctx.stroke(); ctx.restore();
+  if (ovx.ring2) { ctx.beginPath(); ctx.arc(cx, cy, R * 0.5, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.stroke(); ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.stroke(); }   // half range ring, dark under light so it shows on any floor
+  if (ovx.ring2) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy); ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7); ctx.stroke(); ctx.restore(); }
   if (ovx.ring2) label(Math.round(range / 2) + 'y', cx + 3, cy - R / 2 + 8, 'rgba(255,255,255,0.9)');
   if (ovx.ranges) { drawRangeRing(project, me); drawCustomRanges(project, me); } if (ovx.trail) drawTrail(project); if (ovx.grid) drawOvGrid(cx, cy, k, a, mx, my); if (ovx.markers) drawMarkers(project, data.zone, found && found.key);
   muteLabels = !ovx.labels; try { drawEntities(project, R, ovx.labels); } finally { muteLabels = false; }
   if (ovx.markers) drawFlag(project, data.zone, found && found.key, me);
   if (ovx.cone) drawCone(cx, cy, rot.on ? -Math.PI / 2 : h, Math.min(40, R * 0.3));
   ctx.restore();
+  drawOvTarget(project, cx, cy, R, me, data);
   if (ovx.ring) drawOvRing(cx, cy, R);
   if (ovx.compass) { for (let i = 0; i < 4; i++) { const ang = lib.compassAngle(i, a), lx = cx + Math.cos(ang) * (R - 14), ly = cy + Math.sin(ang) * (R - 14);   // compass letters ride the ring and stay upright
     if (i === 0) continue; centerText('NESW'[i], lx, ly, 'bold 12px Segoe UI, Arial', '#fff'); } }

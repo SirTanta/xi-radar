@@ -279,10 +279,10 @@ const nmMatchList = (list) => list.map((s) => s.toLowerCase());
 // ---------------------------------------------------------------- overlay (1.2.0)
 // Look and placement of the see-through overlay radar. All pure, so the tests cover them.
 // Overlay extras: everything the overlay can draw besides the monster and ??? dots. All Off in the minimal preset (the default).
-const OVERLAY_EXTRA_KEYS = ['hideFloors', 'floorSpecial', 'mobNames', 'mobLevel', 'zoneName', 'trail', 'hint', 'ring', 'ring2', 'ranges', 'cone', 'compass', 'info', 'myHP', 'badge', 'npcs', 'players', 'party', 'nms', 'labels', 'targetLine', 'grid', 'clock', 'coords', 'scale', 'timers', 'markers', 'map'];
-const MINIMAL_ON = ['mobNames', 'zoneName', 'trail', 'hint'];
+const OVERLAY_EXTRA_KEYS = ['hideFloors', 'floorSpecial', 'targetHi', 'targetDist', 'objUnknown', 'objGates', 'objChests', 'objPoints', 'mobNames', 'mobLevel', 'objects', 'zoneName', 'trail', 'hint', 'ring', 'ring2', 'ranges', 'cone', 'compass', 'info', 'myHP', 'badge', 'npcs', 'players', 'party', 'nms', 'labels', 'targetLine', 'grid', 'clock', 'coords', 'scale', 'timers', 'markers', 'map'];
+const MINIMAL_ON = ['mobNames', 'objects', 'zoneName', 'trail', 'hint'];
 // filters, not drawn parts: presets leave them alone. hideFloors (monsters above or below you are hidden) is on, floorSpecial (still show NMs and ??? on other floors) is off.
-const EXTRA_FILTERS = { hideFloors: true, floorSpecial: false };                 // the default preset: monsters and ??? dots plus zone name, walk trail and the re-center hint
+const EXTRA_FILTERS = { hideFloors: true, floorSpecial: false, targetHi: true, targetDist: true, objUnknown: true, objGates: true, objChests: true, objPoints: true };                 // the default preset: monsters and ??? dots plus zone name, walk trail and the re-center hint
 // presets: 'only' = just monsters and ???, 'minimal' = monsters, ???, zone name, trail, re-center hint (default), 'all' = every extra
 const extrasPreset = (name) => { const o = {}; for (const k of OVERLAY_EXTRA_KEYS) o[k] = k in EXTRA_FILTERS ? EXTRA_FILTERS[k] : (name === 'all' || (name === 'minimal' && MINIMAL_ON.includes(k))); return o; };
 function overlayExtras(o) {                                // normalised extras of an overlay config: every key a boolean, missing = Off
@@ -294,9 +294,10 @@ const extrasName = (x) => { for (const n of ['only', 'minimal', 'all']) { const 
 const OVERLAY_DEFAULTS = {
   on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.95, mapOpacity: 0, background: 0, timers: true, names: true, info: true,
   ringWidth: 3, ringColor: '#ffe14a', dotOutline: true, labelShadow: true, lockBadge: true,
-  rotate: true, extras: extrasPreset('minimal'), software: false, clickThrough: true, maxNames: 12, floorRange: 8, floorAxis: 'z', centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
+  rotate: true, extras: extrasPreset('minimal'), software: false, markerSize: 'large', textSize: 13, clickThrough: true, maxNames: 12, floorRange: 8, floorAxis: 'z', centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
 };
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const BLIP_SIZES = { small: 1, medium: 1.2, large: 1.4 };            // marker size factor on the overlay (large = about 40 percent bigger than 1.1)
 function overlayStyle(o) {
   o = (o && typeof o === 'object') ? o : {};
   const d = OVERLAY_DEFAULTS, b = (k) => (typeof o[k] === 'boolean' ? o[k] : d[k]);
@@ -306,19 +307,21 @@ function overlayStyle(o) {
     dotOutline: b('dotOutline'), labelShadow: b('labelShadow'), lockBadge: b('lockBadge'),
     background: clamp(numOr(Number(o.background), d.background), 0, 0.8),
     opacity: clamp(numOr(Number(o.opacity), d.opacity), 0.2, 1),
+    blip: BLIP_SIZES[o.markerSize] || BLIP_SIZES[d.markerSize], textSize: clamp(Math.round(numOr(Number(o.textSize), d.textSize)), 10, 22),
   };
 }
 // Marks a config as seen by 1.2. The dark tint stays whatever the user chose (default Off): nothing grey is ever added to an old config.
 function migrateOverlay(o) {
   if (!o || typeof o !== 'object') return o;
-  if ((Number(o.styleVer) || 0) < 6) {                      // 5: monster names on (once); 6: the overlay's own click-through (the old single lock no longer decides it)
+  if ((Number(o.styleVer) || 0) < 7) {                      // 5: monster names on (once); 6: the overlay's own click-through (the old single lock no longer decides it)
     if ((Number(o.styleVer) || 0) < 5) {
     if ((Number(o.styleVer) || 0) < 4) {                      // once: the minimal preset (monsters and ??? only). Later toggles are never overridden.
     if (!(Number(o.opacity) >= 0.8)) o.opacity = OVERLAY_DEFAULTS.opacity;
     o.extras = extrasPreset('minimal'); o.background = 0;
     }
     o.extras = Object.assign({}, overlayExtras(o), { mobNames: true }); }
-    o.clickThrough = true; o.styleVer = 6;
+    if ((Number(o.styleVer) || 0) < 6) o.clickThrough = true;
+    o.extras = Object.assign({}, overlayExtras(o), { objects: true }); o.styleVer = 7;       // 7: objects and points of interest on (once)
   }
   return o;
 }
@@ -360,6 +363,44 @@ function pickNames(items, max) {
 // The overlay's own lock: click-through on and not in 'Move overlay' mode. moveExpired: Move mode ends after idleMs without a drag, resize or wheel.
 const overlayLocked = (o, moving) => !!(o && o.clickThrough !== false) && !moving;
 const moveExpired = (lastActivity, now, idleMs) => now - lastActivity >= (idleMs || 15000);
+// Your target: feed.target is the entity index (0 = none) and the entity is in feed.e with its position. Targeting yourself uses me.
+// Returns the entity {i,n,k,x,y,z,s} or null (no target, not in the list, or no position).
+function pickTarget(d) {
+  if (!d || !d.me || !isNum(d.target) || d.target <= 0) return null;
+  if (d.target === d.me.i) return isNum(d.me.x) && isNum(d.me.y) ? { i: d.me.i, n: d.me.n || '', k: 'p', x: d.me.x, y: d.me.y, z: d.me.z, s: d.me.s, self: true } : null;
+  const e = (Array.isArray(d.e) ? d.e : []).find((x) => x && x.i === d.target);
+  return e && isNum(e.x) && isNum(e.y) ? e : null;
+}
+// Where the target mark goes for a projected point p: on the dot when it is inside the ring (margin px), else clamped onto the ring with the outward angle.
+function targetPlace(p, cx, cy, R, margin) {
+  const dx = p.x - cx, dy = p.y - cy, dist = Math.hypot(dx, dy), lim = R - (margin == null ? 8 : margin);
+  if (dist <= lim) return { inside: true, x: p.x, y: p.y, angle: Math.atan2(dy, dx) };
+  const a = Math.atan2(dy, dx);
+  return { inside: false, x: cx + Math.cos(a) * lim, y: cy + Math.sin(a) * lim, angle: a };
+}
+// the target stays visible on another floor, only fainter
+const targetAlpha = (dz, range) => Math.max(0.4, floorAlpha(dz, range));
+// Objects and points of interest. The feed lists every drawn named entity; non-monster, non-player ones arrive as k 'n' with only a name to tell them apart.
+// -> 'unknown' (a ??? placeholder), 'chest', 'point' (home point, junction, guide ...), 'gate' (door, gate, lamp, lever ... any other object), 'npc', or null (monsters, players).
+const CHEST_RE = /\b(chest|coffer|casket|strongbox|treasure)\b/i;
+const POINT_RE = /\b(home ?point|ethereal junction|survival guide|waypoint|nomad moogle|explorer moogle|geomagnetic|dimensional portal|runic portal|ephemeral|obelisk|monument)\b/i;
+function objectKind(e) {
+  if (!e) return null;
+  const n = String(e.n || '');
+  if (n.slice(0, 3) === '???') return 'unknown';
+  if (e.k !== 'n') return null;
+  if (CHEST_RE.test(n)) return 'chest';
+  if (POINT_RE.test(n)) return 'point';
+  if (isObjectName(n)) return 'gate';
+  return 'npc';
+}
+// x = overlayExtras(). unknown is its own switch; the three object kinds need the 'objects' master; npc follows the NPCs extra.
+function objectShown(kind, x) {
+  if (!kind || !x) return false;
+  if (kind === 'unknown') return !!x.objUnknown;
+  if (kind === 'npc') return !!x.npcs;
+  return !!x.objects && !!x[{ gate: 'objGates', chest: 'objChests', point: 'objPoints' }[kind]];
+}
 // Overlay watchdog. st = what the main process can read about the overlay window; returns the list of repairs to make ([] = healthy).
 // 'recreate' means the window is gone (closed, destroyed, or its renderer died), anything else is a light repair on the live window.
 function overlayRepairs(st) {
@@ -436,5 +477,5 @@ module.exports = {
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,
   toastMs, refreshMs, frameMs, textRendering, lerpAngle, prepSmooth,
   parseNMText, serializeNM, nmMatchList,
-  OVERLAY_DEFAULTS, overlayLocked, moveExpired, truncName, pickNames, vertDelta, floorAlpha, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
+  OVERLAY_DEFAULTS, BLIP_SIZES, objectKind, objectShown, pickTarget, targetPlace, targetAlpha, overlayLocked, moveExpired, truncName, pickNames, vertDelta, floorAlpha, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
 };

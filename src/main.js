@@ -419,7 +419,9 @@ function overlayNotice(text, force) {                         // a visible messa
   try { if (Notification.isSupported()) new Notification({ title: 'XI Radar', body: text, silent: true }).show(); } catch (e) {}
 }
 const EXTRA_LABELS = {
+  objects: 'Objects and points of interest (??? markers: doors, gates, chests, home points)', objGates: '  Objects: gates, doors and other objects', objChests: '  Objects: treasure chests', objPoints: '  Objects: home points, junctions, guides', objUnknown: '??? placeholders and unnamed spots',
   mobNames: 'Monster names next to the dots', mobLevel: 'Show level next to the name',
+  targetHi: 'Highlight my target (ring, name, arrow at the rim)', targetDist: 'Show target distance',
   hideFloors: 'Hide monsters on other floors (above or below you)', floorSpecial: 'Show NMs and ??? on other floors',
   zoneName: 'Zone name', trail: 'Walk trail (where you came from)', hint: 'Re-center and drag hint (while unlocked, a few seconds after locking)',
   ring: 'Ring (the outer circle)', ring2: 'Second range circle and centre cross', ranges: 'Range rings (visible range, spell and weapon reach)', cone: 'Facing cone',
@@ -1002,6 +1004,8 @@ function menuTemplate(info, win) {
       { type: 'separator' },
       { label: 'Other floors: hide monsters further above or below than', submenu: [[4, '4 yalms'], [8, '8 yalms (default)'], [12, '12 yalms'], [20, '20 yalms'], [0, 'Off (show every floor)']].map(([n, t]) => ({ label: t, type: 'radio', checked: (cfg.overlay.floorRange == null ? 8 : Number(cfg.overlay.floorRange)) === n, click: () => setOverlay({ floorRange: n }) })) },
       { label: 'Max monster names (nearest first; target, NMs and ??? always)', submenu: [0, 6, 12, 20, 40].map((n) => ({ label: n ? String(n) + (n === 12 ? ' (default)' : '') : 'Only target, NMs and ???', type: 'radio', checked: (cfg.overlay.maxNames == null ? 12 : Number(cfg.overlay.maxNames)) === n, click: () => setOverlay({ maxNames: n }) })) },
+      { label: 'Marker size', submenu: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large (default)']].map(([k, t]) => ({ label: t, type: 'radio', checked: (cfg.overlay.markerSize || 'large') === k, click: () => setOverlay({ markerSize: k }) })) },
+      { label: 'Name text size', submenu: [11, 12, 13, 15, 18].map((n) => ({ label: n + ' px' + (n === 13 ? ' (default)' : ''), type: 'radio', checked: (Number(cfg.overlay.textSize) || 13) === n, click: () => setOverlay({ textSize: n }) })) },
       { label: 'Ring width', submenu: [1, 2, 3, 4, 6, 8].map((n) => ({ label: n + ' px' + (n === 3 ? ' (default)' : ''), type: 'radio', checked: lib.overlayStyle(cfg.overlay).ringWidth === n, click: () => setOverlay({ ringWidth: n }) })) },
       { label: 'Ring colour', submenu: [['Yellow (default)', '#ffe14a'], ['Cyan', '#2ee6ff'], ['Magenta', '#ff4fd8'], ['Lime', '#7dff4a'], ['Orange', '#ff9f1a'], ['White', '#ffffff'], ['Black', '#101010']].map(([n, c]) => ({ label: n, type: 'radio', checked: lib.overlayStyle(cfg.overlay).ringColor === c, click: () => setOverlay({ ringColor: c }) })) },
       { label: 'Outline on dots', type: 'checkbox', checked: cfg.overlay.dotOutline !== false, click: () => setOverlay({ dotOutline: cfg.overlay.dotOutline === false }) },

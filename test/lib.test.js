@@ -228,16 +228,16 @@ test('overlay: style defaults are visible at once and clamp bad values', () => {
 });
 test('overlay: migration applies the minimal preset once and never adds a tint', () => {
   const o = Object.assign({}, lib.OVERLAY_DEFAULTS, { background: 0.3, opacity: 0.5, extras: lib.extrasPreset('all') });
-  lib.migrateOverlay(o); assert.equal(o.background, 0); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 6); assert.equal(lib.extrasName(o.extras), 'minimal'); assert.equal(o.extras.mobNames, true);
-  o.extras.ring = true; o.extras.mobNames = false; o.background = 0.2; lib.migrateOverlay(o);                       // later choices are left alone
-  assert.equal(o.extras.ring, true); assert.equal(o.extras.mobNames, false); assert.equal(o.background, 0.2);
+  lib.migrateOverlay(o); assert.equal(o.background, 0); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 7); assert.equal(lib.extrasName(o.extras), 'minimal'); assert.equal(o.extras.mobNames, true);
+  o.extras.ring = true; o.extras.mobNames = false; o.extras.objects = false; o.background = 0.2; lib.migrateOverlay(o);                       // later choices are left alone
+  assert.equal(o.extras.ring, true); assert.equal(o.extras.mobNames, false); assert.equal(o.extras.objects, false); assert.equal(o.background, 0.2);
   const v4 = Object.assign({}, lib.OVERLAY_DEFAULTS, { styleVer: 4, extras: Object.assign(lib.extrasPreset('minimal'), { mobNames: false, ring: true }) });
-  lib.migrateOverlay(v4); assert.equal(v4.extras.mobNames, true); assert.equal(v4.extras.ring, true); assert.equal(v4.styleVer, 6);   // a 1.2 f9af018 config gets names once
+  lib.migrateOverlay(v4); assert.equal(v4.extras.mobNames, true); assert.equal(v4.extras.ring, true); assert.equal(v4.styleVer, 7);   // a 1.2 f9af018 config gets names once
   assert.equal(lib.OVERLAY_DEFAULTS.background, 0); assert.equal(lib.overlayStyle({}).background, 0);
 });
 test('overlay extras: presets, normalising and names', () => {
   const m = lib.overlayExtras({ extras: lib.extrasPreset('minimal') });
-  assert.deepEqual(lib.OVERLAY_EXTRA_KEYS.filter((k) => m[k]), ['hideFloors', 'mobNames', 'zoneName', 'trail', 'hint']);   // hideFloors is a filter that is on by default
+  assert.deepEqual(lib.OVERLAY_EXTRA_KEYS.filter((k) => m[k]), ['hideFloors', 'targetHi', 'targetDist', 'objUnknown', 'objGates', 'objChests', 'objPoints', 'mobNames', 'objects', 'zoneName', 'trail', 'hint']);   // hideFloors is a filter that is on by default
   assert.equal(lib.extrasName(lib.extrasPreset('none')), 'only'); assert.equal(lib.extrasName(lib.extrasPreset('all')), 'all');
   assert.equal(lib.extrasName(Object.assign(lib.extrasPreset('minimal'), { ring: true })), 'custom');
   const bad = lib.overlayExtras({ extras: { ring: 'yes', cone: 1, trail: true } });
@@ -378,4 +378,47 @@ test('click-through: the overlay has its own lock, Move mode lifts it, and it ex
   assert.equal(lib.OVERLAY_DEFAULTS.clickThrough, true);
   for (const locked of [true, false]) { const o = Object.assign({}, lib.OVERLAY_DEFAULTS, { clickThrough: false }); delete o.styleVer; o.legacyLocked = locked; lib.migrateOverlay(o); assert.equal(o.clickThrough, true); }   // old configs: once to click-through on
   const kept = Object.assign({}, lib.OVERLAY_DEFAULTS, { styleVer: 6, clickThrough: false }); lib.migrateOverlay(kept); assert.equal(kept.clickThrough, false);   // a later choice stays
+});
+
+test('target: pick from the feed, handle none, self and missing position', () => {
+  const me = { i: 1, n: 'Jon', x: 0, y: 0, z: 0 };
+  const e = [{ i: 5, n: 'Forest Hare', k: 'm', x: 3, y: 4, z: 0 }, { i: 6, n: 'Guard', k: 'n', x: 1, y: 2 }, { i: 7, n: 'Ghost', k: 'm' }];
+  assert.equal(lib.pickTarget({ me, e, target: 5 }).n, 'Forest Hare');
+  assert.equal(lib.pickTarget({ me, e, target: 6 }).k, 'n');            // NPCs count
+  assert.equal(lib.pickTarget({ me, e, target: 0 }), null);              // no target
+  assert.equal(lib.pickTarget({ me, e }), null); assert.equal(lib.pickTarget(null), null);
+  assert.equal(lib.pickTarget({ me, e, target: 99 }), null);             // not in the list (out of range, filtered)
+  assert.equal(lib.pickTarget({ me, e, target: 7 }), null);              // listed without a position
+  const self = lib.pickTarget({ me, e, target: 1 }); assert.equal(self.self, true); assert.equal(self.n, 'Jon');
+  assert.equal(lib.pickTarget({ me: { i: 1 }, e, target: 1 }), null);
+});
+test('target: mark sits on the dot inside the ring, on the rim beyond it; other floors fade but stay', () => {
+  const inside = lib.targetPlace({ x: 120, y: 100 }, 100, 100, 90, 8); assert.equal(inside.inside, true); assert.equal(inside.x, 120);
+  const out = lib.targetPlace({ x: 300, y: 100 }, 100, 100, 90, 8); assert.equal(out.inside, false); assert.ok(Math.abs(out.x - 182) < 1e-9 && Math.abs(out.y - 100) < 1e-9 && out.angle === 0);
+  const up = lib.targetPlace({ x: 100, y: -500 }, 100, 100, 90, 8); assert.ok(Math.abs(up.y - 18) < 1e-9 && Math.abs(up.angle + Math.PI / 2) < 1e-9);
+  assert.equal(lib.targetPlace({ x: 100, y: 100 }, 100, 100, 90).inside, true);
+  assert.equal(lib.targetAlpha(0, 8), 1); assert.equal(lib.targetAlpha(40, 8), 0.4); assert.ok(lib.targetAlpha(10, 8) > 0.4 && lib.targetAlpha(10, 8) < 1); assert.equal(lib.targetAlpha(40, 0), 1);
+  for (const p of ['minimal', 'none', 'all']) { assert.equal(lib.extrasPreset(p).targetHi, true); assert.equal(lib.extrasPreset(p).targetDist, true); }
+  assert.equal(lib.overlayExtras({ extras: { ring: true } }).targetHi, true);
+});
+
+test('objects: kinds from the name, per-kind switches, ??? always its own switch', () => {
+  const n = (name, k) => ({ n: name, k: k || 'n', i: 1 });
+  assert.equal(lib.objectKind(n('???', 'm')), 'unknown'); assert.equal(lib.objectKind(n('???')), 'unknown');
+  assert.equal(lib.objectKind(n('Treasure Chest')), 'chest'); assert.equal(lib.objectKind(n('Coffer')), 'chest');
+  assert.equal(lib.objectKind(n('Home Point #1')), 'point'); assert.equal(lib.objectKind(n('Ethereal Junction')), 'point'); assert.equal(lib.objectKind(n('Survival Guide')), 'point');
+  assert.equal(lib.objectKind(n('Iron Gate')), 'gate'); assert.equal(lib.objectKind(n('Door: Priming Gate')), 'gate'); assert.equal(lib.objectKind(n('Runic Lamp')), 'gate');
+  assert.equal(lib.objectKind(n('Cid')), 'npc');
+  assert.equal(lib.objectKind(n('Goblin Smithy', 'm')), null); assert.equal(lib.objectKind(n('Jon', 'c')), null); assert.equal(lib.objectKind(null), null);
+  const x = lib.overlayExtras({ extras: lib.extrasPreset('minimal') });
+  assert.equal(lib.objectShown('unknown', x), true); assert.equal(lib.objectShown('gate', x), true); assert.equal(lib.objectShown('chest', x), true); assert.equal(lib.objectShown('npc', x), false);
+  assert.equal(lib.objectShown('gate', Object.assign({}, x, { objGates: false })), false); assert.equal(lib.objectShown('chest', Object.assign({}, x, { objects: false })), false);
+  assert.equal(lib.objectShown('unknown', Object.assign({}, x, { objects: false })), true);       // ??? has its own switch
+  assert.equal(lib.objectShown('unknown', Object.assign({}, x, { objUnknown: false })), false);
+  assert.equal(lib.extrasPreset('none').objects, false); assert.equal(lib.extrasPreset('minimal').objects, true);
+});
+test('marker strength: large markers by default, sizes and text size clamp', () => {
+  const d = lib.overlayStyle({}); assert.equal(d.blip, 1.4); assert.equal(d.textSize, 13);
+  assert.equal(lib.overlayStyle({ markerSize: 'small' }).blip, 1); assert.equal(lib.overlayStyle({ markerSize: 'medium' }).blip, 1.2); assert.equal(lib.overlayStyle({ markerSize: 'bogus' }).blip, 1.4);
+  assert.equal(lib.overlayStyle({ textSize: 99 }).textSize, 22); assert.equal(lib.overlayStyle({ textSize: 2 }).textSize, 10);
 });
