@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 (draft, not tagged)
+## 1.2.0-test1 (test release)
 
 Overlay radar: visible when locked, centred on you, and trigger rules. Everything is off or unchanged for the mini radar and the big map.
 
