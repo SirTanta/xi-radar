@@ -279,8 +279,8 @@ const nmMatchList = (list) => list.map((s) => s.toLowerCase());
 // ---------------------------------------------------------------- overlay (1.2.0)
 // Look and placement of the see-through overlay radar. All pure, so the tests cover them.
 // Overlay extras: everything the overlay can draw besides the monster and ??? dots. All Off in the minimal preset (the default).
-const OVERLAY_EXTRA_KEYS = ['hideFloors', 'floorSpecial', 'zoneName', 'trail', 'hint', 'ring', 'ring2', 'ranges', 'cone', 'compass', 'info', 'myHP', 'badge', 'npcs', 'players', 'party', 'nms', 'labels', 'targetLine', 'grid', 'clock', 'coords', 'scale', 'timers', 'markers', 'map'];
-const MINIMAL_ON = ['zoneName', 'trail', 'hint'];
+const OVERLAY_EXTRA_KEYS = ['hideFloors', 'floorSpecial', 'mobNames', 'mobLevel', 'zoneName', 'trail', 'hint', 'ring', 'ring2', 'ranges', 'cone', 'compass', 'info', 'myHP', 'badge', 'npcs', 'players', 'party', 'nms', 'labels', 'targetLine', 'grid', 'clock', 'coords', 'scale', 'timers', 'markers', 'map'];
+const MINIMAL_ON = ['mobNames', 'zoneName', 'trail', 'hint'];
 // filters, not drawn parts: presets leave them alone. hideFloors (monsters above or below you are hidden) is on, floorSpecial (still show NMs and ??? on other floors) is off.
 const EXTRA_FILTERS = { hideFloors: true, floorSpecial: false };                 // the default preset: monsters and ??? dots plus zone name, walk trail and the re-center hint
 // presets: 'only' = just monsters and ???, 'minimal' = monsters, ???, zone name, trail, re-center hint (default), 'all' = every extra
@@ -294,7 +294,7 @@ const extrasName = (x) => { for (const n of ['only', 'minimal', 'all']) { const 
 const OVERLAY_DEFAULTS = {
   on: false, x: 300, y: 200, w: 360, h: 360, range: 60, opacity: 0.95, mapOpacity: 0, background: 0, timers: true, names: true, info: true,
   ringWidth: 3, ringColor: '#ffe14a', dotOutline: true, labelShadow: true, lockBadge: true,
-  rotate: true, extras: extrasPreset('minimal'), software: false, floorRange: 8, floorAxis: 'z', centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
+  rotate: true, extras: extrasPreset('minimal'), software: false, maxNames: 12, floorRange: 8, floorAxis: 'z', centerOnMe: true, followGame: false, gameTitle: 'FINAL FANTASY XI', offsetX: 0, offsetY: 0,
 };
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 function overlayStyle(o) {
@@ -311,9 +311,12 @@ function overlayStyle(o) {
 // Marks a config as seen by 1.2. The dark tint stays whatever the user chose (default Off): nothing grey is ever added to an old config.
 function migrateOverlay(o) {
   if (!o || typeof o !== 'object') return o;
-  if ((Number(o.styleVer) || 0) < 4) {                      // once: the minimal preset (monsters and ??? only). Later toggles are never overridden.
+  if ((Number(o.styleVer) || 0) < 5) {                      // 5: monster names on (once)
+    if ((Number(o.styleVer) || 0) < 4) {                      // once: the minimal preset (monsters and ??? only). Later toggles are never overridden.
     if (!(Number(o.opacity) >= 0.8)) o.opacity = OVERLAY_DEFAULTS.opacity;
-    o.extras = extrasPreset('minimal'); o.background = 0; o.styleVer = 4;
+    o.extras = extrasPreset('minimal'); o.background = 0;
+    }
+    o.extras = Object.assign({}, overlayExtras(o), { mobNames: true }); o.styleVer = 5;
   }
   return o;
 }
@@ -338,6 +341,19 @@ function floorAlpha(dz, range) {
   range = Number(range); if (!(range > 0) || !isNum(dz)) return 1;
   const d = Math.abs(dz), band = clamp(range * 0.5, 2, 6);
   return d <= range ? 1 : (d >= range + band ? 0 : 1 - (d - range) / band);
+}
+// Monster names on the overlay. Truncate to maxChars with an ellipsis; level tag optional.
+function truncName(name, maxChars) {
+  name = String(name == null ? '' : name).replace(/\s+/g, ' ').trim(); maxChars = Math.max(4, Math.round(Number(maxChars) || 18));
+  return name.length <= maxChars ? name : name.slice(0, maxChars - 1).trimEnd() + '\u2026';
+}
+// Which names to draw: items { id, dist, must }. must (targeted, NM, ???) are always kept; of the rest the max nearest. max 0 = no names beyond the must ones.
+function pickNames(items, max) {
+  const keep = new Set(), rest = [];
+  for (const it of items || []) { if (!it) continue; if (it.must) keep.add(it.id); else rest.push(it); }
+  rest.sort((p, q) => (numOr(p.dist, 1e9) - numOr(q.dist, 1e9)) || (p.id < q.id ? -1 : 1));
+  for (const it of rest.slice(0, Math.max(0, Math.round(numOr(Number(max), 12))))) keep.add(it.id);
+  return keep;
 }
 // Overlay watchdog. st = what the main process can read about the overlay window; returns the list of repairs to make ([] = healthy).
 // 'recreate' means the window is gone (closed, destroyed, or its renderer died), anything else is a light repair on the live window.
@@ -415,5 +431,5 @@ module.exports = {
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,
   toastMs, refreshMs, frameMs, textRendering, lerpAngle, prepSmooth,
   parseNMText, serializeNM, nmMatchList,
-  OVERLAY_DEFAULTS, vertDelta, floorAlpha, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
+  OVERLAY_DEFAULTS, truncName, pickNames, vertDelta, floorAlpha, overlayRepairs, overlayLogLine, OVERLAY_LOG_MAX, recreateAllowed, OVERLAY_EXTRA_KEYS, extrasPreset, overlayExtras, extrasName, facingRotation, rotatePoint, compassAngle, migrateOverlay, overlayStyle, ringHalo, centerOverlay, parseGameRect, RULE_TYPES, tokenHit, normalizeRule, ruleHit,
 };

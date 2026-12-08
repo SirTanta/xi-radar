@@ -339,9 +339,32 @@ function drawEntities(project, R, big) {
     ctx.globalAlpha = 1;
     if (drawn && feed.target && e.i === feed.target) tgt = p;
   }
+  if (ovx && ovx.mobNames) drawMobNames(vis, nm);
   if (!ovx || ovx.timers) { const liveIdx = new Set(); for (const e of list) if (e && e.s !== 2 && e.s !== 3) liveIdx.add(e.i); drawCamped(project, liveIdx); }
   if (tgt && (ovx ? ovx.targetLine : cfg.targetLine)) { const mp = project(num(feed.me.x), num(feed.me.y)); if (mp) { ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(mp.x, mp.y); ctx.lineTo(tgt.x, tgt.y); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.restore(); } }
   if (tgt && (!ovx || ovx.targetLine)) { ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+}
+// overlay monster names: small outlined text next to the dot, upright, coloured like the dot; the nearest few plus target / NM / ???
+function drawMobNames(vis, nm) {
+  const max = Number((cfg.overlay || {}).maxNames); const items = [], by = new Map();
+  for (const v of vis) {
+    const e = v.e, name = e.n || '', unk = name.slice(0, 3) === '???';
+    if (e.k !== 'm' && !unk) continue;
+    const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm);
+    if (!muteLabels && (unk || v.hi || (isNM && ovx.nms))) continue;     // the normal drawing already labelled this one
+    const dist = Math.hypot(num(e.x) - num(feed.me.x), num(e.y) - num(feed.me.y));
+    items.push({ id: e.i, dist, must: unk || isNM || e.i === feed.target }); by.set(e.i, { v, unk, isNM });
+  }
+  const keep = lib.pickNames(items, isNaN(max) ? 12 : max), saved = muteLabels; muteLabels = false;
+  for (const it of items) {
+    if (!keep.has(it.id)) continue;
+    const { v, unk, isNM } = by.get(it.id), e = v.e, name = e.n || '', fl = zflags[name];
+    let txt = unk ? '???' : lib.truncName(name, 18), col = e.s === 1 ? '#ff9a4a' : (fl && fl.a ? '#ffc060' : '#ff9d9d');
+    if (unk) col = '#ffe27a'; else if (isNM) col = '#ff9ccd'; else if (v.hi) col = v.hi.color;
+    if (!unk && ovx.mobLevel) { const lv = lib.fmtLevel(lib.findMob(zmobs, e)); if (lv) txt += ' ' + lv; }
+    ctx.globalAlpha = v.fa * (e.srv ? 0.6 : 1); label(txt, v.p.x + 8, v.p.y, col);
+  }
+  ctx.globalAlpha = 1; muteLabels = saved;
 }
 function drawCone(x, y, ang, len) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, len);

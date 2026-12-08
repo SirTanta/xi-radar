@@ -228,14 +228,16 @@ test('overlay: style defaults are visible at once and clamp bad values', () => {
 });
 test('overlay: migration applies the minimal preset once and never adds a tint', () => {
   const o = Object.assign({}, lib.OVERLAY_DEFAULTS, { background: 0.3, opacity: 0.5, extras: lib.extrasPreset('all') });
-  lib.migrateOverlay(o); assert.equal(o.background, 0); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 4); assert.equal(lib.extrasName(o.extras), 'minimal');
-  o.extras.ring = true; o.background = 0.2; lib.migrateOverlay(o);                       // later choices are left alone
-  assert.equal(o.extras.ring, true); assert.equal(o.background, 0.2);
+  lib.migrateOverlay(o); assert.equal(o.background, 0); assert.equal(o.opacity, 0.95); assert.equal(o.styleVer, 5); assert.equal(lib.extrasName(o.extras), 'minimal'); assert.equal(o.extras.mobNames, true);
+  o.extras.ring = true; o.extras.mobNames = false; o.background = 0.2; lib.migrateOverlay(o);                       // later choices are left alone
+  assert.equal(o.extras.ring, true); assert.equal(o.extras.mobNames, false); assert.equal(o.background, 0.2);
+  const v4 = Object.assign({}, lib.OVERLAY_DEFAULTS, { styleVer: 4, extras: Object.assign(lib.extrasPreset('minimal'), { mobNames: false, ring: true }) });
+  lib.migrateOverlay(v4); assert.equal(v4.extras.mobNames, true); assert.equal(v4.extras.ring, true); assert.equal(v4.styleVer, 5);   // a 1.2 f9af018 config gets names once
   assert.equal(lib.OVERLAY_DEFAULTS.background, 0); assert.equal(lib.overlayStyle({}).background, 0);
 });
 test('overlay extras: presets, normalising and names', () => {
   const m = lib.overlayExtras({ extras: lib.extrasPreset('minimal') });
-  assert.deepEqual(lib.OVERLAY_EXTRA_KEYS.filter((k) => m[k]), ['hideFloors', 'zoneName', 'trail', 'hint']);   // hideFloors is a filter that is on by default
+  assert.deepEqual(lib.OVERLAY_EXTRA_KEYS.filter((k) => m[k]), ['hideFloors', 'mobNames', 'zoneName', 'trail', 'hint']);   // hideFloors is a filter that is on by default
   assert.equal(lib.extrasName(lib.extrasPreset('none')), 'only'); assert.equal(lib.extrasName(lib.extrasPreset('all')), 'all');
   assert.equal(lib.extrasName(Object.assign(lib.extrasPreset('minimal'), { ring: true })), 'custom');
   const bad = lib.overlayExtras({ extras: { ring: 'yes', cone: 1, trail: true } });
@@ -353,4 +355,15 @@ test('floors: presets keep the filters, extras default hideFloors on and floorSp
   assert.equal(lib.overlayExtras({ extras: { hideFloors: false } }).hideFloors, false);
   assert.equal(lib.extrasName(Object.assign(lib.extrasPreset('minimal'), { hideFloors: false })), 'minimal');   // the filters do not change the preset name
   assert.equal(lib.OVERLAY_DEFAULTS.floorRange, 8);
+});
+
+test('names: truncation and declutter', () => {
+  assert.equal(lib.truncName('Goblin Smithy', 18), 'Goblin Smithy'); assert.equal(lib.truncName('Very Long Monster Name Indeed', 12), 'Very Long M\u2026'); assert.equal(lib.truncName('  a   b ', 18), 'a b'); assert.equal(lib.truncName(null), '');
+  assert.equal(lib.truncName('abcdefgh', 2).length <= 4, true);
+  const items = [{ id: 1, dist: 30 }, { id: 2, dist: 5 }, { id: 3, dist: 12 }, { id: 4, dist: 50, must: true }, { id: 5, dist: 1 }];
+  assert.deepEqual([...lib.pickNames(items, 2)].sort(), [2, 4, 5]);                    // the two nearest plus the must one
+  assert.deepEqual([...lib.pickNames(items, 0)], [4]);
+  assert.equal(lib.pickNames(items, 99).size, 5); assert.equal(lib.pickNames([], 5).size, 0); assert.equal(lib.pickNames(null, 5).size, 0);
+  assert.equal(lib.pickNames([{ id: 'a', dist: 3 }, { id: 'b', dist: 3 }], 1).has('a'), true);   // ties are stable
+  assert.equal(lib.OVERLAY_DEFAULTS.maxNames, 12); assert.equal(lib.extrasPreset('minimal').mobNames, true); assert.equal(lib.extrasPreset('none').mobNames, false);
 });
