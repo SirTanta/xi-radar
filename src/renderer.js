@@ -830,6 +830,8 @@ function drawBig(W, H) {
   if (found && found.key !== view.key) loadView(found.key);
   const z = Math.max(ZMIN, Math.min(ZMAX, (cfg && cfg.bigZoom) || 1)), sc = side / 512 * z, half = 256 / z;
   if (found) {
+    // auto re-centre (Jon 12/08): a few seconds after the last wheel step or drag the view goes back to following you; it can be turned off in the menu
+    if (!view.follow && !view.browse && live && cfg && cfg.autoRecentre !== false && !(pan && pan.moved) && view.userAt && Date.now() - view.userAt >= 1000 * Math.max(1, Number(cfg.autoRecentreSec) || 3)) { setFollow(true); view.userAt = 0; }
     if (view.follow && live && !view.browse) { const pp = toPic(found.d, mx, my); view.cu = pp.u; view.cv = pp.v; }
     view.cu = Math.max(half, Math.min(512 - half, view.cu)); view.cv = Math.max(half, Math.min(512 - half, view.cv));
   }
@@ -1161,7 +1163,7 @@ if (mode === 'big') {
       if (!(e.buttons & 1)) { pan = null; return; }
       const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
       if (!pan.moved && Math.hypot(dx, dy) > 3) { pan.moved = true; view.follow = false; syncFollow(); }
-      if (pan.moved) { view.cu = pan.cu - dx / view.sc; view.cv = pan.cv - dy / view.sc; }
+      if (pan.moved) { view.cu = pan.cu - dx / view.sc; view.cv = pan.cv - dy / view.sc; view.userAt = Date.now(); }
     } else { const c = cornerAt(e); document.body.style.cursor = c === 'br' ? 'nwse-resize' : (c === 'bl' ? 'nesw-resize' : ''); }
   });
   window.addEventListener('mouseup', () => { if (rs) { rs = null; ipcRenderer.send('bigres', { t: 'end' }); } if (drag) { drag = null; ipcRenderer.send('bmoved'); } if (pan && pan.moved) saveView(); pan = null; });
@@ -1186,6 +1188,7 @@ if (mode === 'big') {
     if (!cfg) return;
     // zoom toward the mouse: in follow mode the first wheel step switches to free look so the spot under the mouse stays put
     if (view.found && view.follow && !view.browse && view.mouse) { view.follow = false; syncFollow(); }
+    view.userAt = Date.now();
     const m = view.mouse || { x: view.side / 2, y: view.side / 2 };
     setZoomAt((cfg.bigZoom || 1) * (e.deltaY < 0 ? 1.2 : 1 / 1.2), m.x, m.y);
   });
