@@ -56,6 +56,7 @@ try {
 // sanity (also run again after a settings profile is loaded)
 const n = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
 function sanitizeAll() {
+cfg.showMini = false;                                   // the round radar window is disabled: the map window is the radar (old configs and profiles may still ask for it)
 cfg.mini.size = Math.max(160, Math.min(800, n(cfg.mini.size, 300)));
 if (!Array.isArray(cfg.hunt)) cfg.hunt = [];
 cfg.hunt = cfg.hunt.map((h) => (typeof h === 'string' ? { name: h } : h)).filter((h) => h && typeof h.name === 'string' && h.name.trim());
@@ -744,7 +745,7 @@ function makeTray() {
   if (tray) return;
   try {
     const { Tray, nativeImage } = require('electron');
-    const img = nativeImage.createFromPath(path.join(__dirname, 'legend.png')).resize({ width: 16, height: 16 });
+    const img = nativeImage.createFromPath(path.join(__dirname, 'tray.png')).resize({ width: 16, height: 16 });
     tray = new Tray(img); tray.setToolTip('XI Radar');
     const build = () => Menu.buildFromTemplate([
       { label: 'Overlay click-through', type: 'checkbox', checked: cfg.overlay.clickThrough !== false, click: () => setOverlayClickThrough(cfg.overlay.clickThrough === false) },
@@ -822,7 +823,6 @@ ipcMain.on('cfg:set', (e, d) => {
 ipcMain.on('tod:remove', (e, d) => { if (d && cfg.tod && cfg.tod[d.zone]) { delete cfg.tod[d.zone][d.i]; save(); pushCfg(); } });
 ipcMain.on('tod:clear', (e, d) => { if (!cfg.tod) return; if (d && d.zone != null) delete cfg.tod[d.zone]; else cfg.tod = {}; save(); pushCfg(); });
 ipcMain.on('hunt:clear', () => { cfg.hunt = []; save(); pushCfg(); });
-function toggleMini() { if (mini && !mini.isDestroyed()) mini.close(); else { cfg.showMini = true; save(); createMini(); } }
 function toggleLock() { cfg.locked = !cfg.locked; save(); applyLock(); }
 function rememberZoom() { if (lastZone == null) return; if (!cfg.zoneZoom || typeof cfg.zoneZoom !== 'object') cfg.zoneZoom = {}; cfg.zoneZoom[lastZone] = { z: cfg.zoom, b: cfg.bigZoom }; }
 function setZoom(z) { cfg.zoom = Math.max(0.25, Math.min(8, z)); rememberZoom(); save(); pushCfg(); }
@@ -842,7 +842,7 @@ ipcMain.on('moved', () => {
   setMiniBounds(onScreen(Object.assign(miniBounds(), {})));
   save();
 });
-ipcMain.on('bar', (e, what) => { if (what === 'lock') toggleLock(); else if (what === 'big') toggleBig(); else if (what === 'mini') toggleMini(); else if (what === 'hunt') toggleHunt();
+ipcMain.on('bar', (e, what) => { if (what === 'lock') toggleLock(); else if (what === 'big') toggleBig(); else if (what === 'hunt') toggleHunt();
   else if (what === 'opdown' || what === 'opup') { cfg.bigOpacity = Math.max(0.2, Math.min(1, Math.round((cfg.bigOpacity + (what === 'opup' ? 0.1 : -0.1)) * 100) / 100)); save(); pushCfg(); }
   else if (what === '__none') {} else if (what === 'rotate') { cfg.rotate = !cfg.rotate; save(); pushCfg(); } else if (what === 'quit') app.quit(); });
 ipcMain.on('bigzoomset', (e, v) => { cfg.bigZoom = Math.max(1, Math.min(6, Number(v) || 1)); rememberZoom(); save(); pushCfg(); });
@@ -946,7 +946,6 @@ ipcMain.on('menu', (e, info) => {
 function menuTemplate(info, win) {
   const isBig = win === big;
   const set = (k) => () => { cfg[k] = !cfg[k]; save(); pushCfg(); };
-  const size = (label, s) => ({ label, type: 'radio', checked: cfg.mini.size === s, click: () => setSize(s) });
   const opKey = isBig ? 'bigOpacity' : 'opacity';
   const op = (label, o) => ({ label, type: 'radio', checked: Math.abs(cfg[opKey] - o) < 0.01, click: () => { cfg[opKey] = o; save(); pushCfg(); } });
   return [
@@ -1081,15 +1080,10 @@ function menuTemplate(info, win) {
       ...(cfg.hunt.length ? [{ type: 'separator' }, { label: 'Clear all', click: () => { cfg.hunt = []; save(); pushCfg(); } }] : [{ label: '(empty: target a monster, then Add)', enabled: false }]),
     ] },
     { type: 'separator' },
-    { label: 'Zoom in', click: () => setZoom(cfg.zoom * 1.25) },
-    { label: 'Zoom out', click: () => setZoom(cfg.zoom / 1.25) },
-    { label: 'Reset zoom', click: () => setZoom(1) },
     { label: 'Map size', submenu: [['Small', 360], ['Medium', 520], ['Large', 720], ['Huge', 960]].map(([l, s]) => ({ label: l, type: 'radio', checked: cfg.bigSide === s, click: () => setBigSide(s) })) },
-    { label: 'Round radar size', submenu: [size('Small', 220), size('Medium', 300), size('Large', 380), size('Huge', 480)] },
     { label: isBig ? 'Map opacity    (Ctrl + wheel)' : 'Radar opacity', submenu: [op('100%', 1), op('85%', 0.85), op('70%', 0.7), op('55%', 0.55), op('40%', 0.4), op('25%', 0.25)] },
     { label: 'Reset map zoom', click: () => { cfg.bigZoom = 1; save(); pushCfg(); } },
     { label: 'Show / hide map    Ctrl+Alt+M', click: toggleBig },
-    { label: 'Show round radar too', type: 'checkbox', checked: !!(mini && !mini.isDestroyed()), click: toggleMini },
     { type: 'separator' },
     { label: 'Open config folder', click: () => shell.showItemInFolder(cfgPath) },
     { label: 'Quit', click: () => app.quit() },

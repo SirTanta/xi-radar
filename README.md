@@ -77,6 +77,8 @@ Version 1.2.0-test1. Please report problems as [issues](https://github.com/SirTa
 
 ## Credits
 
+FINAL FANTASY XI and its map artwork are (c) SQUARE ENIX CO., LTD.
+
 AP Radar was written by Apnea. XI Radar began as a replacement for AP Radar 3 and keeps its spirit and many of its features. The map pictures in the map packs come from AP Radar's map set and from the game's own files, and belong to their original authors. NM data and calibrations were imported from AP Radar 3. See [MAPPY_AND_AP_IMPORT_NOTES.md](MAPPY_AND_AP_IMPORT_NOTES.md) and [AP_RADAR3_PARITY.md](AP_RADAR3_PARITY.md).
 
 ## For developers
