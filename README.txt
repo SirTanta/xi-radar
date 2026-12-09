@@ -9,7 +9,7 @@ INSTALLING
      XI-Radar-maps-special-sets.zip optional alternative map versions (Limbus, Sacrarium, ships, labeled)
 3. The feed folder holds radarfeed.lua, only for the older addon feed; the XI Helper plugin feed needs nothing.
 
-An FFXIV style round minimap for XI Forever Offline. It floats on top of the game and shows
+A map radar for XI Forever Offline. It floats on top of the game and shows
 your position on the zone map, your party, monsters, NPCs, NMs and ??? spots. It replaces AP Radar.
 
 STARTING IT
@@ -22,16 +22,16 @@ STARTING IT
    Start order does not matter. Before the game is up the radar says "Waiting for the game...".
    If the game stops sending (closed, zoning) it keeps the last picture and says "paused".
 
-MOUSE (mini radar)
-  Left drag     move the radar
+MOUSE (map window)
+  Left drag     look around the map (when zoomed in)
   Mouse wheel   zoom in / out
-  Right click   menu: lock, rotate, show monsters / NPCs / names, zoom, size, opacity,
-                big map window, open config folder, quit
+  Title bar     move the window (or Shift + drag)
+  Right click   menu: lock, show monsters / NPCs / names, size, opacity, overlay, open config folder, quit
 
 SHORTCUTS (work while the game has focus)
-  Ctrl+Alt+L    lock / unlock. Locked = click-through, clicks go to the game.
-  Ctrl+Alt+R    rotate with facing on / off (off = north up)
-  Ctrl+Alt+M    big zone map window on / off
+  Ctrl+Alt+Shift+L  lock / unlock the map window. Locked = click-through, clicks go to the game.
+  Ctrl+Alt+L        overlay move mode
+  Ctrl+Alt+M        map window on / off
   Stuck locked? Start XI Radar.exe again: it unlocks the running radar.
 
 LEGEND
@@ -46,8 +46,8 @@ SETTINGS: config.json (in this folder, created on first run)
   Close XI Radar before editing it by hand. Windows paths need double backslashes.
   "feed"  where radarfeed writes feed.json
   "maps"  folder with the zone map PNGs (AP Radar map set, named like 64_0.png)
-  "mini"  radar position and size, "big" map window position and size
-  "zoom", "rotate", "locked", "opacity", "showNPC", "showMobs", "showNames"
+  "big"   map window position and size
+  "locked", "opacity", "showNPC", "showMobs", "showNames"
   Delete config.json to go back to defaults.
 
 IF YOUR INSTALL MOVES
@@ -114,7 +114,7 @@ VERSION 1.1.0 (server feed; 1.0.0 was 2026-11-21, notes in CHANGELOG.md and AP_R
   "hide target info while engaged", lamp state. With the old addon those switch themselves off, nothing breaks.
   Info panel and objects
     Target and player info panel   box on the map and overlay: job / HP / MP / TP, target level, HP, distance,
-                                   NM, aggro / link / sight / sound, respawn. The round radar shows it as one line.
+                                   NM, aggro / link / sight / sound, respawn.
     Hide target info while engaged, Hide objects and doors, Keep lamps and show lit / unlit (Nyzul Isle).
   Custom ranges     ranges.json (next to config.json) is a table of rings: name, yalms, colour. Tick the ones you
                     want (Melee, Spell range, Ranged attack, Songs...). "Edit the range table" opens it, "Reload" applies it.
@@ -134,3 +134,7 @@ VERSION 1.1.0 (server feed; 1.0.0 was 2026-11-21, notes in CHANGELOG.md and AP_R
                     exact time of death and respawn timers from the server (Hunt > Timers shows "server"), placeholders of a hunted NM
                     zone-wide. Out of range monsters are drawn fainter. Off by default. Server feed options: what to use, which file.
   Command line: "XI Radar.exe" --app-version prints the version. --data-dir=<folder> keeps config and lists elsewhere.
+
+CREDITS
+FINAL FANTASY XI and its map artwork are (c) SQUARE ENIX CO., LTD.
+AP Radar was written by Apnea. XI Radar is a fan project, not affiliated with Apnea or Square Enix.

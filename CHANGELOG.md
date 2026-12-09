@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0-test2 (test release)
+## 1.2.0-test3 (not released)
 
 Objects and data: the radar now knows what a thing IS from the server's own data, instead of guessing from its name. Generated from XI: Forever Offline server v0.4.16 (commit ed9ccbd), 2026-12-08.
 
@@ -17,9 +17,16 @@ Objects and data: the radar now knows what a thing IS from the server's own data
 - `phdata.json`: 128 NMs added and 1 changed from the server's `-- Note: PH for` lines and `phList` tables; the 30 NMs the server no longer defines are kept (65 zones / 136 NMs before, 70 / 264 now).
 - `mapdefs.json` zone names: 7 empty names filled from the server zone list. Existing names are kept (3 differ from the server's folder names and are only reported). Map pictures, rectangles and the AP Radar alias table come from the game client's files, not the server, and are unchanged.
 - `hideObjects` also hides doors and gates the server data names, not only names that contain "door" or "gate".
+- Removed "Rotate with facing" (menu and Ctrl+Alt+R): it only turned the removed round radar. The overlay keeps its own rotate setting.
 
 ### Not changed
 - Nothing in an existing config.json breaks: the new settings default on load. An install without `identdata.json` or `mobdata.json` falls back to the old name rules.
+
+## 1.2.0-test2 (test release)
+
+- Fixed: mouse wheel zoom and map dragging froze the map (auto re-centre error).
+- The round radar window is disabled; the map window is the radar. Its button and menu entries are gone.
+- Auto re-centre after zooming or looking around (menu option, on by default).
 
 ## 1.2.0-test1 (test release)
 
