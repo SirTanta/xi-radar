@@ -9,7 +9,7 @@ INSTALLING
      XI-Radar-maps-special-sets.zip optional alternative map versions (Limbus, Sacrarium, ships, labeled)
 3. The feed folder holds radarfeed.lua, only for the older addon feed; the XI Helper plugin feed needs nothing.
 
-An FFXIV style round minimap for XI Forever Offline. It floats on top of the game and shows
+A map radar for XI Forever Offline. It floats on top of the game and shows
 your position on the zone map, your party, monsters, NPCs, NMs and ??? spots. It replaces AP Radar.
 
 STARTING IT
@@ -134,3 +134,7 @@ VERSION 1.1.0 (server feed; 1.0.0 was 2026-11-21, notes in CHANGELOG.md and AP_R
                     exact time of death and respawn timers from the server (Hunt > Timers shows "server"), placeholders of a hunted NM
                     zone-wide. Out of range monsters are drawn fainter. Off by default. Server feed options: what to use, which file.
   Command line: "XI Radar.exe" --app-version prints the version. --data-dir=<folder> keeps config and lists elsewhere.
+
+CREDITS
+FINAL FANTASY XI and its map artwork are (c) SQUARE ENIX CO., LTD.
+AP Radar was written by Apnea. XI Radar is a fan project, not affiliated with Apnea or Square Enix.

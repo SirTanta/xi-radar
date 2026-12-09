@@ -617,6 +617,7 @@ function flagText(me) {
 }
 // big map view state (Mappy style): follow you, or free look after a drag / double click / browsing another map
 const view = { follow: true, cu: 256, cv: 256, browse: null, mouse: null, side: 0, sc: 1, found: null, zone: null, live: false, unproject: null, key: null, btn: null };
+let pan = null;                                        // a map drag in progress; drawBig reads it, so it lives out here
 const ZMIN = 1, ZMAX = 6;                              // 1 = whole 512 px map in the window, 6 = about 85 x 85 map px (the AP maps are only 512 px)
 // pan / zoom / follow remembered per floor map (cfg.bigView[key]), saved shortly after the last change
 let viewSaveT = null;
@@ -1138,7 +1139,7 @@ if (mode === 'mini') {
 if (mode === 'big') {
   // Mappy style: left drag pans the map (free look), wheel zooms at the mouse, double click centres there,
   // Follow button / menu re-centres on you. Shift + drag (or the title bar) moves the window, bottom corners resize.
-  const G = 22; let rs = null, drag = null, pan = null;
+  const G = 22; let rs = null, drag = null;
   const cornerAt = (e) => { const W = window.innerWidth, H = window.innerHeight; if (e.clientY < H - G) return null; if (e.clientX >= W - G) return 'br'; if (e.clientX <= G) return 'bl'; return null; };
   const inPanel = (e) => panel && panel.style.display === 'block' && panel.contains(e.target);
   canvas.addEventListener('mousedown', (e) => {
