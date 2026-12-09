@@ -6,7 +6,7 @@ XI Radar is a fan project built on the ideas of AP Radar. It is not made by or a
 
 ## Install
 
-1. Download `XI-Radar-1.2.0-test1-full.zip` from [Releases](https://github.com/SirTanta/xi-radar/releases) and unzip it somewhere (not inside Program Files).
+1. Download `XI-Radar-1.2.0-test2-full.zip` from [Releases](https://github.com/SirTanta/xi-radar/releases) and unzip it somewhere (not inside Program Files).
 2. Download the map packs you want from the same release and unzip them **into the same folder**, so a `maps` folder sits next to `XI Radar.exe`:
    - `XI-Radar-maps-main.zip` (the main zone maps)
    - `XI-Radar-maps-native.zip` (maps read from the game files)
@@ -15,7 +15,7 @@ XI Radar is a fan project built on the ideas of AP Radar. It is not made by or a
 
 The live data comes from the XI Helper plugin that your Ashita startup script loads. There is nothing else to install. Every shortcut and setting is in [README.txt](README.txt).
 
-**Main shortcuts:** Ctrl+Alt+L lock or unlock, Ctrl+Alt+R rotate with facing, Ctrl+Alt+M big map, Ctrl+Alt+H hunt window, Ctrl+Alt+O overlay on or off, Ctrl+Alt+K reset the overlay.
+**Main shortcuts:** Ctrl+Alt+Shift+L lock or unlock the map, Ctrl+Alt+L move the overlay, Ctrl+Alt+M map window, Ctrl+Alt+H hunt window, Ctrl+Alt+O overlay on or off, Ctrl+Alt+K reset the overlay.
 
 ## Everything it has
 
@@ -31,18 +31,13 @@ The live data comes from the XI Helper plugin that your Ashita startup script lo
 - Presets for what to show, tray icon and menu, a Reset overlay key, and a banner when another program owns a hotkey
 - Hides when the game is not the active window (optional)
 
-### Mini radar
-- Round minimap: you and your facing, party, alliance, other players, monsters, NPCs, pets, NMs, ??? spots
-- Colour per state (in combat, NM, hunted, camped), a ring on your current target, and "casting" or "using" text under monsters
-- Rotate with facing or north up; zoom, size and opacity; per-zone zoom memory
-- Vana'diel clock, day and night, and time in the zone
-
 ### Big map
 - Mappy-style: drag to look around, wheel to zoom toward the mouse (1x to 6x), follow you with one key, per-floor memory of pan and zoom
 - Zone and floor browser with search by name or number, and recent zones
 - Grid squares (like H-7), your X Y Z, the point under the mouse, and your HP, MP and TP in the status bar
 - Flags with distance and arrow, and your own markers (8 icons, 8 colours) per zone and floor
 - Camp spots, movement trail, FFXI grid, visible range ring, map legend
+- Colour per state (in combat, NM, hunted, camped), a ring on your current target, and the Vana'diel clock
 
 ### Hunting and camping
 - Hunt window: click a name to hunt every spawn of it, or just one spawn number
