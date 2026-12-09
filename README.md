@@ -4,6 +4,16 @@
 
 XI Radar is a fan project built on the ideas of AP Radar. It is not made by or affiliated with Apnea or Square Enix.
 
+## Screenshots
+
+The overlay on the game, marking your target in a fight:
+
+![XI Radar overlay over a party fight, with the target highlighted](docs/images/overlay.webp)
+
+| Map window | Hunt window |
+|---|---|
+| ![Big map of Eastern Altepa Desert with monsters, NMs and walk trail](docs/images/map.webp) | ![Hunt window listing monsters in Rolanberry Fields](docs/images/hunt.png) |
+
 ## Install
 
 1. Download `XI-Radar-1.2.0-test3-full.zip` from [Releases](https://github.com/SirTanta/xi-radar/releases) and unzip it somewhere (not inside Program Files).
