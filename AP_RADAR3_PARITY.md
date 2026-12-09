@@ -13,7 +13,7 @@ Totals (1.0.0): 45 done, 3 partial, 2 not possible without more game data, 10 sk
 | Disable topmost / hide when FFXI not focused | no | yes | Right click > Hide radar windows when FFXI is not the active window (PowerShell foreground watcher, process names in config gameProcs) | done (untested live) |
 | Transparency / map opacity | yes | yes | radar opacity, map opacity (Ctrl+wheel), overlay opacity, fade when mouse away | done |
 | Zoom, Page Up/Down, Home reset | wheel | yes | wheel zooms at the cursor, + / - / 0 keys, Home/Space/double click re-centre, zoom kept per floor | done |
-| Rotate with facing | yes | yes | Ctrl+Alt+R | done |
+| Rotate with facing | yes | yes | Overlay only (Overlay settings) | done |
 | Compass | yes | yes | N/E/S/W on mini, N on big and overlay | done |
 | Show Position / Map Coordinates | XYZ | yes | XYZ plus FFXI grid square (H-7) for you and for the mouse cursor | done |
 | Show my pointer (facing cone) | yes | yes |  | done |

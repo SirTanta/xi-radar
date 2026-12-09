@@ -1,49 +1,115 @@
-Moogle
 Aa Nawu the Thunderblade
+Aa Xalmo the Savage
 Aa'Nyu Dismantler
+AaBho Slashburner
+Abas
+Abatwa
 Abhac
 Absolute Virtue
+Abununnu
 Abyss Sahagin
+Abyssdiver
 Abyssdweller Jhabdebb
+Abyssic Cluster
+Academics
 Ace of Batons
 Ace of Coins
 Ace of Cups
 Ace of Swords
+Achamoth
+Achamothcampa
+Acolnahuacatl
 Acrolith
 Adaman Quadav
-Adamantoise
+Adamantking Image
 Adamantoise
 Adamantshell
+Adamastor
+Adze
+Aello
+Aellos Handmaiden
 Aerial Torpedo
 Aern's Wynav
+Agar Agar
 Agas
+Agathos
+Aggressor Antlion
+Agoge
 Agonizer
+Agrios
+Agrios Aern
+Agrios Alicorn
+Agrios Ixion
+Ah Puch
 Ahtu
 Aiatar
-Aiatar
 Aipaloovik
+Air Elemental
 Air Pot
 Airi
+Aither
 Aitvaras
+Akash
+Akhty
+Akupara
+Akvan
 Alastor Antlion
+Albino Antlion
+Albumens Korrigan
+Albumens Lycopodium
+Albumens Pachypodium
+Alectryon
+Alexander
+Alexander Image
+Alfard
 Alklha
+Alkonost
 Alkyoneus
+All-seeing Onyx Eye
+Allied Armored Belfry
+Allocamelus
 Almighty Apkallu
+Almops
+Alpine Rabbit
+Alpluachra
 Alsha
 Altedour I Tavnazia
 Amaltheia
+Amanita
+Amaranth Barrier
+Amarok
+Ambuscader Antlion
 Ambusher Antlion
 Amemet
+Amhuluk
 Amikiri
+Amnaf BLU
+Amnaf Psycheflayer
+Amphiptere
+Amphitrite
+Amun
+Amymone
+Amymones Peapuk
 Anansi
+Anantaboga
+Ancestral Rage
+Anchorites
+Ancient Bombs
 Ancient Goobbue
 Ancient Sorcerer
 Ancient Vessel
 Ancient Warrior
 Ancient Weapon
+Ancilla Beetle
+Andhrimnir
 Andras's Vouivre
+Angantyr
 Angler Orobon
 Angra Mainyu
+Angrboda
+Anguis
+Anguished Ameretat
+Anhanguera
 Animated Claymore
 Animated Dagger
 Animated Great Axe
@@ -61,8 +127,14 @@ Animated Staff
 Animated Tabar
 Animated Tachi
 Anise Custard
+Ankabut
+Ankou
+Ankusa
 Annihilated Anthony
+Annihilative Adenium
+Ansherekh
 Antaeus
+Anthracite Antlion
 Antican Consul
 Antican Legatus
 Antican Magister
@@ -71,13 +143,20 @@ Antican Praetor
 Antican Proconsul
 Antican Tribunus
 Anuvix Sootwrists
+Anvilix Sootwrists
+Apademak
+Apex Blazer Elytra
+Apex Helm Elytra
+Apex Mycelar
+Apex Nest Elytra
 Apis
 Apocalyptic Beast
 Apollyon Sapling
 Apollyon Scavenger
-Aquarius
+Aqrabuamelu
 Aquarius
 Arachne
+Arboreal Bastion
 Arboricole Beetle
 Arboricole Crawler
 Arboricole Hornet
@@ -85,20 +164,36 @@ Arboricole Opo-opo
 Arboricole Raven
 Arboricole Sapling
 Arboricole Spider
+Arcadian
 Arcane Phantasm
+Arch Angra Mainyu
+Arch Antaeus
+Arch Apocalyptic Beast
+Arch Christelle
+Arch Dynamis Lord
+Arch Goblin Golem
+Arch GuDha Effigy
+Arch Overlord Tombstone
+Arch Tzee Xicu Idol
 Archaic Chariot
-Archaic Chariot
+Archaic Gear
+Archaic Gears
 Archaic Mirror
-Archaic Mirror
 Archaic Rampart
-Archaic Rampart
-Archaic Rampart
+Archaic Rampart 1
+Archaic Rampart 2
+Archaic Rampart 3
 Archer Pugil
 Archlich Taber'quoan
-Argus
+Archlich Taberquoan
+Archmages
+Arcus Blades
 Argus
 Aries
+Arimaspi
 Arioch
+Ariri Samariri
+Arisen Soulflayer
 Ark Angel EV
 Ark Angel GK
 Ark Angel HM
@@ -107,71 +202,194 @@ Ark Angel TT
 Ark Angel's Mandragora
 Ark Angel's Tiger
 Ark Angel's Wyvern
+Ark Angels Gnat
+Ark Angels Mandragora
+Ark Angels Tiger
+Ark Angels Wyvern
+Arke
+Armed Gears
+Armillaria
 Armored Chariot
 Armored Hunter
 Armsmaster Dekbuk
 Aroma Crawler
 Aroma Fly
 Aroma Leech
+Asanbosam
+Asb
+Ascended Beetle
+Ascended Chapuli
+Ascended Chigoe
+Ascended Cyhiraeth
+Ascended Faaz
+Ascended Gefyrst
+Ascended Hippogryph
+Ascended Lucani
+Ascended Luckybug
+Ascended Mantis
+Ascended Mosquito
+Ascended Naraka
+Ascended Panopt
+Ascended Poroggo
+Ascended Porxie
+Ascended Tiger
+Ascended Ungeweder
 Ascetox Ratgums
 Ash Dragon
 Ashmaker Gotblut
+Ashtaerh the Gallvexed
 Ashu Talif Captain
+Ashu Talif Crew
 Ashu Talif Crew (Monk)
 Ashu Talif Crew (Ranger)
 Ashu Talif Crew (Red Mage)
-Asphyxiated Amsel
+Asida
 Asphyxiated Amsel
 Aspidochelone
 Asrai
+Assailer Chariot
+Assassins Apprentice
 Assault Bhoot
 Assault Draugar (BLM)
 Assault Draugar (DRG)
 Assault Draugar (DRK)
 Assault Draugar (THF)
+Assimilators
+Asterion
+Astika
+Ateuvhi
+Athamas
+Atkorkamuy
+Atori-Tutori ???
+Atrophy
 Attack Ziz
+Audhumbla
+Audumbla
+Auspicious Entity
+Australis Shadow
+Autarch
+Avalerion
+Avatar Idol
+Avian Roost
 Aw'euvhi
+Awahondo
 Awd Goggie
+Awoken Andhrimnir
+Awoken Angantyr
+Awoken Ariri Samariri
+Awoken Dendainsonne
+Awoken Freke
+Awoken Gorgimera
+Awoken Hakenmann
+Awoken Hildesvini
+Awoken Hjorvarth
+Awoken Hrani
+Awoken Hrungnir
+Awoken Mokkuralfi
+Awoken Morbol Emperor
+Awoken Nihhus
+Awoken Stoorworm
+Awoken Tanngrisnir
+Awoken Vampyr Jarl
 Axesarion the Wanderer
 Ayakashi
+Ayapec
+Aynu-kaysey
+Ayravata
+Azdaja
+Azi Dahaka
+Azi Dahakas Dragon
+Azrael
+Azure-toothed Clawberry
 Baa Dava the Bibliophage
+Baba Yaga
+Backoo
 Badshah
+Bagua
+Baguas Luopan
 Bahamut
+Bai Hu
+Bakka
+Bakunawa
+Balam-Agab
+Balam-Quitz
+Balamor
+Balamors Sycophant
+Balaur
+Ballistosporer
 Balor
+Balrahn
 Bandrix Rockjaw
+Banespore
 Baobhan Sith
 Barakbok
+Barbaric Weapon
+Barbastelle
 Bardha
+Baron Avnas
 Baron Vapula
 Baronet Romwe
+Barong
 Baronial Bat
+Barra Edinazu
+Barri
+Bashe
+Bashmu
 Bastard Bomb
+Bastet
+BaTho Mercifulheart
 Battering Bugard
 Battlechoir Gitchfotch
 Battleclad Chariot
+Battledressed Chariot
+Battlemite
+Battlerigged Chariot
 Baumesel
+Bayawak
 Be'Ebo Tortoisedriver
 Be'Zhe Keeprazer
+Beach Monk
 Bearclaw Leveret
 Bearclaw Rabbit
+Bedraggled Bale
+Bedrock Barry
 Beelzebub
 Beet Leafhopper
+Begrimed Bale
 Behemoth
-Behemoth
+BeHya Hundredwall
+Beist
+Belladonna
+Belphegor
+Belphoebe
 Bendigeit Vran
+Bennu
+Beorht
 Berried Chigoe
+Berry Syrup
+Berserkr
+Berstuk
 Beryl-footed Molberry
+BeZhe Keeprazer
+Bhishani
 Bhoot Intruder
 Bhoot Invader
+Bhumi
 Bhuu Wjato the Firepool
 Bi'Fho Jestergrin
 Bi'Gho Headtaker
+Bia
 Biast
 Bibiki Pugil (Fished)
+Big Bang
 Big Bomb
+BiGho Headtaker
 Bigmouth Billy
+Bihu
 Bilopdop
+Bisa
 Bisan
+Bismarck
 Bisque-heeled Sunberry
 Bistre-Hearted Malberry
 Bitoso
@@ -181,307 +399,595 @@ Black Shuck
 Black Triple Stars
 Blackbeard
 Blackbone Frazdiz
+Bladeburner Rokgevok
 Bladmall
+Blanga
+Blazing Eruca
 Blazox Boneybod
+Blifnix Oilycheeks
+Blightdella
+Blighting Brand
 Blind Moby
 Blizzard Wyvern
-Bloodpool Vorax
+Blobdingnag
+Bloodeye Vileberry
+Bloodfist Voshgrosh
+Bloodguzzler
+Bloodlapper
+Bloodmoon Umbril
 Bloodpool Vorax
 Bloodsucker
-Bloodsucker
-Bloodtear Baldurf
+Bloodswiller Fly
 Bloodtear Baldurf
 Bloodthirster Madkix
 Bloody Bones
 Bloody Coffin
 Bloody Daggers
+Bloody Skull
 Bloody Vrukwuk
 Blubbery Bulge
+Blue Bascinet
 Bluestreak Gyugyuroon
 Bluethunder Kaqool Ja
 Bo'Who Warmonger
 Bodach
+BoDho Hundredfist
 Boggelmann
-Bomb King
+Boisterous Marid
+Boll Weevil
+Bolster
+Bomb Bastard
 Bomb King
 Bomb Prince
 Bomb Princess
 Bomb Queen
+Bombadeel
+Bombast
+Bomblix Flamefinger
 Bombshells
-Bonnacon
+Bompupu
+Bonesetter Medokvok
 Bonnacon
 Bonze Marberry
+Boobrie
+Boompadu
 Bootrix Jaggedelbow
 Bordox Kittyback
 Boreal Coeurl
 Boreal Hound
 Boreal Tiger
+Borealis Shadow
 Boroka
+Bothersome Chapuli
+Botulus Rex
+Bounding Belinda
+BoWho Warmonger
+Brami
+Brass Borer
+Brass Quadav
+Brazen Bones
+Brekekekex
+Bres
 Brewnix Bittypupils
+Briareus
 Brigandish Blade
 Bright-handed Kunberry
+Brioso
+Brittle Rock
 Brontobugard
+Brooder
+Brulo
+Brummbar
+Brummer
+Bruteborn Krushkosh
 Bu'Ghi Howlblade
+Buarainech
 Bubbly Bernie
+BuBho Truesteel
 Buburimboo
-Buburimboo
+Bucca
 Buffrix Eargone
 Bugaboo
 Bugallug
+Bugard-X
 Bugbby
 Bugbear Matman
+Bugbear Muscleman
 Bugbear Porterman
 Bugbear Strongman
 Bugboy
+BuGhi Howlblade
+Bugul Noz
+Bui
+Bukhis
 Bukki
 Bull Bugard
 Bullheaded Grosvez
 Bune
+Burgeoning Flames
+Burlibix Brawnback
 Burned Bergmann
-Burned Bergmann
+Burstrox Powderpate
 Buu Xolo the Bloodfaced
 Byakko
 Caa Xaza the Madpiercer
+Caballarius
 Cactrot Rapido
-Cactuar Cantautor
+Cactrot Veloz
 Cactuar Cantautor
 Caedarva Toad
 Cailleach Bheur
+Cait Sith
+Cait Sith Ceithir
 Caithleann
+Calcabrina
+Calchas
+Caldera Crab
+Calydontis
+Camahueto
+Came-cruse
+Canal Moocher
 Cancer
+Canis Dirus
+Cannered Noz
 Capelthwaite
 Capricious Cassie
+Capricornus
+Carabosse
+Caraway Custard
+Carbuncle Prime
 Cargo Crab Colin
 Carmine Dobsonfly
 Carmine Sentinel
 Carmine-tailed Janberry
 Carnero
-Carnero
+Carousing Celine
 Carpophagous Puk
 Carrion Dragon
 Carthi
+Cath Palug
+Cavanneche
+Celaeno
 Celeste-eyed Tozberry
 Celphie
 Cemetery Cherry
+Centipedal Centruroides
 Centurio IV-VII
 Centurio V-III
 Centurio X-I
 Centurio XI-I
 Centurio XII-I
-Cerberus
+Centurio XIII-V
+Centurio XX-I
+Cep-Kamuy
 Cerberus
 Cerebrator
+Cerise Wasp
+Cernunnos
 Cetic Parasite
+Cetus
 Chaa Paqa the Profound
+Chahnameed
+Chahnameeds Intestines
+Chahnameeds Liver
+Chahnameeds Stomach
+Chamrosh
 Chandelier
+Chaneque
+Chaos
 Chaos Elemental
 Chaos Wyvern
 Chariotbuster Byakzak
+Chary Apkallu
 Charybdis
+Chasmic Hornet
+Cheese Hoarder Gigiroon
 Chekochuk
+Chelicerata
+Chepelle
+Cherti
+Cherufe
 Cherukiki
+Chesma
+Chest OPlenty
+Chhir Batti
+Chickcharney
+Chigoe
+Chigoes Nit
+Chigre
 Chillgaze Foddrud
+Chillwing Hwitti
+Chione
 Chlevnik
+Chloris
 Chocoboleech
+Chonchon
+Chorus Toad
+Chuglix Berrypaws
+Chukwa
+Cinder Crab
+Cinderwing
+Cinnamon Custard
+Cirein-croin
 Cirrate Christelle
 Citadel Chelonian
+Citadel Pipistrelles
 Citipati
+Claret
 Cleuvarion M Resoaix
 Climbpix Highrise
+Clingy Clare
 Cloktix Longnail
+Cloud of Darkness
+Cobalt Quadav
 Cobalt Sentinel
 Cobraclaw Buchzvotch
+Coca
+Coeurl Mystic
+Coeurl Prentice
+Coeurl Tiro
+Coffer OPlenty
 Cogitator
+Cogtooth Skagnogg
+Coinbiter Cjaknokk
+Colkhab
 Colo-Colo
 Colorful Leshy
+Compound Eyes
+Conflagrant Eruca
 Contantican Black Mage
 Contantican Paladin
 Contantican Ranger
 Contantican Warrior
+Contumacious Ovim
+Convokers
+Convokers Avatar
 Coo Keja the Unseen
 Cook Balberry
 Cook Fulberry
 Cook Minberry
+Cook Nalberry
 Cook Solberry
+Cookieduster Lipiroon
+Copper Borer
+Copper Quadav
+Coquecigrue
 Coral Sahagin
+Corrupt Einherjar
 Corrupted Soffeil
 Corrupted Ulbrig
 Corrupted Yorgos
 Cottontail
+Counselor Gadalar
+Counselor Najelith
+Counselor Rughadjeen
+Counselor Zazarg
 Count Andromalius
 Count Bifrons
+Count Haagenti
 Count Raum
 Count Vine
 Count Zaebos
 Coveter
+Cowll Hippogryph
+Crabapple Treant
+Crackshot Zwogchog
+Craklaw
+Craven Einherjar
+Crimson Eruca
+Crimson Grimoire
 Crimson-toothed Pawberry
-Crushed Krause
+Crom Dubh
+Croque-mitaine
 Crushed Krause
 Crypt Ghost
 Cryptonberry Assassin
 Cryptonberry Executor
 Crystal Eater
+Crystal Fetter
+Cuelebre
+Cuijatender
+Cumin Custard
 Cumulator
+Cunnast
+Cunning Craklaw
 Cursed Axe
+Custom Cardian
 Cuu Doko the Blizzard
 Cwn Cyrff
 Cyaneous-toed Yallberry
+Cyanic Crab
 Cyclopean Conch
 Cynoprosopi
 Cyranuce M Cutauleon
 Da'Dha Hundredmask
 Dabotz's Ghost
-Daggerclaw Dracos
+Dabotzs Ghost
+DaDha Hundredmask
 Daggerclaw Dracos
 Dagourmarche
+Dahu
 Dalham
+Damask Crab
 Dame Blanche
 Danzo
 Dark Bugler
 Dark Dragon
+Dark Elemental
 Dark Esquire
+Dark Ixion
+Dark Rider
 Dark Spark
+Darkness
 Darokbok of Clan Reaper
 Darting Kachaal Ja
+Dawon
+Dazbog
+Dazzling Dolores
 De'Pha Unscarred
+Dea
 Deadly Dodo
 Deadpan Devilet
 Death Clan Destroyer
 Death from Above
 Deathcaller Bidfbid
 Deathlord Rojgnoj
+Deathly Stinger
+DeBho Pyrohand
 Decimator Mabel Ja
 Decurio I-III
+Decurio XIII-LV
+Dee Zelko the Esoteric
+Deelgeed
+Defoliate Leshy
 Dekka
+Delicieuse Delphine
 Deloknok
 Demented Jalaawa
 Demisahagin Bard
 Demisahagin Dragoon
 Demisahagin Monk
 Demisahagin White Mage
+Demishagin White Mage
+Demoiselle Desolee
 Demon Banneret
 Demon Secretary
 Demonic Rod
 Demonic Tiphia
+Dendainsonne
 Denn the Orcavoiced
+Deorc
+Depths Digester
+Derakbak of Clan Wolf
+Deranged Ameretat
 Derkabak of Clan Wolf
 Dervo's Ghost
+Dervos Ghost
+Descended Winebibber
+Desmodont
 Despot
 Deviate Bhoot
 Deviator
+Devoted Darla
 Devout Radol Ja
+DeVyu Headhunter
+Dextrose
+Dhorme Khimaira
+Dhoul
 Diabolos
+Diabolos Club
+Diabolos Diamond
+Diabolos Heart
+Diabolos Letum
+Diabolos Nox
 Diabolos Prime
+Diabolos Somnus
+Diabolos Spade
+Diabolos Umbra
+Diaboloss Vestige
 Diamond Daig
 Diamond Quadav
+DiDha Adamantfist
+Dimensional Tether
+Dimgruzub
+Diremite
+Diremite Dominator
 Dirtyhanded Gochakzuk
 Disaster Idol
 Distilix Stickytoes
+Distraught Draugar
+Div-e Sepid
+Divagating Jagil
 Dive-Puk
+DiZho Spongeshell
+Djigga
+Do'Bho Venomtail
 Dog Guardian
 Doglix Muttsnout
 Doll Factory
 Doman
 Domovoi
 Don Poroggo
+Donggu
+Donnergugi
+Doo Peku the Fleetfoot
 Doomed Pilgrims
 Doppelganger Dio
 Doppelganger Gog
 Dorgerwor the Astute
 Dormant Rampart
 Dosetsu Tree
+Douma Weapon
+Dozing Dorian
 Dragonian Berserker
+Dragonian Berzerker
 Dragonian Minstrel
 Dragonscaled Bugaal Ja
 Dragontrap
+Dragua
 Drakefeast Wubmfub
+Draketrader Zlodgodd
+Drakeweaver Hageel Ja
 Draklix Scalecrust
-Draugar's Wyvern
 Draugar's Wyvern
 Dread Dealing Dredodak
 Dread Dragon
 Dreadbug
+Drekavac
 Drexerion the Condemned
+Dribblix Greasemaw
+Dromiceiomimus
 Drone Crawler
 Drooling Daisy
-Drooling Daisy
 Droprix Granitepalms
+Drumskull Zogdregg
 Dryad
 Duessa
 Duke Amduscias
 Duke Berith
 Duke Dantalian
+Duke Decapod
+Duke Focalor
 Duke Gomory
 Duke Haborym
+Duke Haures
 Duke Scox
+Duke Vepar
+Duke Vepars Gnat
 Dune Widow
-Dune Widow
+Durinn
+Duu Masa the Onecut
+Duu Nazo the Spryfooted
+Dvalinn
 Dvorovoi
+Dyinyinga
 Dynamis Effigy
 Dynamis Icon
 Dynamis Lord
 Dynamis Statue
 Dynamis Tombstone
+Dynast Beetle
 Ea'Tho Cruelheart
 Eald'narche
+Ealdnarche
+Earth Elemental
 Earth Golem
 Earth Pot
 Eastern Shadow
-Eastern Shadow
 Eastern Sphinx
+EaTho Cruelheart
 Eba
+Eccentric Eve
+Echion
 Edacious Opo-opo
+Edifier
+Edonus
+Effigy Prototype
 Eidolic Qufeel Ja
+Einherjar Brei
+Einherjar Eater
+Elatha
 Eldertaur
 Eldhrimnir
+Eldritch Edge
+Electrified Yanthu
 Elel
+Elemental Gyves
 Elixmix Hooknose
+Ellylldan
 Ellyllon
-Ellyllon
+Elusive Edwin
 Elvaan Automaton
-Emergent Elm
+Elvaanlopper Grokdok
+Elvaansticker Bxafraff
+Emela-ntouka
 Emergent Elm
 Empathic Flan
+Emperador de Altepa
+Emperor Arthro
+Empousa
+Emputa
 Enagakure
-Energetic Eruca
 Energetic Eruca
 Enkelados
 Envier
+Eorthe
 Epialtes
+Erawan
+Erebus
 Eremix Snottynostril
 Ereshkigal
+Erinys
+Erle
+Erupting Geyser
+Eseuvhi
+Esoteric Scrivening
+Ethniu
+Euryale
 Eurymedon
 Eurytos
 Evil Armory
+Evil Oscar
+Excenmille
 Executioner Antlion
+Exoplates
+Experimental Lamia
+Experimental Poroggo
 Expunger
+Eyegouger
 Eyy Mon the Ironbreaker
+Faded Craklaw
 Fafnir
-Fafnir
+Fahrafahr the Bloodied
 Fairy Ring
 Falcatus Aranei
-Falcatus Aranei
+Fallens
+Falsespinner Bhudbrodd
+Famished Raaz
 Fantoccini
+Fantoccini Automaton
 Farlarder the Shrewd
+Farruca Fly
 Father Frost
 Faust
+Fear Gorta
+Fee
 Fee Jugu the Ramfist
+Feeblescheme Bhogbigg
 Feeler Antlion
 Fenrir Prime
+Feralox Honeylips
 Ferrocrab
+Fervid Funguar
+Festering Umbril
+Feuerunke
 Fighting Flan
 Fighting Sheep
 Fingerfilcher Dradzad
+Fire Elemental
 Fire Golem
 Fire Pot
 Fire Pukis
+Fired Urn
+Firedance Magmaal Ja
+Fistule
+Fistweaver Mufaal Ja
+Fjalar
 Flame Eruca
+Flamecaller Zoeqdoq
+Flames of Muspelheim
+Flammeri
 Flauros
 Flayer Franz
 Fleetfingered Mobel Ja
+Fleshflayer Killakriq
+Fleshgnasher
+Flockbock
 Flux Flan
 Fodderchief Vokdek
 Fogweaver Mozzfuzz
+Foire
+Fomor Pioneer
 Fomorian Spear
 Foo Peku the Bloodcloak
 Foreseer Oramix
@@ -489,26 +995,50 @@ Forger
 Foul Meat
 Fradubio
 Fraelissa
-Fraelissa
+Freke
 Freybug
 Friar Rush
-Friar Rush
+Frightful Funguar
+Frogamander
+Frost Bomb
+Frost Bomb Mk-II
+Frost Flambeau
+Frostfang Tiger
 Frostmane
-Frostmane
+Fuath
+Fulmotondro
+Fulvous Bats
+Funereal Apkallu
 Fungus Beetle
-Fungus Beetle
+Furfluff Lapinion
+Furibund Rafflesia
 Furies
+Furious Arundmite
+Futhark
+Fuu Tzapo the Blessed
 Fyuu the Seabellow
 Ga'Bhu Unvanquished
 Gabblox Magpietongue
+GaBhu Unvanquished
+GaFho Venomtouch
+Gaizkin
+Gajasimha
 Gaki
 Gakke
+Galarhigg
 Galgalim
+GaLhu Nevermolt
 Galkan Automaton
 Galkarider Retzpratz
+Gamayun
 Gambilox Wanderling
+Gancanagh
+Gandaberunda
+Gangly Gean
+Gardsvor
+Garfurlar the Rabid
 Gargantua
-Gargantua
+Gargouille Warden
 Gargoyle
 Gargoyle-Iota
 Gargoyle-Kappa
@@ -516,68 +1046,141 @@ Gargoyle-Lambda
 Gargoyle-Mu
 Garharlor the Unruly
 Garhorlur the Brutal
+Garma
 Garuda Prime
 Gate Widow
+Gaunab
 Gavotvut
+Gawky Gawain
 Ge'Dha Evileye
+GeDha Evileye
 Genbu
 Generic Doll
+Geomancy
+Geomancys Luopan
 Gere
+Gerjis
 Gerwitz's Axe
 Gerwitz's Scythe
 Gerwitz's Soul
 Gerwitz's Sword
+Gerwitzs Axe
+Gerwitzs Scythe
+Gerwitzs Soul
+Gerwitzs Sword
 Gespenst
+Gessho
+Gestalt
 Geush Urvan
 Geyser Lizard
+Gharial
+Gherrmoga
+Ghillie Dhu
 Ghost Clot
 Gi'Pha Manameister
 Giant Beastmaster
 Giant High Ranger
+Giant Moa
 Giant Monk
 Giant Warrior
 Gibberox Pimplebeak
+GiBhe Fleshfeaster
+Giddy Bomb
+Gieremund
 Gigaplasm
 Gigas Beastmaster
+Gigas Clearcutter
+Gigas Hillrazer
 Gigas Monk
 Gigas Ranger
 Gigas Warrior
+GiGhi Rockchopper
 Gii Jaha the Raucous
+Giltine
 Ginger Custard
 Giollemitte B Feroun
+GiPha Manameister
 Girtablulu
 Girzorhor the Imprudent
 Gizerl's Ghost
+Gizerls Ghost
+Gjenganger
 Gladiatorial Weapon
+Glavoid
+Glazemane
+Gloam Servitor
+Globster
+Gloom Eye
+Gloom Phantom
+Gloomanita
+Gloombound Lurker
+Gloomscale
+Gloomtalon
+Glyphic
+Glyphics Avatar
+Glyphweaver Sikool Ja
 Glyryvilu
-Goblin Archaeologist
-Goblin Archaeologist
+Gnawtooth Gary
+Goaftrap
+GoBha Slaughterer
+GoBhu Gascon
+GoBhu Herohunter
 Goblin Archaeologist
 Goblin Collector
 Goblin Doyen
+Goblin Enforcer
 Goblin Golem
 Goblin Guide
+Goblin Intimidator
 Goblin Lansquenet
+Goblin Picaroon
 Goblin Preceptor
+Goblin Reaver
+Goblin Repossessor
+Goblin Statue
 Goblin Thespian
 Goblin Wolfman
 Goblinsavior Heronox
+Goblintrap
+Goji
+Goldcap
 Golden Bat
-Golden Bat
+Golden Kist
 Golden-Tongued Culberry
 Goliath
 Goo Pake the Bloodhound
+Goobbue Wanderer
+Gorattz
 Gordov's Ghost
+Gordovs Ghost
+Gorebeak
+Gorehound
+Gorge Vulture
+Gorgimera
+Gosspix Blabberlips
+Gotoh Zha the Redolent
+GoTyo Magenapper
 Goublefaupe
 Gowam
+Gramk-Droog
 Grand Duke Batym
 Grand Marquis Chomiel
+GrandGoule
+Grandgousier
+Granite Borer
+Graoully
 Gration
 Grav'iton
 Grave Digger
+Graviton
+Greater Amphiptere
+Greater Gnole
 Greenman
+Grenade Syrup
 Grimbolt Onkzok
 Grimoire Guru Grimogek
+Ground Guzzler
+Grwnan
 Gu'Dha Effigy
 Gu'Khu Dukesniper
 Gu'Nha Wallstormer
@@ -586,19 +1189,41 @@ Guard Hippogryph
 Guardian Crawler
 Guardian Statue
 Guardian Treant
+Gudanna
+GuDha Effigy
+GuDho Staggershell
+Gugalanna
 Gugru Orobon
 Guivre
+GuKhu Dukesniper
+Gukumatz
+Gullinkambi
 Gulool Ja Ja
-Gulool Ja Ja
-Gurfurlur the Menacing
+GuNha Wallstormer
+GuNhi Noondozer
 Gurfurlur the Menacing
 Guu Waji the Preacher
 Guytrash
+Gwyllgi
 Gwyn Ap Knudd
+Gwynn ap Nudd
 Gyre-Carlin
 Gyroscopic Gear
+Gyroscopic Gears
 Haa Pevi the Stentorian
+Habergoass
 Habetrot
+Habrok
+Hachiya
+Hadal Mirror
+Hadal Satiator
+Hadding the Elder
+Hadding the Younger
+Hadhayosh
+Hafgygr
+Hahava
+Hakawai
+Hakenmann
 Hakutaku
 Halforc Black Mage
 Halforc Dark Knight
@@ -607,28 +1232,62 @@ Halforc Monk
 Halforc Paladin
 Halforc Ranger
 Halforc Warrior
+Halimede
 Hamadryad
+Hamfist Gukhbuk
 Hammerblow Majanun
+Hanbi
+Hanbis Demon
+Hanuman
+Harajnite
 Harajnite (Fished)
+Harnessed Smilodon
+Harpimaira
+Harvestman
 Hastatus XI-XII
 Haty
 Hawkeyed Dnatbat
 Hazel Sentinel
+Hazhalm Bat
+Hazhalm Bats
+Hazhalm Leech
+Hazhdiha
+Hazmat
+Heavenly Veela
 Heavy Metal Crab
 Heavymail Djidzbad
+Hedetet
+Hedjedjet
 Hee Mida the Meticulous
+Heike Crab
+Heithrun
 Heliodromos
+Heliotrope Barrier
 Hell Fly
 Helldiver
-Helldiver
-Hellion
 Hellion
 Helltail Harry
 Hematic Cyst
+Hemodrosophila
+Heqet
+Herbage Hunter
 Hercules Beetle
+Herensugue
 Hermitrix Toothrot
+Hervarth
+Hesychasts
+Hexenpilz
+Hidhaegg
+Highlander Lizard
+Hildesvini
 Hilltroll Elite Guard
+Himinrjot
+Hippocentaur
 Hippolytos
+Hippomaritimus
+Hitaume
+Hjorvarth
+Hoar-knuckled Rimberry
 Hobgoblin Beastmaster
 Hobgoblin Black Mage
 Hobgoblin Dark Knight
@@ -637,46 +1296,128 @@ Hobgoblin Red Mage
 Hobgoblin Thief
 Hobgoblin Warrior
 Hobgoblin White Mage
+Holey Horror
+Holy Moly
+Honey Fly
 Honor
 Hoo Mjuu the Torrent
+Hoplomachus XI-XXVI
 Hoplomashus XI-XXVI
+Horos
 Hotupuku
+Houu the Shoalwader
+Hovering Hotpot
+Hraesvelg
+Hrani
+Hraun Dragon
+Hrosshvalur
+Hrungnir
 Hu'Rhe Marrowgorger
+Hugemaw Harold
+Huginn
+Humbaba
 Hume Automaton
+Humegutter Adzjbadj
 Humnox Drumbelly
 Hundredfaced Hapool Ja
 Hundredscar Hajwaj
+Hungerer
+Huntfly
+Hunting Wasp
 Huu Xalmo the Savage
+Huwasi
+Hyakinthos
+Hyakume
 Hydra
-Hydra
+Hyndla
 Hyohh the Conchblowe
+Hyohh the Conchblower
+Ice Elemental
 Ice Pot
 Ichorous Ire
+Icon Prototype
+Idun
 Ifrit Prime
+Ig-Alima
+Ignamoth
+Ignominy
+Ika-Roa
+Ikatere
+Iktomi
+Iku-Turso
+Ildebrann
 Illusory Pot
 Illuyankas
+Imdugud
+Immanibugard
 Immortal Flan
 Imp Bandsman
+Imperial Gear
+Imperial Gears
+Impervious Chariot
+Incandescent Baelfyr
 Incendiary Bombs
+Incensed Lucerewe
+Incensed Pineapple
 Indich
+Indomitable Spurned
+Indrik
+Infected Wamoura
 Ingaevon
 Ingester
-Intulo
+Inquisitor Mortuus
+Insidio
+Intuila
 Intulo
 Invulnerable Mazzgozz
+Ionos
+Iqi-Balam
+Iratham
+Iriri Samariri
+Iriz Ima
+Iron Cranium
+Ironbeak Inguza
+Ironclad Animus
+Ironclad Cleaver
+Ironclad Executioner
+Ironclad Harbinger
+Ironclad Observer
+Ironclad Pulverizer
+Ironclad Severer
+Ironclad Smiter
+Ironclad Sunderer
+Ironclad Triturator
+Ironclad Vaporizer
+Ironclad Wrecker
+Ironhorn Baldurno
+Ironside
+Irrlicht
 Iruci
+Isarukitsck
+Ischyros Adamantoise
+Ischyros Mantis
+Ischyros Sandworm
+Isgebind
 Isonade
+Itzpapalotl
 Ix'ghrah
 Ix'zdei
+Ixaern DRG
+Ixaern DRGs Wynav
+Ixaern DRK
+Ixaern MNK
+Ixghrah
 Ixtab
+Ixzdei
+Jabbos
 Jabbrox Grannyguise
 Jabkix Pigeonpecs
 Jack of Batons
 Jack of Coins
 Jack of Cups
 Jack of Swords
+Jaculus
 Jaded Jody
-Jaggedy-Eared Jack
 Jaggedy-Eared Jack
 Jagidbod of Clan Reaper
 Jailer of Faith
@@ -687,61 +1428,142 @@ Jailer of Love
 Jailer of Prudence
 Jailer of Temperance
 Jakko
+Jala
 Jammer Leech
 Jazaraat
+Jebutoise
+Jeduah
+Jenglot
+Jester Malatrix
 Jeunoraider Gepkzip
 Ji'Fhu Infiltrator
+JiFhu Infiltrator
+JiKhu Towercleaver
 Jolly Green
 Jormungand
 Jorporbor the Hellraker
-Juggler Hecatomb
+Jotunn Ruffian
+Jovial Ahriman
+Joyous Green
+Judgmental Julika
 Juggler Hecatomb
 Juu Duzu the Whirlwind
 Juu Zeni the Poisonmist
+Jyeshtha
 Ka'Ghi Trovemaker
 Ka'Nha Jabbertongue
+Kaa Xehi the Doomsayer
+Kabandha
+Kadraeth the Hatespawn
+Kaggen
+Kaiser Behemoth
 Kalamainu
+Kalasutrax
+Kaliya
+Kalos Eunomia
 Kam'lanaut
-Kam'lanaut
+Kamlanaut
+Kammavaca
+Kammavacas Amoeban
+Kammavacas Clionid
+Kammavacas Limule
+Kammavacas Murex
+Kamohoalii
+Kampe
+Kanavid
+Kaneakeluh
 Kappa Akuso
 Kappa Biwa
 Kappa Bonze
 Karashix Swollenskull
+Karkadann
+Karkatakam
+Karkinos
+Katashiro Weapon
 Kee Taw the Nightingale
 Keeneyed Aufwuf
 Keeper of Halidom
-Keeper of Halidom
+Keeper of Heiligtum
+Keesha Poppo
+Kegpaunch Doshgnosh
+Keratyrannos
 Keremet
+Ketea
 Kettenkaefer
-Khimaira
+Kfghrah BLM
+Kfghrah WHM
+Khalamari
+Khalkotaur
+Kharon
 Khimaira
 Khimaira 13
 Khimaira 14X
+Kholomodumo
+Khon
+Khromasoul Bhurborlor
+Khun
 Kikklix Longlegs
 Kilioa
+Killer Jonny
+Killer Korrigan
 Killing Claw
+Kinepikwa
 King Arthro
 King Behemoth
 King Goldemar
+King of Batons
+King of Coins
+King of Cups
+King of Swords
+King Uropygid
 King Vinegarroon
 King Zagan
-King of Coins
-King of Swords
 Kirata
 Kirin
 Kirlirger the Abhorrent
+Kirtimukha
 Knii Hoqo the Bisector
 Ko'Dho Cannonball
+KoDho Cannonball
 Koenigstiger
+Koghatu
+Koios
+Konjac
+Koo Rahi the Levinblade
 Koo Saxu the Everfast
+Koropokkur
 Korroloka Leech
+Kotan-kor Kamuy
+Koura
+Kouryu
+Krabakarpo
+Krabimanjaro
+Krabkatoa
+Kraken
 Kreutzet
 Ku'Tya Hotblood
+KuJhu Graniteskin
 Kukki-Chebukki
+Kukulkan
+Kulili
+Kumhau
+Kur
+Kurma
 Kurrea
 Kusa
+Kutharei
+Kutkha
 Kuu Xuka the Nimble
+La Theine Liege
+La Velue
 Laa Yaku the Austere
+Lachrymater
+Lacovie
+Lacus
+Lady Lilith
+Laelaps
+Laidly Laurence
+Laksamanas
 Lamia Commandress
 Lamia Deathdancer
 Lamia Exon
@@ -755,58 +1577,145 @@ Lamia No. 3
 Lamia No. 34
 Lamia No. 4
 Lamia No. 9
-Lamia No. 9
+Lamia No19
+Lamia No27
+Lamia No9
 Lamia Palace Guard
 Lamia Rover
 Lamia's Avatar
 Lamia's Elemental
 Lamie No. 8
+Lamie No7
+Lamie No8
+Lamie No9
+Lamina
+Lamprey Lord
 Lancelord Gaheel Ja
+Lancet Jagil
 Lancet Jagil (Fished)
+Lanky Lenglen
+Lanun
+Largantua
+Large Box
+Larkish Opo-opo
+Larzos
 Lead Quadav
 Leaping Lizzy
-Leaping Lizzy
 Leech King
-Leech King
+Legalox Heftyhind
 Legendary Weapon
+Lentor
+Lesath
 Leshonki
+Lesser Arimaspi
+Leucosia
 Leviathan Prime
 Lich C Magnus
+Ligeia
+Light Elemental
 Lightning Gremlin
 Lightning Wyvern
+Lii Jixa the Somnolist
+Likho
+Lil Apkallu
+Lilith Ascendant
 Lindwurm
 Lioumere
+Liquidbone Leech
+Liquified Einherjar
+Little Wingman
+Livid Umbril
+Lividroot Amooshah
 Living Staves
+Lizardtrap
 Lobais
 Lockbuster Zapdjipp
+Locus Blazer Elytra
+Locus Nest Elytra
+Lode Golem
+Lofty Adamantoise
+Lofty Behemoth
+Lofty Elasmoth
+Lofty Ferromantoise
+Lofty Harpeia
+Lofty Wyrm
+Lofty Zilant
+Logi
 Long-Armed Chariot
+Long-Barreled Chariot
 Long-Bowed Chariot
 Long-Gunned Chariot
+Long-Horned Chariot
 Longarmed Gottditt
 Loo Hepe the Eyepiercer
+Loo Kutto the Pensive
+Lorbulcrud
+Lord Asag
 Lord of Onzozo
+Lord Ruthven
+Lord Varney
+Lorelei
+Lost Aitvaras
+Lost Alklha
+Lost Barong
+Lost Fairy Ring
+Lost Nantina
+Lost Scolopendra
 Lost Soul
+Lost Stcemqestcint
+Lost Stihi
+Lost Stringes
+Lost Suttung
 Luaith
+Lugarhoo
+Lugh
+Luhlaza
 Lumber Jack
 Lumbering Lambert
+Lunatic Lycopodium
 Lurklox Dhalmelneck
+Lusca
+Lustful Lydia
+Lyncean Juwgneg
+Ma
 Maa Febi the Steadfast
+Maa Illmu the Bestower
 Maa Zaua the Wyrmkeeper
+Maahes
+Maat
 Maat's Pet
+Maats Avatar
+Maats Pet
+Maats Wyvern
 Macan Gadangan
 Macha
+Macro Test
 Macroplasm
 Mad Bomber
+Madthrasher Zradbodd
+Maere
+Magh Bihu
 Magic Shields
 Magic Sludge
 Magma
 Magnes Quadav
+Magnes Quadav NM
+Magnotaur
 Maharaja
 Mahisha
+Mahishasura
+Mahjlaef the Paintorn
 Maighdean Uaine
+Maju
 Makki-Chebukki
+Malefic Fencer
+Malicious Magpie
+Malleator Maurok
+Malodorous Mort
 Maltha
+Mammet-19 Epsilon
 Mammet-22 Zeta
+Mamool Ja
 Mamool Ja Cataphract
 Mamool Ja Chamberlain
 Mamool Ja Entrancer
@@ -818,34 +1727,64 @@ Mamool Ja Ravager
 Mamool Ja Spotter
 Mamool Ja's Lizard
 Mamool Ja's Wyvern
+Manananggal
 Manes
+Mangy-tailed Marvin
 Manipulator
+Manohra
+Manticore-X
 Marauder Dvogzog
 Marchelute
+Margygr
+Marid-X
+Mariselles Pupil
 Marquis Allocen
 Marquis Amon
 Marquis Andras
 Marquis Andrealphus
+Marquis Caim
 Marquis Cimeries
 Marquis Decarabia
+Marquis Forneus
 Marquis Gamygyn
+Marquis Naberius
 Marquis Nebiros
 Marquis Orias
 Marquis Sabnak
+Marquis Sabnock
 Martial Maestro Megomak
+Martinet
 Masan
+Mastop
+Matamata
 Matron Crawler
 Mauled Murdock
-Medusa
+Mauve-wristed Gomberry
+Maxixi
+Meanderer
+Meditator
+Medium Box
 Medusa
 Mee Deggi the Punisher
 Megalobugard
+Megamaw Mikey
+Megantereon
 Megapod Megalops
+Melancholic Moira
+Mellonia
+Melo Melo
+Melusine
+Memory Receptacle
+Menechme
+Mephitas
 Merrow No. 12
 Merrow No. 5
+Merrow No5
 Merrow Seafarer
 Merrow Shiranuhi
+Met
 Metal Crab
+Metal Shears
 Metallic Slime
 Metaquadav Black Mage
 Metaquadav Dark Knight
@@ -857,61 +1796,146 @@ Metaquadav White Mage
 Meteormauler Zhagtegg
 Metsanhaltija
 Metsanneitsyt
+Metus
 Meww the Turtlerider
 Mi'Rhe Whisperblade
 Microplasm
+Mictlantecuhtli
+Mielikki
+Mighrah
+Migrant Russula
+Migratory Hippogryph
+Mikilulu
+Mikiluru
+Mikirulu
+Mikiruru
 Mildaunegeux
 Mimas
 Mimic
-Mimic
+Mimic Jester
+Mimic King
+Mimic Mage
+Minaruja
+Minax Bugard
+Mind Hoarder
 Mind's-eyed Klugwug
+Mind-warped Scorpion
+Mindertaur
+Minds-eyed Klugwug
 Mineral Worm
+Mingyi
+Minhocao
 Minotaur
-Mischievous Micholas
+Mint Custard
+Mired Alfard
+Mired Cerberus
+Mired Hydra
+Mired Khimaira
+Mired Khrysokhimaira
+Mired Mantis
+Mired Orthrus
+MiRhe Whisperblade
+Mirka
 Mischievous Micholas
 Miser Murphy
+Missabikong
 Mithran Automaton
 Mithraslaver Debhabob
 Miura
+Mligni-Vorgut
 Moblin Clergyman
 Moblin Fantocciniman
 Moblin Wisewoman
 Mobpix Mucousmouth
+Mochizuki
 Mocking Colibri
+Modron
+Modrons Druid
+Moki
 Mokke
 Mokku
+Mokkuralfi
+Mokkurkalfi
 Mokumokuren
+Molted Mantis
+Molten Clot
+Moltenox Stubthumbs
+Moly
 Molyb'iton
+Molybiton
 Moo Ouzi the Swiftblade
-Moo Ouzi the Swiftblade
+Moogle
+Morbid Molasses
+Morblox Chubbychin
 Morbol Emperor
 Morbolger
 Morgmox Moldnoggin
+Morille Mortelle
 Morion Worm
+Morseiu
+Morta
 Mortilox Wartpaws
 Moshdahn
 Mother Globe
+Motsognir
 Mountain Worm
+Mountain Worm NM
 Mouu the Waverider
 Movamuq
 Moxnix Nightgoggle
 Mu'Gha Legionkiller
 Mu'Zha Infernoblade
+Mucoid Mass
+MuGha Legionkiller
+MuNhi Thimbletail
+Muninn
+Muq Shabeel
+Murderous Mandragora
+Murk-veined Baneberry
+Murkmoan Umbril
+Muscaliet
 Muu Febi the Steadfast
+Muut
+Muuts Hound Warrior
+Muuts Sacrifice
+Mxghrah
+Mycophile
+Myin
+Myradrosh
+Myrmecoleon
+Myrmeleontide
 Mysticmaker Profblix
+Mythril Mouth Monamaq
 Na'Hya Floodmaker
+Naa Yixo the Stillrage
+Naa Zeku the Unwaiting
+Naga Raja
+Nahn
+NaHya Floodmaker
 Nakki
 Namorodo
 Namtar
+Nandi
 Nanoplasm
 Nant'ina
+Nantina
+Naphula
+Naphulas Corpselight
 Narasimha
+Nargun
+Nasus
+Natrix
+Ne
+Neak
 Necroplasm
 Nee Huxa the Judgmental
+Nehebkau
+Neith
 Neman
 Nemean Lion
 Nenaunir
 Nenaunir's Wife
+Neoingurgitator
 Neosatiator
 Nephiyl Keepcollapser
 Nephiyl Moatfiller
@@ -920,13 +1944,24 @@ Nephiyl Rampartbreacher
 Nepionic Bladmall
 Nepionic Parata
 Nepionic Soulflayer
+Nerrivik
+Nguruvilu
 Ni'Ghu Nestfender
 Nickel Quadav
+Nickel Quadav NM
+Nickur
 Nidhogg
 Nightmare Vase
-Nightmare Vase
+Nightshade
+NiGhu Nestfender
+Nihhus
 Nihniknoovi
+Nikilulu
+Ningishzida
+Nio-A
 Nio-Hum
+Nis Puk
+NiZho Bladebender
 No'Bhu Unyielding
 No'Mho Crimsonarmor
 Noble Mold
@@ -934,229 +1969,512 @@ Noctonberry Black Mage
 Noctonberry Ninja
 Noctonberry Summoner
 Noctonberry Thief
+Nocuous Inferno
+Nocuous Weapon
+NoMho Crimsonarmor
+Nommo
+Nonno
 Northern Piranu
 Northern Shadow
-Northern Shadow
+Nosferatu
+Nosferatu Bats
+Nosferatu Murk
+Nosferatu Wolf
+Nosoi
 Novv the Whitehearted
+Npfundlwa
 Nu'Bhi Spiraleye
+NuBhi Spiraleye
 Nue
-Nunyenunc
+Nuhn
+Numbing Blossom
+Numbing Norman
 Nunyenunc
 Nunyunumi
+Nunyunuwi
 Nussknacker
 Nutmeg Custard
 Nuu Kofu the Gentle
+Nympha Eunomia
+Ob
+Observant Zekka
+Occidentalis Shadow
 Ocean Sahagin
+Ocythoe
+Odin Prime
+Odins Fool
+Odins Jester
 Odontotyrannus
 Odqan
-Odqan
 Ogama
+Ogbunabali
 Ogmios
+Ogopogo
 Ogygos
 Oko
+Okyupete
 Old Professor Mariselle
+Old Quadav
+Old Sabertooth
+Old Shuck
 Old Two-Wings
-Old Two-Wings
+Olgoi-Khorkhoi
 Olla Grande
 Olla Media
 Olla Pequena
 Om'yovra
 Omega
+Omega Forerunner
+Omegas Bit
+Omyovra
 One-Eyed Gwajboj
 Oni Carcass
 Onibi
 Onki
 Onryo
+Onycophoras Sandworm
+Ophanim
 Ophion
 Orbital
 Orc's Wyvern
+Orcfeltrap
+Orcish Atlatl
+Orcish Axeman
+Orcish Bewitcher
+Orcish Bloodletter
 Orcish Chasseur
 Orcish Fighterchief
 Orcish Hexspinner
+Orcish Onager
 Orcish Overlord
 Orcish Panzer
+Orcish Praetor
 Orcish Warlord
 Orctrap
-Orctrap
+Orcus
 Orichalcum Quadav
+Orientalis Shadow
+Orion
 Oriri Samariri
+Ormr
 Orna
 Ornery Orobon
 Orobon
-Orobon
 Orochi
+Orthrus
+Oryx
 Ose
+Oshasha
 Osschaart's Wyvern
+Osschaarts Bat
+Otherworldly Rimester
+Oupire
 Ouryu
+Ouzelum
 Overgrown Ivy
 Overlord Bakgodek
 Overlord's Tombstone
+Overlords Tombstone
+Overseer
+Ovni
 Owl Guardian
 Padfoot
 Pahh the Gullcaller
+Pakecet
+Pakecets Pugil
+Palilas Vulture
 Pallas
+Pallid Percy
+Pallikari Ironclad
+Pallikari Khrysokhimaira
+Pallikari Mammet
+Panaiveriyamman
+Pandemonium Lamp
+Pandemonium Lamp Avatar
+Pandemonium Warden
+Pantagruel
+Pantokrator
 Panurgic Ryubool Ja
 Panzer Percival
+Para
+Paramount Botulus
+Paramount Gallu
+Paramount Harpeia
+Paramount Ironclad
+Paramount Mantis
+Paramount Naraka
 Parata
+Pardus
+Pascerpot
 Pasuk
+Patripatan
+Pavan
+Pazuzu
 Peallaidh
-Peallaidh
+Peaseblossom
+Pedagogy
 Pee Qoho the Python
+Peerifool
 Peg Powler
+Peirithoos
+Pekapeka
 Pelican
+Peon Pounder
 Pepper
 Percipient Zoraal Ja
+Pernicious Pachypodium
 Peryton
 Petro Pukis
 Petrocrab
 Pevv the Riverleaper
 Pey
+Pha Groxo the Aloof
 Phanduron the Condemned
 Phantasmal Puk
 Phantom Puk
 Phantom Worm
 Phoedme
+Piasa
 Picklix Longindex
+Picolaton
+Piety
+Pignonpausard
+Pil
+Pillagers
 Pilwiz
 Pining Abazohn
+Pitre
+Pixie Impaler
+Pixietrap
 Plague Chigoe
 Platoon Scorpion
+Plodding Funguar
+Plunderers
+Podarge
 Poison Pukis
-Poisonhand Gnadgad
 Poisonhand Gnadgad
 Polevik
 Polybotes
 Ponderer
 Poo Yozo the Babbler
 Poroggo Charmer
+Poroggo Dom Juan
 Poroggo Madame
 Porphyrion
+Portia
+Powderer Penny
 Powderkeg Yanadahn
+Prankster Maverix
+Precipice Vulture
+Preening Tulfaire
+Prickly Pitriv
+Prickly Sheep
+Primordial Pugil
+Prince Orobas
 Prince Seere
 Princeps IV-XLV
 Princeps V-XI
+Princeps XIII-LXXXIX
 Princess Pudding
 Proconsul XII
 Procreator
+Procrustean Draugar
+Procrustes
 Promathia
 Propagator
+Prosperous Luckybug
 Proteus
+Prototype Eye
 Provoker
 Prowlox Barrelbelly
+Pruina
 Prune
 Psycheflayer
+Pteranodon
+Pteroslaver
+Puca
+Pudding
 Pulverized Pfeffer
-Pulverized Pfeffer
+Pummelers
 Punctured Percy
+Pungent Fungus
+Pungent Ovim
+Pungent Patricia
+Puretos
 Purpleflash Brukdok
+Pustule
+Putrid Funguar
 Puu Timu the Phantasmal
+Pyre Bat
+Pyuu the Spatemaker
+Qilin
+Qing Long
 Qiqirn Astrologer
 Qiqirn Mine
 Qiqirn Treasure Hunter
 Qn'xzomit
 Qn'zdei
+Qnaern
+Qnhpemde
+Qnxzomit
+Qnzdei
+Qoofim
+Quagmire Pugil
+Quasimodo
 Queen Crawler
 Queen of Batons
 Queen of Coins
 Queen of Cups
 Queen of Swords
+Quetzalcoatl
+Quetzalli
 Quick Draw Sasaroon
+Quicktrix Hexhands
 Quiebitiel
+Qull the Fallstopper
 Qull the Fallstropper
 Qull the Shellbuster
+QuPho Bloodspiller
 Qutrub Extortionist
 Qutrub Forayer
 Qutrub Wastrel
 Quu Domi the Gallant
+Quu Xijo the Illusory
+QuVho Deathhurler
 Race Runner
 Racing Chariot
+RaDha Scarscute
 Radiant Wyvern
+Ragelise
+RaGho Darkfount
 Raid Raptor
+Raidne
 Rainbringer Yjatvot
+Raja
+Raker Bee
+Rakshas
 Rallbrog of Clan Death
+Rambukk
 Rampaging Ram
+Ramponneau
 Ramuh Prime
 Rancor Torch
+Rani
+Raptor Nightstalker
 Rasetsu
+Raskovnik
+Ratatoskr
 Raubahn
 Rauu the Whaleswooner
+Ravager Chariot
+Ravenous Colibri
+Ravenous Crawler
+Ravin Raven
+Ravishing Rafflesia
+Razfahd
 Razon
 Reactionary Rampart
+Reacton
 Reaper Clan Warmachine
 Reapertongue Gadgquok
+Rearguard Eye
+Ree Nata the Melomanic
+Refitted Chariot
+Regicidal Dullahan
+Reifnir
+Rencounter Chariot
+Renfred
+Resheph
+Resilient Colibri
+Restless Apkallu
 Retiarius XI-XIX
+Returned Soulflayer
+Reverence
+Revetaur
 Rhoikos
 Rhoitos
 Rictusgrin Prakpok
+Riftweaver Pomaal Ja
 Roc
-Roc
+Rogue Receptacle
 Rohemolipaud
 Rojgnoj's Left Hand
 Rojgnoj's Right Hand
+Rojgnojs Left Hand
+Rojgnojs Right Hand
+Roly-Poly
+Rompaulion S Citalle
 Rongeur D'os
 Rose Garden
+Rotting Huskarl
+Routsix Rubbertendon
 Ru'aern
+Ruaern
+Rubicund Adenium
 Ruby Quadav
+Ruea
+Ruebezahl
+Ruffbix Jumbolobes
+Rugaroo
+Rukh
+Ruminator
+Rummager Beetle
+Runeist
+Ruphuabo
 Rutrix Hamgams
+Rw Nw Prt M Hrw
 Ryy Qihi the Idolrobber
+Saa Doyi the Fervid
 Sable-tongued Gonberry
 Sabotender Bailarin
-Sabotender Bailarin
 Sabotender Bailarina
+Sabotender Campeador
+Sabotender Corrido
 Sabotender Enamorado
 Sabotender Maestro
 Sabotender Mariachi
-Sabotender Mariachi
+Sabotender Mercenario
+Sabotender Royal
 Sacrificial Goblet
+Saehrimnir
 Sagelord Molaal Ja
 Sagittarius X-XIII
+SaJho Shieldbreaker
+Sakonji
+Salamander
+Sallow Seymour
+Saltopus
+Sand Lizard
+Sand Tarantula
+Sandworm
+Sang Buaya
+Sanguine Sapsucker
+SaNha Soulsaver
+Sappy Sycamore
+Sarama
+Sarameya
+Sarbaz
+Sarcophilus
+Sarcopsylla
+Sargas
+Sarimanok
+Sarsaok
+Satellite Claymores
+Satellite Daggers
+Satellite Great Axes
+Satellite Guns
+Satellite Hammers
+Satellite Horns
+Satellite Knuckles
+Satellite Kunai
+Satellite Longbows
+Satellite Longswords
+Satellite Scythes
+Satellite Shield
+Satellite Spears
+Satellite Staves
+Satellite Tabars
+Satellite Tachi
 Satiator
+Sava Savanovic
+Schah
+Schahs Ashva
+Schahs Bhata
+Schahs Gaja
+Schahs Mantri
+Schahs Ratha
+Schorl Umbril
+Scitalis
+Scolopendra
+Scorched Yanthu
+Scourquix Scaleskin
 Scout Puk
 Scruffix Shaggychest
+Scrutinizer
+Scylla
 Sea Hog
 Sea Horror
 Searcher
 Searing Vogaal Ja
 Secutor XI-XXXII
+Sedna
+Seed Mandragora
 Seeker
 Seiryu
-Serket
+Sekhmet
+Selkit
+Sempurne
+Sengann
+Sensual Sandy
+Seps
+Septic Boil
+Sere Stump
 Serket
 Serpopard Ishtar
-Serpopard Ishtar
+Serpopard Ninlil
 Serra
 Sevenskewer Krugglug
 Sewer Syrup
 Seww the Squidlimbed
 Shadow Eye
-Shadow Eye
 Shadow Lord
 Shadow of Rage
+Shadowbreath
+Shadowguard Demon
 Shadowhand Kaleel Ja
+Shah
+Shamblix Rottenheart
+Shankha
+Sharabha
 Sharp-Eared Ropipi
-Sharp-Eared Ropipi
+Sharpshot Luttdrutt
+Sharptusk Raaz
 Shatterskull Mippdapp
+Shaula
+Shedu
 Shen
+Shens Filtrate
+Shesha
+Shielded Chariot
 Shieldtrap
 Shii
 Shikaree X
+Shikaree X HW
 Shikaree X's Rabbit
+Shikaree Xs Rabbit
 Shikaree Y
 Shikaree Z
+Shikaree Z HW
 Shikaree Z's Wyvern
+Shikaree Zs Wyvern
 Shikigami Weapon
+Shimmering Tarichuk
+Shinryu
 Shisox Widebrow
 Shiva Prime
+Shockmaw
+Shoggoth
 Shredded Samson
 Shrewd Hunter
 Siege Scorpion
 Silk Caterpillar
 Silverhook
 Simurgh
+Sin
+Sippoy
+Siranpa-kamuy
+Sirrush
+Sisyphus
+Sitke
+Sjokrakjen
 Skeleton Esquire
+Skeleton Scuffler
 Skewer Sam
 Skinmask Ugghfogg
+Skirling Liger
 Skirmish Pephredo
+Skogs Fru
+Skuld
 Skull of Envy
 Skull of Gluttony
 Skull of Greed
@@ -1164,74 +2482,150 @@ Skull of Lust
 Skull of Pride
 Skull of Sloth
 Skull of Wrath
+Skvader
+Slackjawed Mukdrom
 Slave Globe
+Slendlix Spindlethumb
+Slinkix Trufflesniff
+Slippery Sucker
+Sluagh
+Slumbering Samwell
 Slystix Megapeepers
+Small Box
 Smeltix Thickhide
-Smothered Schmidt
+Smierc
+Smok
 Smothered Schmidt
 Sniper Pugil
 Snoll Tzar
 Snow Devil
 Snow Maiden
+Snowpaw Rabbit
 Snypestix Eaglebeak
 So'Hyu Quakemaker
+Soaring Dvergr
+Soaring Dweorg
+Soaring Kumakatok
+Soaring Naraka
+Soaring Strigoi
+Sobbing Eyes
+Sobek
+SoGho Adderhandler
+Soiled Funguar
 Solicitor
 Son of Anansi
 Soo Jopo the Fiendking
+Sordid Lizard
+Soulflayer
 Soulsender Fugbrag
 Soulstealer Skullnix
 Southern Piranu
 Southern Shadow
-Southern Shadow
+Sovereign Behemoth
+SoZho Metalbender
 Sozu Bliberry
 Sozu Rogberry
 Sozu Sarberry
 Sozu Terberry
+Spaekonas
 Sparkspox Sweatbrow
+Specter Worm
+Spellspear Djokvukk
+Spelunking Sabotender
+Spinalsucker Galflmall
 Spiny Spipi
-Spiny Spipi
+Splacknuck
 Splinterspine Grukjuk
 Spotter
+Stabnix Skewerfinger
+Stachysaurus
+Startled Uragnite
+Statue Prototype
+Staumarth
+Stcemqestcint
 Steam Cleaner
+Steam Spout
 Steel Gigas
 Steelbiter Gudrud
-Steelbiter Gudrud
 Steelfleece Baldarich
-Steelfleece Baldarich
-Stinging Sophie
+Steelshank Kratzvatz
+Steely Weapon
+Stihi
 Stinging Sophie
 Stolas
+Stoorworm
+Stray
 Stray Mary
 Strifelord Bakool Ja
+Stringes
+Strix
 Strongarm Zodvad
+Strophadia
 Stubborn Dredvodd
 Sturm
 Sturmtiger
+Sugaar
+Sunderclaw
 Suparna
 Suparna Fledgling
+Supernal Chapuli
+Supplespine Mujwuj
 Sureshot Snatgat
+Surly Craklaw
 Surmerdar the Unbridled
+Suspended Sculpture
+Suttung
+Suu Xicu the Cantabile
 Suzaku
 Swamfisk
-Swamfisk
+Swashstox Beadblinker
 Swashtox Beadblinker
 Swift Hunter
 Swiftwinged Gekko
 Swipostik
+Sword Sorcerer Solisoq
 Swypestix Tigershins
 Ta'Hyu Gallanthunter
+Tablilla
+Taelmoth the Diremaw
+TaHyu Gallanthunter
 Taifun
 Taisaijin
-Taisaijin
+Tammuz
+Tangaroa
+Tangata Manu
+Tanngrisnir
+Tapana
+Tapanas Minion
+Taquede
 Tarasque
+Tartalo
 Tartaruga Gigante
 Taruroaster Biggsjig
 Tarutaru Automaton
 Tatzlwurm
+Taweret
 Tawny-fingered Mugberry
+Taxet
 Taxim
+Tee Zaksa the Ceaseless
+Teekesselchen
+Tefenet
+Tegmine
+Tejas
+Teles
+Tempest Tigon
+Templar Crawler
+Tenacious Panopt
+Tenodera
 Tenzen
+Teporingo
+Territorial Lucerewe
+Tethra
+Teugghia
+TeZha Ironclad
 The Waughroon Kid
+Theophany
 Theoyagudo Bard
 Theoyagudo Black Mage
 Theoyagudo Monk
@@ -1239,41 +2633,66 @@ Theoyagudo Ninja
 Theoyagudo Samurai
 Theoyagudo Summoner
 Theoyagudo White Mage
+Thoon
 Thousandarm Deshglesh
 Three-Eyed Prozpuz
 Three-eyed Prozpuz
+Thuban
+Thunder Elemental
 Thunder Gremlin
 Thunder Pot
+Thunderclaw Thuban
+Thunor
 Tiamat
 Ticktox Beadyeyes
 Tieholtsodi
+Tiffenotte
 Tigerbane Bakdak
+Tikbalang
 Time Bomb
+Timeworn Warrior
+Tind
+Tinnin
 Tipha
 Titan Prime
 Titanis Dax
 Titanis Jax
 Titanis Max
 Titanis Xax
+Titlacauan
 Tocktix Thinlids
+Tococo
+Tolba
+Tolimi Dvergr
+Tolimi Vampyr
+Tolimi Wyrm
 Tom Tit Tat
-Tom Tit Tat
+Tombstone Prototype
 Tonberry Decapitator
 Tonberry Kinq
+Tonberry Lieje
 Tonberry Pontifex
 Tonberry Tracker
+Toppling Tuber
 Toro
+Totemic
 Tottering Toby
-Tottering Toby
+Toxic Tamlyn
 Trailblix Goatmug
+Transcendent Scorpion
+Treble Noctules
+Trembler Tabitha
 Tres Duendes
 Triarius IV-XIV
 Triarius V-VIII
 Triarius X-XV
+Triarius XIII-LIX
 Tribunus VII-I
 Trickster Kinetix
-Trickster Kinetix
 Trikotrak
+Trion
+Tristitia
+Trna
 Troll Cannoneer
 Troll Destroyer
 Troll Hoplite
@@ -1284,59 +2703,151 @@ Troll Stormer
 Troll Velites
 Trombe
 Trompe L'Oeil
+Trompe LOeil
 Tros
+Truculent Mantis
+Trudging Thomas
 Tsuchigumo
+Tsui-Goab
 Tsukikazu Armor
 Tuchulcha
 Tufflix Loglimbs
 Tumbling Truffle
+Tunga
 Tungs'iton
+Tungsiton
+Turul
+Tuskertrap
+Tutewehiwehi
 Twilotak
 Twinkling Treant
 Two-Faced Flan
+Tyger
 Tymexox Ninefingers
 Tyrannic Tunnok
-Tyrannic Tunnok
+Tyrant
+Tyrfing
 Tzee Xicu Idol
 Tzee Xicu the Manifest
 Ubuginu Armor
 Ubume
 Ul'yovra
+Ulhuadshi
 Ullikummi
 Ultima
+Ultima Forerunner
+Ultimas Zisurru
+Ultrasonic Zeknajak
 Ultrasonic Zekrajak
+Ulyovra
+Umberwood Tiger
+Umdhlebi
+Undaunted Colibri
+Undead Crab
+Undead Leech
+Undead Slime
+Undead Toad
 Undefeatable Sappdapp
-Ungur
+Underwood Eruca
 Ungur
 Unstable Cluster
 Unut
+Upas-Kamuy
+Uprooted Sapling
+Uptala
 Upyri
+Uran-Mafran
+Urayuli
+Urd
 Uriri Samariri
+Urmahlullu
+Ushumgal
+Usurper
+Utgarth Bat
+Utgarth Bats
+Utgarth Leech
 Vaa Huja the Erudite
+Vadleany
+VaGho Bloodbasked
 Valkeng
 Valkurm Emperor
-Valkurm Emperor
 Valor
+Vampyr Bats
+Vampyr Dog
+Vampyr Jarl
+Vampyr Wolf
+Vanasarvik
 Vangknok of Clan Death
+Vanguard Eye
+Vanilla Custard
+Vanquished Einherjar
+Varanus
+VaRhu Bodysnatcher
+Varkolak
+Vasiliceratops
 Vassago
+Vasuki
+VaZhe Pummelsong
+Vedrfolnir
+Vee Ladu the Titterer
+Vegnix Greenthumb
+Veiled Amphiptere
+Veiled Gigaworm
+Veiled Ironclad
+Veiled Ixion
+Veiled Sanguiptere
+Velionis
+Velkk Defiler
+Velkk Inquisitor
+Velkk Sentinel
 Velosareon
+Vengeful Shunned
+Venomfang
+Verdelet
+Veri Selen
 Vermilion-eared Noberry
+Vermillion Fishfly
+Verthandi
+Vetehinen
+Vidala
+Vidmapire
+Vigilant Gear
+Vigilant Gears
 Vile Ineef
 Vile Wahzil
+Vinipata
+Vinipatas Naraka
+Virava
+Viravas Rafflesia
 Virid-faced Shanberry
+Virvatuli
 Viscount Morax
+Vishap
+Vitiation
 Vodyanoi
+Void Hare
 Voidstreaker Butchnotch
+Voidwrought
+Voirloup
+Volatile Cluster
+Volker
 Voll the Sharkfinned
+Voluptuous Vilma
 Voluptuous Vivian
 Voo Tolu the Ghostfist
 Vorjirzur the Valiant
+Voso
 Vouivre
 Vrtra
 Vu-Murt
+Vulkodlac
+Vulpangue
 Vuu Puqu the Beguiler
+Vyala
 Vyurvarjur the Nimble
 Wailer
+Wake Warder Wanda
+Wakido
 Waldgeist
 Wandering Ghost
 Wandering Wamoura
@@ -1344,40 +2855,76 @@ War Lynx
 War Wamoura
 War Wamouracampa
 War Wyvern
+Warabouc
 Waraxe Beak
+Warblade Beak
+Warbler
+Warchief Tombstone
 Warchief Vatgit
 Warder Aglaia
 Warder Euphrosyne
+Warder of Courage
+Warder of Dignity
+Warder of Faith
+Warder of Fortitude
+Warder of Hope
+Warder of Justice
+Warder of Love
+Warder of Loyalty
+Warder of Mercy
+Warder of Prudence
+Warder of Temperance
 Warder Thalia
+Warders Ghrah
+Warders Phuabo
+Warders Xzomit
 Warlord Rojgnoj
 Wasabix Callusdigit
+Wasserspeier
 Watch Hippogryph
 Watch Imp
 Watch Wamoura
+Water Elemental
 Water Golem
 Water Leaper
 Water Pot
+Waugyl
 Wayward Worm
-Western Shadow
+Wazir
+Weeping Willow
+Wepwawet
 Western Shadow
 Western Sphinx
+Wetlands Orobon
 Wheel Wamoura
+Wherwetrice
+Whiro
 Whistrix Toadthroat
 White Coney
 White Sentinel
 Whitegold Quadav
 Whitetatoo Rahool Ja
+Wicked Dahak
+Wildfire
+Wilywox Tenderpalm
 Wind Golem
 Wind Pukis
+Winebibber
+Wivre Cragdweller
+Wivre-X
 Wolf Clan Warmachine
 Woodland Sage
+Woodnix Shrillwhistle
 Woodtroll Elite Guard
+Woodtroll Mirror Guard
 Wordorbor the Artificer
 Worgbut of Clan Death
 Worr the Clawfisted
 Wounded Wurfel
 Wraithdancer Gidbnod
+Wrathare
 Wreaker
+Wulgaru
 Wuu Qoho the Razorclaw
 Wuur the Sandcomber
 Wyrm
@@ -1385,46 +2932,89 @@ Wyrmfly
 Wyrmgnasher Bjakdek
 Wyrmwix Snakespecs
 Wyvern
+Wyvernhunter Bambrox
+Wyvernkin Dragzagg
 Wyvernpoacher Drachlox
 Xaa Chau the Roctalon
+Xan
 Xarhorkur the Claviger
+Xee Khoyi the Shrouded
 Xhoo Fuza the Sublime
+Xibalba
 Xolotl
 Xoo Kaza the Solemn
+Xuan Wu
+Xuu Bhoqa the Enigma
 Yaa Haqa the Profane
+Yaanei
+Yacumama
+Yaguarogui
 Yagudo Avatar
+Yagudo Centurion
 Yagudo Condottiere
 Yagudo Follower
 Yagudo High Priest
+Yagudo Lookout
 Yagudo Muralist
 Yagudo Templar
+Yagudo Underling
+Yagudo Vicar
+Yahhta
+Yal-un Eke
 Yali
 Yallery Brown
 Yang
 Yara Ma Yha Who
 Yarr the Pearleyed
+Yatagarasu
 Yazquhl
+Yearner
+Yilan
+Yilans Dragon
+Yilbegan
 Ying
 Yo'Bhu Hideousmask
 Yoo Mihi the Haze
+Young Behemoth
 Yowie
 Yukvok of Clan Death
 Yum Kimil
+Yuu Mjuu the Awakened
 Za'Dha Adamantking
+ZaDha Adamantking
+Zagh
+Zareehkl the Jubilant
+Zduhac
 Ze'Vho Fallsplitter
 Zebra Zachary
+Zeid
+Zeid 2
+Zerde
+Zerdes Drisheen
+Zerdes Haupia
+Zerdes Kacamak
+ZeVho Fallsplitter
+Zhu Que
 Zhuu Buxu the Silent
 Zi'Ghi Boneeater
+ZiGhi Boneeater
 Zikko
 Zipacna
 Ziphius
+Zirnitra
 Ziryu
 Zizzy Zillah
-Zizzy Zillah
+Zmag Ognjeni Vuk
+Zmey Gorynych
 Zo'Dha Legslicer
 Zo'Khu Blackcloud
+ZoKhu Blackcloud
+ZoPha Forgesoul
 Zoraal Ja's Pkuucha
+Zoraal Jas Pkuucha
 Zoredonite
+Zurko-Bazurko
+Zuu Feya the Impassive
 Zuu Xowu the Darksmoke
 Zuug the Shoreleaper
-    
+Zvahl Fortalice

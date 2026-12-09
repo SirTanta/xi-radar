@@ -2,6 +2,11 @@ const { ipcRenderer } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const lib = require('./lib');
+// what every static NPC / object is, by zone id + target index (dev/build_ident.py); an older install without the file just falls back to name rules
+let identTbl = null;
+try { identTbl = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'identdata.json'), 'utf8')); } catch (e) { identTbl = null; }
+const identOpts = () => ({ zone: feed && feed.zone, ident: identTbl, allUnknown: !!(cfg && cfg.showAllUnknown) });
+const POINT_COL = { H: '#5fe8c8', G: '#8ee07a', J: '#c79bff', W: '#ffb25a', P: '#7fb2ff', T: '#7fb2ff' };   // home point, guide, junction, waypoint, warp pad, other teleporter
 const mode = new URLSearchParams(location.search).get('mode') || 'mini';
 document.body.classList.add(mode === 'big' ? 'big' : (mode === 'overlay' ? 'overlay' : 'mini'));
 const TOP = mode === 'overlay' ? 0 : 24;              // the overlay has no title bar
@@ -268,7 +273,8 @@ function drawEntities(project, R, big) {
   const objs = objTracker.update(feed.zone, list); lampInfo = { total: objs.total, lit: objs.lit };
   for (const e of list) {
     if (!e || e.s === 2 || e.s === 3) continue;       // dead
-    if (!ovx && lib.hideObject(e, cfg)) continue;     // hide objects and doors (the overlay has its own per-kind switches)
+    const idn = lib.identify(e, feed.zone, identTbl);
+    if (!ovx && lib.hideObject(e, cfg, idn)) continue;     // hide objects and doors (the overlay has its own per-kind switches)
     const p = project(num(e.x), num(e.y));
     if (!p) continue;
     let fa = 1, obj = null, hi = e.k === 'm' ? huntFor(e.n || '', feed.zone, e.i, e.sph) : null;
@@ -276,11 +282,12 @@ function drawEntities(project, R, big) {
     if (ovx) {                                        // overlay: monsters and ??? always, everything else only when its extra is on
       if ((e.k === 'p' || e.k === 'a' || e.k === 't') && !ovx.party) continue;
       if (e.k === 'c' && !ovx.players) continue;
-      { const ok = lib.objectKind(e); if (ok === 'unknown' ? !ovx.objUnknown : (ok && !lib.objectShown(ok, ovx))) continue; if (ok === 'gate' || ok === 'chest' || ok === 'point') obj = ok; }
+      { const ok = lib.objectKind(e, identOpts()); if (ok === 'unknown' ? !ovx.objUnknown : (ok && !lib.objectShown(ok, ovx))) continue; if (ok === 'gate' || ok === 'chest' || ok === 'point' || ok === 'quest') obj = ok; }
       const special = (e.n || '').slice(0, 3) === '???' || (e.k === 'm' && (nm.has((e.n || '').toLowerCase()) || !!e.snm || !!hi));
       if (!ovx.nms) hi = null;                          // no hunted / placeholder / NM highlight
       if (ovx.hideFloors && ovFloor && !(special && ovx.floorSpecial)) { fa = lib.floorAlpha(lib.vertDelta(feed.me, e, ovFloor.axis), ovFloor.range); if (fa <= 0) continue; }   // above or below you: fade out then hide
     }
+    else if (e.k === 'n' || (e.n || '').slice(0, 3) === '???') { const ok = lib.objectKind(e, identOpts()); if ((ok === 'gate' || ok === 'chest' || ok === 'point' || ok === 'quest') && !objs.states.has(e.i)) obj = ok; }   // map and radar windows: identified objects get their own marker
     if (e.k === 'c' && (cfg.showPC === false || cfg.partyOnly)) continue;
     if (RECT && (p.x < RECT.x0 + 4 || p.x > RECT.x1 - 4 || p.y < RECT.y0 + 4 || p.y > RECT.y1 - 4)) {
       if (hi) {                                         // hunted monster off the edge: an arrow on the frame
@@ -292,7 +299,7 @@ function drawEntities(project, R, big) {
       continue;
     }
     if (cfg.hideFloors && !hi && e.k !== 'p' && e.k !== 'a' && e.k !== 't' && e.i !== feed.target && Math.abs(num(e.z) - num(feed.me.z)) > 10 && (e.n || '').slice(0, 3) !== '???') continue;
-    vis.push({ e, p, r: hi ? 5 : rank(e), hi, fa, obj });
+    vis.push({ e, p, r: hi ? 5 : rank(e), hi, fa, obj, idn });
   }
   vis.sort((a, b) => a.r - b.r);
   lastVis = vis;
@@ -300,10 +307,10 @@ function drawEntities(project, R, big) {
   const casts = new Map(); for (const c of (Array.isArray(feed.cast) ? feed.cast : [])) if (c && c.a) casts.set(c.i, c);
   const crowded = vis.length > 150;                    // too many to read names: keep only the important labels
   let tgt = null;
-  for (const { e, p, hi, fa, obj } of vis) {
+  for (const { e, p, hi, fa, obj, idn } of vis) {
     const name = e.n || '';
     const dist = Math.round(Math.hypot(num(e.x) - num(feed.me.x), num(e.y) - num(feed.me.y)));
-    const dtxt = (cfg.showId ? '  #' + e.i : '') + (cfg.showDist ? '  ' + dist + 'y' : '');
+    const dtxt = (cfg.showId ? '  ' + lib.idText(e, feed.zone) : '') + (cfg.showDist ? '  ' + dist + 'y' : '');
     const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm) && (!ovx || ovx.nms);
     const unk = name.slice(0, 3) === '???';
     let drawn = true;
@@ -313,7 +320,7 @@ function drawEntities(project, R, big) {
     else if (e.k === 'a') { dot(p.x, p.y, 4.5, '#9b87ff', '#fff'); if (cfg.showNames && cfg.showPCNames !== false) label(name, p.x + 8, p.y, '#cfc6ff'); }
     else if (e.k === 'c') { dot(p.x, p.y, 4, '#4be06a', '#0a3'); if (big && names && cfg.showPCNames !== false) label(name, p.x + 7, p.y, '#b6f5c4'); }
     else if (e.k === 't') { dot(p.x, p.y, 3.5, '#3de0d0', '#055'); }
-    else if (unk) { diamond(p.x, p.y, ovs ? 8 : 7, '#ffd23a'); label('???' + dtxt, p.x + 9, p.y, '#ffe27a'); }
+    else if (unk && (!obj || obj === 'unknown')) { diamond(p.x, p.y, ovs ? 8 : 7, '#ffd23a'); label('???' + dtxt, p.x + 9, p.y, '#ffe27a'); }
     else if (hi && hi.ph) { dot(p.x, p.y, 6.5, hi.color, '#fff'); ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = hi.color; ctx.stroke(); label('#' + e.i + ' ' + name + ' (PH for ' + hi.ph + ')' + dtxt, p.x + 13, p.y, hi.color); }
     else if (hi) { dot(p.x, p.y, 6.5, hi.color, '#fff'); label(name + (e.i != null ? ' #' + e.i : '') + dtxt, p.x + 9, p.y, hi.color); }
     else if (e.k === 'm') {
@@ -332,12 +339,19 @@ function drawEntities(project, R, big) {
         }
       }
     }
-    else if (obj) { if (obj === 'chest') diamond(p.x, p.y, 6.5, '#ffcc33'); else if (obj === 'point') diamond(p.x, p.y, 6, '#5fe8c8'); else diamond(p.x, p.y, 5, '#cfc27a'); }   // overlay object markers: chest gold, point teal, door / gate / other grey-yellow
+    else if (obj) {                                    // identified objects: chest gold, doors and other objects grey-yellow, points by kind, quest ??? small and dim
+      if (!ovx && (obj === 'gate' || obj === 'chest') && !cfg.showNPC) drawn = false;
+      else if (!ovx && obj === 'point' && cfg.showPoints === false && !cfg.showNPC) drawn = false;
+      else {
+        if (obj === 'chest') diamond(p.x, p.y, 6.5, '#ffcc33'); else if (obj === 'point') diamond(p.x, p.y, 6, POINT_COL[idn && idn.code] || '#5fe8c8'); else if (obj === 'quest') diamond(p.x, p.y, 3.5, '#9c9468'); else diamond(p.x, p.y, 5, '#cfc27a');
+        if (!ovx && obj !== 'quest' && ((big && names) || cfg.showId || obj === 'point' && big)) label(objLabel(e, idn) + (cfg.showId ? '  ' + lib.idText(e, feed.zone) : ''), p.x + 9, p.y, obj === 'chest' ? '#ffdc66' : (obj === 'point' ? '#8ff5dc' : '#e6dc9a'));
+      }
+    }
     else if (cfg.showNPC && cfg.showLamps !== false && objs.states.has(e.i)) {   // Nyzul Isle lamps: grey until their animation changes, then yellow
       const on = objs.states.get(e.i);
       diamond(p.x, p.y, 5.5, on ? '#ffe14a' : '#7d7d7d'); if (big || cfg.showId) label((on ? 'lit' : 'off') + (cfg.showId ? ' #' + e.i : ''), p.x + 8, p.y, on ? '#fff0a0' : '#aaaaaa');
     }
-    else { if (!cfg.showNPC) { drawn = false; } else { dot(p.x, p.y, 3, '#e6d36a', '#554a10'); if (big && names) label(name + (cfg.showId ? ' #' + e.i : ''), p.x + 6, p.y, '#f3e8a0'); } }
+    else { if (!cfg.showNPC) { drawn = false; } else { dot(p.x, p.y, 3, '#e6d36a', '#554a10'); if (big && names) label(name + (cfg.showId ? '  ' + lib.idText(e, feed.zone) : ''), p.x + 6, p.y, '#f3e8a0'); else if (cfg.showId) label(lib.idText(e, feed.zone), p.x + 6, p.y, '#f3e8a0'); } }
     { const c = casts.get(e.i);
       if (drawn && c && (c.k === 's' ? cfg.showSpell !== false : cfg.showJA !== false)) label((c.k === 's' ? 'casting ' : 'using ') + c.a, p.x - 10, p.y + 14, c.k === 's' ? '#8fe3ff' : '#ffb3f0'); }
     ctx.globalAlpha = 1;
@@ -380,11 +394,13 @@ function drawOvTarget(project, cx, cy, R, me, data) {
   muteLabels = sv; ctx.restore();
 }
 // object labels on the overlay: '???' (or the real name when the Labels extra is on) for the nearest N objects
+// what to call an object: the server's own name for it when its id is known, else the feed name
+const objLabel = (e, idn) => (idn && idn.src === 'id' && idn.label) || e.n || '???';
 function drawObjLabels(vis) {
   const max = Number((cfg.overlay || {}).maxNames), items = [], by = new Map();
   for (const v of vis) if (v.obj) { items.push({ id: v.e.i, dist: Math.hypot(num(v.e.x) - num(feed.me.x), num(v.e.y) - num(feed.me.y)), must: false }); by.set(v.e.i, v); }
   const keep = lib.pickNames(items, isNaN(max) ? 12 : max), saved = muteLabels; muteLabels = false;
-  for (const it of items) { if (!keep.has(it.id)) continue; const v = by.get(it.id); ctx.globalAlpha = v.fa; label(ovx.labels ? lib.truncName(v.e.n || '???', 18) : '???', v.p.x + 9, v.p.y, v.obj === 'chest' ? '#ffdc66' : (v.obj === 'point' ? '#8ff5dc' : '#e6dc9a')); }
+  for (const it of items) { if (!keep.has(it.id)) continue; const v = by.get(it.id); ctx.globalAlpha = v.fa; label(ovx.labels ? lib.truncName(objLabel(v.e, v.idn), 18) : '???', v.p.x + 9, v.p.y, v.obj === 'chest' ? '#ffdc66' : (v.obj === 'point' ? '#8ff5dc' : '#e6dc9a')); }
   ctx.globalAlpha = 1; muteLabels = saved;
 }
 // overlay monster names: small outlined text next to the dot, upright, coloured like the dot; the nearest few plus target / NM / ???
@@ -393,6 +409,7 @@ function drawMobNames(vis, nm) {
   for (const v of vis) {
     const e = v.e, name = e.n || '', unk = name.slice(0, 3) === '???';
     if (e.k !== 'm' && !unk) continue;
+    if (unk && v.obj) continue;                                          // a ??? the server data says is a door, chest, warp pad or quest object
     if (ovx.targetHi && e.i === feed.target) continue;                 // the target mark draws its own name
     const isNM = e.k === 'm' && (nm.has(name.toLowerCase()) || !!e.snm);
     if (!muteLabels && (unk || v.hi || (isNM && ovx.nms))) continue;     // the normal drawing already labelled this one
@@ -592,7 +609,7 @@ function drawClock(xr, y, data) {
   if (data && data.zs) labelR('in zone ' + lib.fmtDur(now - data.zs), xr, y + 15, '#e8e0c8');
 }
 // target and player info panel: a box of lines (job / HP / MP / TP, then the target with level, flags, respawn)
-function infoFor(data) { return lib.infoPanel(data, { mobs: zmobs, flags: zflags, hideInCombat: !!(cfg && cfg.hideTargetInCombat), hp: ovx ? !!ovx.myHP : !(cfg && cfg.showMyHP === false) }); }
+function infoFor(data) { return lib.infoPanel(data, { mobs: zmobs, flags: zflags, hideInCombat: !!(cfg && cfg.hideTargetInCombat), hp: ovx ? !!ovx.myHP : !(cfg && cfg.showMyHP === false), zone: data && data.zone, ident: identTbl }); }
 function drawInfoBox(x, y, lines, w) {
   if (!lines.length) return;
   ctx.font = '12px Segoe UI, Arial'; let bw = w || 0; for (const l of lines) bw = Math.max(bw, ctx.measureText(l.t).width + 14);
@@ -663,7 +680,8 @@ function hoverInfo(mouse, me) {
   if (!best) return null;
   if (best.marker) { const m = best.marker; const out = ['Marker: ' + (m.name || '(no name)')]; if (m.note) out.push(m.note); if (me) out.push(Math.round(Math.hypot(num(m.x) - num(me.x), num(m.y) - num(me.y))) + 'y away'); return out; }
   const e = best.e, kind = { m: 'Monster', n: 'NPC', p: 'Party', a: 'Alliance', c: 'Player', t: 'Pet' }[e.k] || '';
-  const out = [(e.n || '?') + '  #' + e.i];
+  const out = [(e.n || '?') + '  ' + lib.idText(e, feed && feed.zone)];
+  { const idn = lib.identify(e, feed && feed.zone, identTbl), d = lib.identDescr(idn); if (d) out.push(d); }
   out.push(kind + (e.k === 'm' || e.k === 'p' || e.k === 'a' ? '   HP ' + num(e.hp) + '%' : '') + (me ? '   ' + Math.round(Math.hypot(num(e.x) - num(me.x), num(e.y) - num(me.y))) + 'y' : ''));
   return out;
 }
