@@ -27,7 +27,7 @@ const defaults = {
   locked: false, rotate: false, zoom: 1, showBig: false,
   showNPC: true, showMobs: true, showNames: true, opacity: 1,
   hunt: [], huntAlert: true, showHP: true, showDist: true, targetLine: true, hideFloors: false,
-  showPC: true, showPCNames: true, partyOnly: false, showId: false, showAggro: true, showLink: false, showSight: false, blipSize: 1, camp: true, campAll: false,
+  showPC: true, showPCNames: true, partyOnly: false, showId: false, showAllUnknown: false, showPoints: true, showAggro: true, showLink: false, showSight: false, blipSize: 1, camp: true, campAll: false,
   filters: { mob: { mode: 'off', text: '' }, npc: { mode: 'off', text: '' }, pc: { mode: 'off', text: '' } }, tod: {}, zoneZoom: {},
   showMini: false, bigSide: 520, bigOpacity: 0.8, bigZoom: 1, huntWin: { x: 200, y: 120, w: 460, h: 640 }, seen: {},
   // Mappy style map + AP Radar map versions
@@ -177,6 +177,10 @@ function loadPH() {
 }
 loadPH();
 
+// server-generated monster table (dev/build_mobdata.py): level range, respawn, NM / aggro / link / sight / sound per monster name and zone.
+// The mobdb addon's own file for a zone still comes first; this fills in every monster that file does not have (and every zone it does not exist for).
+let mobData = {};
+try { mobData = (JSON.parse(fs.readFileSync(path.join(__dirname, 'mobdata.json'), 'utf8')) || {}).z || {}; } catch (e) { mobData = {}; }
 // ---- the zone's monster list: the mobdb addon's data file for this zone (every spawn by target index = its code) ----
 const zoneMobCache = {};
 const srvZone = { zone: null, mobs: null, key: '' };   // the server feed's monsters of the zone you are in (see pollOnce)
@@ -197,6 +201,7 @@ function loadZoneMobs(zone) {
     const reI = /\[(\d+)\]\s*=\s*\{\s*Name='((?:[^'\\]|\\.)*)'[^\n]*?Notorious=(true|false)[^\n]*?MinLevel=(\d+),\s*MaxLevel=(\d+)[^\n]*?Respawn=(\d+)/g;
     while ((mm = reI.exec(idx))) out.push({ i: +mm[1], n: clean(mm[2]), nm: mm[3] === 'true', lo: +mm[4], hi: +mm[5], r: +mm[6] });
   } catch (e) { /* no data file for this zone: the hunt window then shows what is around you */ }
+  for (const [n, r] of Object.entries(mobData[String(zone)] || {})) if (!kinds.has(n)) out.push({ i: null, n, nm: !!(r[3] & 1), lo: r[0], hi: r[1], r: r[2] });
   zoneMobCache[zone] = out;
   return out;
 }
@@ -216,6 +221,7 @@ function loadZoneFlags(zone) {
       out[m[1].replace(/\\(.)/g, '$1').replace(/\s*\[[^\]]*\]\s*$/, '')] = { a: g('Aggro'), l: g('Link'), si: g('Sight'), so: g('Sound') };
     }
   } catch (e) { /* no data file */ }
+  for (const [n, r] of Object.entries(mobData[String(zone)] || {})) if (!out[n]) out[n] = { a: !!(r[3] & 2), l: !!(r[3] & 4), si: !!(r[3] & 8), so: !!(r[3] & 16) };
   zoneFlagCache[zone] = out;
   return out;
 }
@@ -803,7 +809,7 @@ ipcMain.on('hunt:toggle', (e, d) => {
   else { const h = { name: d.name }; if (d.id != null) { h.id = d.id; h.zone = d.zone; } cfg.hunt.push(h); }
   save(); pushCfg();
 });
-const CFG_FLAGS = new Set(['showSpell', 'showJA', 'showPC', 'showPCNames', 'partyOnly', 'showId', 'showAggro', 'showLink', 'showSight', 'camp', 'campAll', 'showMobs', 'showNPC', 'showNames', 'showHP', 'showDist', 'targetLine', 'hideFloors', 'huntAlert', 'hideTargetInCombat', 'targetPanel', 'hideObjects', 'showLamps', 'showClock', 'smooth', 'hideAltTab', 'showMyHP', 'autoRecentre']);
+const CFG_FLAGS = new Set(['showSpell', 'showJA', 'showPC', 'showPCNames', 'partyOnly', 'showId', 'showAllUnknown', 'showPoints', 'showAggro', 'showLink', 'showSight', 'camp', 'campAll', 'showMobs', 'showNPC', 'showNames', 'showHP', 'showDist', 'targetLine', 'hideFloors', 'huntAlert', 'hideTargetInCombat', 'targetPanel', 'hideObjects', 'showLamps', 'showClock', 'smooth', 'hideAltTab', 'showMyHP', 'autoRecentre']);
 ipcMain.on('cfg:set', (e, d) => {
   if (!d || typeof d.key !== 'string') return;
   if (d.key.startsWith('filters.')) {
@@ -844,7 +850,7 @@ ipcMain.on('moved', () => {
 });
 ipcMain.on('bar', (e, what) => { if (what === 'lock') toggleLock(); else if (what === 'big') toggleBig(); else if (what === 'hunt') toggleHunt();
   else if (what === 'opdown' || what === 'opup') { cfg.bigOpacity = Math.max(0.2, Math.min(1, Math.round((cfg.bigOpacity + (what === 'opup' ? 0.1 : -0.1)) * 100) / 100)); save(); pushCfg(); }
-  else if (what === '__none') {} else if (what === 'rotate') { cfg.rotate = !cfg.rotate; save(); pushCfg(); } else if (what === 'quit') app.quit(); });
+  else if (what === '__none') {} else if (what === 'quit') app.quit(); });
 ipcMain.on('bigzoomset', (e, v) => { cfg.bigZoom = Math.max(1, Math.min(6, Number(v) || 1)); rememberZoom(); save(); pushCfg(); });
 ipcMain.on('bigview', (e, d) => {                       // pan / zoom / follow per floor map
   if (!d || typeof d.key !== 'string' || !/^[0-9a-f]+_\d+$/.test(d.key) || !d.v) return;
@@ -951,7 +957,6 @@ function menuTemplate(info, win) {
   return [
     ...mapMenu(info, isBig),
     { label: 'Lock the map windows (click-through)    Ctrl+Alt+Shift+L', type: 'checkbox', checked: cfg.locked, click: toggleLock },
-    { label: 'Rotate with facing    Ctrl+Alt+R', type: 'checkbox', checked: cfg.rotate, click: set('rotate') },
     { label: 'Show monsters', type: 'checkbox', checked: cfg.showMobs, click: set('showMobs') },
     { label: 'Show NPCs', type: 'checkbox', checked: cfg.showNPC, click: set('showNPC') },
     { label: 'Show names', type: 'checkbox', checked: cfg.showNames, click: set('showNames') },
@@ -963,7 +968,9 @@ function menuTemplate(info, win) {
       { label: 'Show other players', type: 'checkbox', checked: cfg.showPC !== false, click: set('showPC') },
       { label: 'Party members only', type: 'checkbox', checked: !!cfg.partyOnly, click: set('partyOnly') },
       { label: 'Show player names', type: 'checkbox', checked: cfg.showPCNames !== false, click: set('showPCNames') },
-      { label: 'Show IDs (spawn numbers)', type: 'checkbox', checked: !!cfg.showId, click: set('showId') },
+      { label: 'Show IDs (spawn numbers, server ids for NPCs and objects)', type: 'checkbox', checked: !!cfg.showId, click: set('showId') },
+      { label: 'Mark home points, guides, warp pads', type: 'checkbox', checked: cfg.showPoints !== false, click: set('showPoints') },
+      { label: 'Show all ??? as before (no door / chest / quest sorting)', type: 'checkbox', checked: !!cfg.showAllUnknown, click: set('showAllUnknown') },
       { label: 'Mark aggressive monsters', type: 'checkbox', checked: cfg.showAggro !== false, click: set('showAggro') },
       { label: 'Mark linking monsters', type: 'checkbox', checked: !!cfg.showLink, click: set('showLink') },
       { label: 'Aggro ranges (approximate)', type: 'checkbox', checked: !!cfg.showSight, click: set('showSight') },
@@ -1308,7 +1315,6 @@ app.whenReady().then(() => {
   reg('Control+Alt+K', resetOverlay, 'reset overlay');
   try { const { powerMonitor } = require('electron'); for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, () => setTimeout(() => recreateOverlay('power: ' + ev), 1500)); } catch (e) {}
   makeTray();
-  reg('Control+Alt+R', () => { cfg.rotate = !cfg.rotate; save(); pushCfg(); }, 'rotate');
   if (bad.length) hotkeyFallback(bad);
   screen.on('display-removed', () => { if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
   screen.on('display-metrics-changed', () => { if (cfg.overlay.on) setTimeout(() => recreateOverlay('display-metrics-changed'), 800); centerOverlayNow(); if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
