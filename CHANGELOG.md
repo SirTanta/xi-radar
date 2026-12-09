@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0-test3 (not released)
+## 1.2.0-test3 (test release)
 
 Objects and data: the radar now knows what a thing IS from the server's own data, instead of guessing from its name. Generated from XI: Forever Offline server v0.4.16 (commit ed9ccbd), 2026-12-08.
 
@@ -22,7 +22,7 @@ Objects and data: the radar now knows what a thing IS from the server's own data
 ### Not changed
 - Nothing in an existing config.json breaks: the new settings default on load. An install without `identdata.json` or `mobdata.json` falls back to the old name rules.
 
-## 1.2.0-test2 (test release)
+## 1.2.0-test2 (not released on its own; included in test3)
 
 - Fixed: mouse wheel zoom and map dragging froze the map (auto re-centre error).
 - The round radar window is disabled; the map window is the radar. Its button and menu entries are gone.
