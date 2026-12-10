@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0-test4 (not released)
+
+- Fixed: ordinary monsters (Sand Lizard and 74 other names) showing as NMs. A name that is both an NM and a normal monster is no longer in the NM list.
+
 ## 1.2.0-test3 (test release)
 
 Objects and data: the radar now knows what a thing IS from the server's own data, instead of guessing from its name. Generated from XI: Forever Offline server v0.4.16 (commit ed9ccbd), 2026-12-08.
