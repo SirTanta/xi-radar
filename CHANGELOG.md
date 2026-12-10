@@ -3,6 +3,7 @@
 ## 1.2.0-test4 (not released)
 
 - Fixed: ordinary monsters (Sand Lizard and 74 other names) showing as NMs. A name that is both an NM and a normal monster is no longer in the NM list.
+- Removed 7 older names that both the server and BG Wiki list as ordinary monsters. Monster and object data refreshed from server v0.4.18 (no changes in content).
 
 ## 1.2.0-test3 (test release)
 

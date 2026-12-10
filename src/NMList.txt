@@ -964,7 +964,6 @@ Fomorian Spear
 Foo Peku the Bloodcloak
 Foreseer Oramix
 Forger
-Foul Meat
 Fradubio
 Fraelissa
 Freke
@@ -1040,7 +1039,6 @@ Gerwitzs Axe
 Gerwitzs Scythe
 Gerwitzs Soul
 Gerwitzs Sword
-Gespenst
 Gessho
 Gestalt
 Geush Urvan
@@ -1615,7 +1613,6 @@ Lost Barong
 Lost Fairy Ring
 Lost Nantina
 Lost Scolopendra
-Lost Soul
 Lost Stcemqestcint
 Lost Stihi
 Lost Stringes
@@ -1988,7 +1985,6 @@ Orcish Atlatl
 Orcish Axeman
 Orcish Bewitcher
 Orcish Bloodletter
-Orcish Chasseur
 Orcish Fighterchief
 Orcish Hexspinner
 Orcish Onager
@@ -2069,7 +2065,6 @@ Peon Pounder
 Pepper
 Percipient Zoraal Ja
 Pernicious Pachypodium
-Peryton
 Petro Pukis
 Petrocrab
 Pevv the Riverleaper
@@ -2780,7 +2775,6 @@ Wakido
 Waldgeist
 Wandering Ghost
 Wandering Wamoura
-War Lynx
 War Wamoura
 War Wamouracampa
 War Wyvern
@@ -2879,7 +2873,6 @@ Yacumama
 Yaguarogui
 Yagudo Avatar
 Yagudo Centurion
-Yagudo Condottiere
 Yagudo Follower
 Yagudo High Priest
 Yagudo Lookout
