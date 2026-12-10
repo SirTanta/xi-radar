@@ -927,6 +927,7 @@ function mapMenu(info, isBig) {
       const pick = (id) => () => { cfg.mapSet[String(zone)] = id; save(); pushCfg(); };
       out.push({ label: 'Map version for this zone', submenu: [{ label: 'Standard (AP Radar 3 map)', type: 'radio', checked: !cur, click: pick('') }].concat(sets.map(([id, s]) => ({ label: s.name, type: 'radio', checked: cur === id, click: pick(id) })))
         .concat([{ type: 'separator' }, { label: 'Use native game maps in every zone that has them', type: 'checkbox', checked: cfg.mapSetDefault === 'native', click: () => { cfg.mapSetDefault = cfg.mapSetDefault === 'native' ? '' : 'native'; save(); pushCfg(); } },
+          { label: 'Use Remapster maps in every zone that has them', type: 'checkbox', checked: cfg.mapSetDefault === 'remapster', click: () => { cfg.mapSetDefault = cfg.mapSetDefault === 'remapster' ? '' : 'remapster'; save(); pushCfg(); } },
           { label: 'Reset this zone to the default', click: () => { delete cfg.mapSet[String(zone)]; save(); pushCfg(); } }]) });
     }
   }
