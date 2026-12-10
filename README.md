@@ -20,6 +20,7 @@ The overlay on the game, marking your target in a fight:
 2. Download the map packs you want from the same release and unzip them **into the same folder**, so a `maps` folder sits next to `XI Radar.exe`:
    - `XI-Radar-maps-main.zip` (the main zone maps)
    - `XI-Radar-maps-native.zip` (maps read from the game files)
+   - `XI-Radar-maps-remapster.zip` (optional: sharper hand-drawn maps; turn on with right-click, Map version)
    - `XI-Radar-maps-special-sets.zip` (optional: Limbus, Sacrarium, ship and labeled versions)
 3. Start the game in Windowed or Borderless mode (exclusive fullscreen hides anything on top), then double-click **XI Radar.exe**.
 
@@ -81,6 +82,8 @@ The live data comes from the XI Helper plugin that your Ashita startup script lo
 Version 1.2.0-test1. Please report problems as [issues](https://github.com/SirTanta/xi-radar/issues), and say what you were doing and which zone you were in.
 
 ## Credits
+
+The optional Remapster maps are by the [Remapster project](https://github.com/AkadenTK/remapster_maps), shared under CC BY-SA 4.0.
 
 FINAL FANTASY XI and its map artwork are (c) SQUARE ENIX CO., LTD.
 

@@ -2,6 +2,7 @@
 
 ## 1.2.0-test4 (not released)
 
+- Added: an optional "Remapster" map version, sharper hand-drawn maps for 160 zones (map window and map overlay). Maps by the Remapster project, CC BY-SA 4.0.
 - Fixed: ordinary monsters (Sand Lizard and 74 other names) showing as NMs. A name that is both an NM and a normal monster is no longer in the NM list.
 - Removed 7 older names that both the server and BG Wiki list as ordinary monsters. Monster and object data refreshed from server v0.4.18 (no changes in content).
 
