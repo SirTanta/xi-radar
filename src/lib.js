@@ -349,6 +349,18 @@ function floorAlpha(dz, range) {
   const d = Math.abs(dz), band = clamp(range * 0.5, 2, 6);
   return d <= range ? 1 : (d >= range + band ? 0 : 1 - (d - range) / band);
 }
+// Walk trail: only where you just came from. A point goes for good once it is older than TRAIL_MS or on another floor (height).
+const TRAIL_MS = 60000, TRAIL_FLOOR = 8;
+const trimTrail = (pts, z, now) => pts.filter((p) => now - p.t <= TRAIL_MS && Math.abs(p.z - z) <= TRAIL_FLOOR);
+// Marks you put on single monsters (by zone and index): numbered, the lowest free number first. Marking again removes it.
+const markOf = (marks, zone, i) => (Array.isArray(marks) ? marks : []).find((m) => m.zone === zone && m.i === i) || null;
+function toggleMark(marks, zone, i, n) {
+  const list = Array.isArray(marks) ? marks : [];
+  if (markOf(list, zone, i)) return list.filter((m) => !(m.zone === zone && m.i === i));
+  const used = new Set(list.filter((m) => m.zone === zone).map((m) => m.no));
+  let no = 1; while (used.has(no)) no++;
+  return list.concat({ zone, i, n: String(n || ''), no });
+}
 // Monster names on the overlay. Truncate to maxChars with an ellipsis; level tag optional.
 function truncName(name, maxChars) {
   name = String(name == null ? '' : name).replace(/\s+/g, ' ').trim(); maxChars = Math.max(4, Math.round(Number(maxChars) || 18));
@@ -427,6 +439,8 @@ function objectKind(e, opts) {
   return 'npc';
 }
 const DESCR = { H: 'Home point', G: 'Survival guide', J: 'Ethereal junction', W: 'Waypoint', P: 'Warp pad', T: 'Teleporter / portal', D: 'Door or gate', O: 'Object', R: 'Gathering spot or footprint', C: 'Chest / crate / pyxis', N: '??? NM placeholder or pop point', Q: '??? quest or treasure object (not an NM)', X: '??? (server data does not say what)' };
+// overlay text beside an object: its name with Labels on; otherwise '???' only for a real unknown ??? ('' = the diamond alone)
+const overlayObjText = (kind, labelsOn, label) => (labelsOn ? label : (kind === 'unknown' ? '???' : ''));
 // one line for the tooltip and the target panel: what the server data says this is (null when nothing is known)
 const identDescr = (id) => (id ? (DESCR[id.code] || 'Object') + (id.src === 'id' ? '  (server data)' : '  (by name)') : null);
 // text for the Show IDs option and the tooltips: '#2' (target index) and, where the zone is known, the server id npcs.yaml uses
@@ -506,9 +520,9 @@ function ruleHit(rule, e, nmNames) {
   }
 }
 
-module.exports = {
+module.exports = { overlayObjText,
   isNum, clamp, normalizeFeed, parseFeed, JOBS, jobAbbr, inCombat, findMob, fmtLevel, fmtDur, selfLines, infoPanel,
-  isObjectName, isLampName, hideObject, createObjTracker,
+  isObjectName, isLampName, hideObject, createObjTracker, trimTrail, markOf, toggleMark,
   DEFAULT_RANGES, parseRangeTable, loadRangeTable, writeDefaultRanges, activeRings,
   SKIP_IN_PROFILE, profileName, saveProfile, loadProfile, listProfiles, deleteProfile, applyProfile,
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,

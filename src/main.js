@@ -6,6 +6,7 @@ const fs = require('fs');
 
 const lib = require('./lib');
 const sfeed = require('./serverfeed');
+const updater = require('./update');
 const APP_VERSION = require('./package.json').version;
 const argOf = (name) => { const a = process.argv.find((x) => x.startsWith('--' + name + '=')); return a ? a.slice(name.length + 3) : null; };
 if (process.argv.includes('--app-version')) { console.log('XI Radar ' + APP_VERSION); try { const o = argOf('out'); if (o) fs.writeFileSync(o, 'XI Radar ' + APP_VERSION); } catch (e) {} process.exit(0); }
@@ -41,7 +42,7 @@ const defaults = {
   mapSet: {}, mapSetDefault: '', flag: null, flagLog: [], recentZones: [], showTrail: true, showGrid: false, rangeRing: 0, fadeAway: false, fadeOpacity: 0.35, mapSmooth: true, bigView: {},
   // 1.0: info panel, objects, ranges, clock, refresh, profiles
   hideTargetInCombat: false, targetPanel: true, hideObjects: false, showLamps: true, rangesOn: [], showClock: false, campColor: '#4fbf86',
-  refreshMs: 100, fps: 60, smooth: false, textQuality: 'normal', hideAltTab: false,
+  refreshMs: 100, fps: 60, smooth: false, textQuality: 'normal', hideAltTab: false, checkUpdates: true, marks: [],
 };
 const WIDE = 1.6;                                      // the radar is a rectangle: this many times as wide as it is tall
 const FOOT = 60 + 24;                                 // zone/coords under the circle + the 24 px top bar
@@ -162,7 +163,7 @@ function recreateWindows() {
 const mapdefs = JSON.parse(fs.readFileSync(path.join(__dirname, 'mapdefs.json'), 'utf8'));
 let nmList = [];
 function loadNM() {
-  // an NMList.txt next to the exe wins (so Jon can edit it), else the bundled one
+  // an NMList.txt next to the exe wins (so you can edit it), else the bundled one
   for (const p of [path.join(dataDir, 'NMList.txt'), path.join(__dirname, 'NMList.txt')]) {
     try { nmList = lib.nmMatchList(lib.parseNMText(fs.readFileSync(p, 'utf8'))); return; } catch (e) {}
   }
@@ -747,6 +748,31 @@ ipcMain.on('overlay:set', (e, p) => {
 
 // Hotkeys another program already owns do not register. Say so on screen and give a tray icon with the same actions, so a locked overlay can always be unlocked.
 let tray = null;
+// ---- auto update (see update.js): ask first, download, swap the new app.asar in after the radar closes ----
+let staged = null, updateBusy = false;
+const canUpdate = () => process.platform === 'win32' && !SMOKE && path.basename(app.getAppPath()) === 'app.asar';   // not when run from the source folder
+const say = (message, detail, buttons) => dialog.showMessageBox({ type: 'info', title: 'XI Radar update', message, detail, buttons: buttons || ['OK'], defaultId: 0, cancelId: (buttons || ['OK']).length - 1, noLink: true });
+async function checkForUpdates(asked) {                 // asked: from the menu, so also say "up to date" and errors
+  if (updateBusy) return;
+  if (!canUpdate()) { if (asked) say('Updates work only in the installed radar.'); return; }
+  if (staged) { if (asked) say('XI Radar ' + staged.version + ' is ready.', 'Close the radar to install it, then start it again.'); return; }
+  updateBusy = true;
+  try {
+    const { net } = require('electron'), fetchFn = (url, o) => net.fetch(url, o);
+    const up = await updater.check(fetchFn, APP_VERSION);
+    if (!up) { if (asked) say('XI Radar ' + APP_VERSION + ' is up to date.'); return; }
+    const r = await say('XI Radar ' + up.version + ' is out. Download it?', 'You have ' + APP_VERSION + '. It installs when you close the radar; nothing restarts while you play.', ['Download', 'Later']);
+    if (r.response !== 0) return;
+    const file = await updater.download(fetchFn, up, path.join(app.getPath('userData'), 'update'), require('original-fs'));
+    staged = { version: up.version, file };
+    await say('XI Radar ' + up.version + ' is ready.', 'Close the radar to install it, then start it again.');
+  } catch (err) { if (asked) say('Could not update.', String(err && err.message || err)); }
+  finally { updateBusy = false; }
+}
+const updateItems = () => [
+  { label: 'Check for updates (version ' + APP_VERSION + ')', click: () => checkForUpdates(true) },
+  { label: 'Check for updates when XI Radar starts', type: 'checkbox', checked: cfg.checkUpdates !== false, click: () => { cfg.checkUpdates = cfg.checkUpdates === false; save(); } },
+];
 function makeTray() {
   if (tray) return;
   try {
@@ -767,6 +793,7 @@ function makeTray() {
       { label: 'Re-center overlay on me', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },
       { label: 'Map window (Mappy style)', click: toggleBig }, { label: 'Hunt list', click: () => createHunt() },
       { label: 'Full menu...', click: showFullMenu },
+      ...updateItems(),
       { type: 'separator' }, { label: 'Quit XI Radar', click: () => app.quit() },
     ]);
     tray.on('click', () => tray.popUpContextMenu(build())); tray.on('right-click', () => tray.popUpContextMenu(build()));
@@ -885,10 +912,43 @@ function addHuntTarget() {
   if (!cfg.hunt.some((h) => h.name.toLowerCase() === name.toLowerCase())) { cfg.hunt.push({ name }); save(); pushCfg(); }
 }
 ipcMain.on('zoom', (e, z) => setZoom(Number(z) || 1));
+function mark(zone, i, n) { cfg.marks = lib.toggleMark(cfg.marks, Number(zone), i, n); save(); pushCfg(); }
+function markTarget() {                                 // from the game: mark or unmark the monster you have targeted
+  const d = lastFeedData; if (!d || !d.target) return;
+  const e = (d.e || []).find((x) => x.i === d.target);
+  if (e && e.k === 'm') mark(d.zone, e.i, e.n);
+}
+// map packs you can choose for every zone at once: the standard maps, the native game maps, Remapster.
+// A pack whose pictures are not in the maps folder yet is listed greyed out, with where to get it.
+const MAP_PACKS = ['native', 'remapster'];
+function packInstalled(id) {
+  const s = mapdefs.sets && mapdefs.sets[id], first = s && s.img && Object.values(s.img)[0];
+  if (!first) return false;
+  return [cfg.maps, cfg.mapsBundled].some((dir) => dir && fs.existsSync(path.join(dir, first + '.png')));
+}
+function mapPackMenu() {
+  const pick = (id) => () => { cfg.mapSetDefault = id; save(); pushCfg(); };
+  const packs = MAP_PACKS.filter((id) => mapdefs.sets && mapdefs.sets[id]);
+  return { label: 'Map pack (all zones)', submenu: [
+    { label: 'Standard (AP Radar 3 maps)', type: 'radio', checked: !packs.includes(cfg.mapSetDefault), click: pick('') },
+    ...packs.map((id) => {
+      const s = mapdefs.sets[id], ok = packInstalled(id);
+      return { label: s.name + '  (' + s.zones.length + ' zones)' + (ok ? '' : '   not installed'), type: 'radio', checked: cfg.mapSetDefault === id, enabled: ok, click: pick(id) };
+    }),
+    { type: 'separator' },
+    { label: 'Zones without that pack keep the standard map. Pick one zone below.', enabled: false },
+    { label: 'Get map packs (opens the download page)...', click: () => shell.openExternal('https://github.com/SirTanta/xi-radar/releases') },
+  ] };
+}
 function mapMenu(info, isBig) {
   info = info || {};
   const out = [], zone = info.zone != null ? Number(info.zone) : (lastFeedData ? Number(lastFeedData.zone) : null);
   const sendBig = (msg) => { if (big && !big.isDestroyed()) { big.show(); big.webContents.send('view', msg); } else createBig(); };
+  const live = lastFeedData && zone === Number(lastFeedData.zone);
+  if (info.mob && live) out.push({ label: (lib.markOf(cfg.marks, zone, info.mob.i) ? 'Unmark ' : 'Mark ') + info.mob.n + ' #' + info.mob.i, click: () => mark(zone, info.mob.i, info.mob.n) });
+  if (live) out.push({ label: 'Mark / unmark my target    Ctrl+Alt+T', click: markTarget });
+  const marked = (cfg.marks || []).filter((m) => m.zone === zone);
+  if (marked.length) out.push({ label: 'Clear my marks in this zone (' + marked.length + ')', click: () => { cfg.marks = cfg.marks.filter((m) => m.zone !== zone); save(); pushCfg(); } });
   if (info.at && zone != null) {
     out.push({ label: 'Set flag here', click: () => setFlag({ zone, x: info.at.x, y: info.at.y, z: info.at.z, key: info.key }) });
     out.push({ label: 'Add marker here...', click: () => openMarkerForm({ mode: 'add', zone, x: info.at.x, y: info.at.y, z: info.at.z, key: info.key }) });
@@ -920,13 +980,14 @@ function mapMenu(info, isBig) {
   if (fl.length) out.push({ label: 'Recent flags', submenu: fl.map((f) => ({ label: 'X ' + f.x + '  Y ' + f.y + '   ' + new Date(f.t).toLocaleTimeString(), click: () => setFlag(f) })) });
   out.push({ label: 'Follow me (re-centre)    double click / Home', click: () => sendBig({ follow: true }) });
   out.push({ label: 'Zone maps: search, recent    M', click: () => sendBig({ browser: true }) });
+  out.push(mapPackMenu());
   if (zone != null) {
     const sets = Object.entries(mapdefs.sets || {}).filter(([id, s]) => Array.isArray(s.zones) && s.zones.includes(zone));
     if (sets.length) {
       const v = cfg.mapSet[String(zone)], cur = v !== undefined ? v : (sets.some(([id]) => id === cfg.mapSetDefault) ? cfg.mapSetDefault : '');
       const pick = (id) => () => { cfg.mapSet[String(zone)] = id; save(); pushCfg(); };
       out.push({ label: 'Map version for this zone', submenu: [{ label: 'Standard (AP Radar 3 map)', type: 'radio', checked: !cur, click: pick('') }].concat(sets.map(([id, s]) => ({ label: s.name, type: 'radio', checked: cur === id, click: pick(id) })))
-        .concat([{ type: 'separator' }, { label: 'Use native game maps in every zone that has them', type: 'checkbox', checked: cfg.mapSetDefault === 'native', click: () => { cfg.mapSetDefault = cfg.mapSetDefault === 'native' ? '' : 'native'; save(); pushCfg(); } },
+        .concat([{ type: 'separator' },
           { label: 'Reset this zone to the default', click: () => { delete cfg.mapSet[String(zone)]; save(); pushCfg(); } }]) });
     }
   }
@@ -1093,6 +1154,7 @@ function menuTemplate(info, win) {
     { label: 'Show / hide map    Ctrl+Alt+M', click: toggleBig },
     { type: 'separator' },
     { label: 'Open config folder', click: () => shell.showItemInFolder(cfgPath) },
+    ...updateItems(),
     { label: 'Quit', click: () => app.quit() },
   ];
 }
@@ -1307,6 +1369,7 @@ app.whenReady().then(() => {
   reg('Control+Alt+Shift+L', toggleLock, 'lock the map windows');
   reg('Control+Alt+M', toggleBig, 'map');
   reg('Control+Alt+H', toggleHunt, 'hunt list');
+  reg('Control+Alt+T', markTarget, 'mark my target');
   reg('Control+Alt+O', toggleOverlay, 'overlay on/off');
   if (cfg.overlay.on) createOverlay();
   overlayLog('start v' + APP_VERSION + ' overlay=' + (cfg.overlay.on ? 'on' : 'off'));
@@ -1316,6 +1379,7 @@ app.whenReady().then(() => {
   try { const { powerMonitor } = require('electron'); for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, () => setTimeout(() => recreateOverlay('power: ' + ev), 1500)); } catch (e) {}
   makeTray();
   if (bad.length) hotkeyFallback(bad);
+  if (cfg.checkUpdates !== false) setTimeout(() => checkForUpdates(false), 8000);
   screen.on('display-removed', () => { if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
   screen.on('display-metrics-changed', () => { if (cfg.overlay.on) setTimeout(() => recreateOverlay('display-metrics-changed'), 800); centerOverlayNow(); if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
 });
@@ -1323,5 +1387,5 @@ app.on('second-instance', () => { if (cfg.locked) { cfg.locked = false; applyLoc
 app.on('before-quit', () => { quitting = true; clearTimeout(saveTimer); writeCfg(); clearTimeout(mSaveTimer); writeMarkers(); });
 app.on('child-process-gone', (e, d) => { if (d && (d.type === 'GPU' || d.type === 'Utility')) recreateOverlay('child-process-gone: ' + d.type + ' ' + (d.reason || '')); });
 app.on('render-process-gone', (e, wc, d) => { if (overlay && !overlay.isDestroyed() && wc === overlay.webContents) return; });
-app.on('will-quit', () => { stopGamePoll(); globalShortcut.unregisterAll(); stopFocusWatch(); });
+app.on('will-quit', () => { stopGamePoll(); globalShortcut.unregisterAll(); stopFocusWatch(); if (staged) { try { updater.applyAfterExit(process.pid, app.getAppPath(), staged.file); } catch (e) {} } });
 app.on('window-all-closed', () => { if (!recreating) app.quit(); });

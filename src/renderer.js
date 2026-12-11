@@ -357,11 +357,25 @@ function drawEntities(project, R, big) {
     ctx.globalAlpha = 1;
     if (drawn && feed.target && e.i === feed.target) tgt = p;
   }
+  drawMarks(vis);
   if (ovx && ovx.mobNames) drawMobNames(vis, nm);
   if (ovx && ovx.objects) drawObjLabels(vis);
   if (!ovx || ovx.timers) { const liveIdx = new Set(); for (const e of list) if (e && e.s !== 2 && e.s !== 3) liveIdx.add(e.i); drawCamped(project, liveIdx); }
   if (tgt && (ovx ? ovx.targetLine : cfg.targetLine)) { const mp = project(num(feed.me.x), num(feed.me.y)); if (mp) { ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(mp.x, mp.y); ctx.lineTo(tgt.x, tgt.y); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.restore(); } }
   if (tgt && (!ovx || ovx.targetLine)) { ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+}
+// your marks: a white ring with the mark's number above the dot. Drawn on the map and the overlay, names on or off.
+function drawMarks(vis) {
+  if (!cfg.marks || !cfg.marks.length) return;
+  ctx.save(); ctx.font = 'bold 11px Segoe UI, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const { e, p } of vis) {
+    const m = lib.markOf(cfg.marks, Number(feed.zone), e.i);
+    if (!m) continue;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x, p.y - 20, 8, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke();
+    ctx.fillStyle = '#000'; ctx.fillText(String(m.no), p.x, p.y - 19.5);
+  }
+  ctx.restore();
 }
 // your target: a pulsing ring (cyan, not an aggro colour) round its dot, its name and distance always shown, an edge arrow when beyond the ring,
 // faded on another floor, and a dot of its own for NPCs and players even when those are switched off
@@ -393,14 +407,14 @@ function drawOvTarget(project, cx, cy, R, me, data) {
   if (left) { ctx.font = '11px Segoe UI, Arial'; labelR(txt, pl.x - 14, pl.y, col); } else label(txt, pl.x + 14, pl.y, col);
   muteLabels = sv; ctx.restore();
 }
-// object labels on the overlay: '???' (or the real name when the Labels extra is on) for the nearest N objects
+// object labels on the overlay, nearest N: the real name with the Labels extra on, else '???' for unknown ??? only
 // what to call an object: the server's own name for it when its id is known, else the feed name
 const objLabel = (e, idn) => (idn && idn.src === 'id' && idn.label) || e.n || '???';
 function drawObjLabels(vis) {
   const max = Number((cfg.overlay || {}).maxNames), items = [], by = new Map();
-  for (const v of vis) if (v.obj) { items.push({ id: v.e.i, dist: Math.hypot(num(v.e.x) - num(feed.me.x), num(v.e.y) - num(feed.me.y)), must: false }); by.set(v.e.i, v); }
+  for (const v of vis) if (v.obj && lib.overlayObjText(v.obj, ovx.labels, objLabel(v.e, v.idn))) { items.push({ id: v.e.i, dist: Math.hypot(num(v.e.x) - num(feed.me.x), num(v.e.y) - num(feed.me.y)), must: false }); by.set(v.e.i, v); }
   const keep = lib.pickNames(items, isNaN(max) ? 12 : max), saved = muteLabels; muteLabels = false;
-  for (const it of items) { if (!keep.has(it.id)) continue; const v = by.get(it.id); ctx.globalAlpha = v.fa; label(ovx.labels ? lib.truncName(objLabel(v.e, v.idn), 18) : '???', v.p.x + 9, v.p.y, v.obj === 'chest' ? '#ffdc66' : (v.obj === 'point' ? '#8ff5dc' : '#e6dc9a')); }
+  for (const it of items) { if (!keep.has(it.id)) continue; const v = by.get(it.id); ctx.globalAlpha = v.fa; label(lib.truncName(lib.overlayObjText(v.obj, ovx.labels, objLabel(v.e, v.idn)), 18), v.p.x + 9, v.p.y, v.obj === 'chest' ? '#ffdc66' : (v.obj === 'point' ? '#8ff5dc' : '#e6dc9a')); }
   ctx.globalAlpha = 1; muteLabels = saved;
 }
 // overlay monster names: small outlined text next to the dot, upright, coloured like the dot; the nearest few plus target / NM / ???
@@ -495,9 +509,11 @@ function drawFlash(x0, y0, w, h) {                     // edge glow for a fresh 
 const trail = { zone: null, pts: [] };
 function feedTrail(d) {
   if (trail.zone !== d.zone) { trail.zone = d.zone; trail.pts = []; }
-  const x = num(d.me.x), y = num(d.me.y), z = num(d.me.z), L = trail.pts[trail.pts.length - 1];
+  const x = num(d.me.x), y = num(d.me.y), z = num(d.me.z), now = Date.now();
+  trail.pts = lib.trimTrail(trail.pts, z, now);                      // old steps and other floors drop off
+  const L = trail.pts[trail.pts.length - 1];
   if (L && Math.hypot(L.x - x, L.y - y) > 60) trail.pts = [];        // warped / teleported: start a new trail
-  if (!L || Math.hypot(L.x - x, L.y - y) >= 1.5) { trail.pts.push({ x, y, z }); if (trail.pts.length > 400) trail.pts.shift(); }
+  if (!L || Math.hypot(L.x - x, L.y - y) >= 1.5) { trail.pts.push({ x, y, z, t: now }); if (trail.pts.length > 400) trail.pts.shift(); }
 }
 function drawTrail(project) {
   if (!cfg || (cfg.showTrail === false && !ovx) || trail.pts.length < 2) return;
@@ -849,7 +865,7 @@ function drawBig(W, H) {
   if (found && found.key !== view.key) loadView(found.key);
   const z = Math.max(ZMIN, Math.min(ZMAX, (cfg && cfg.bigZoom) || 1)), sc = side / 512 * z, half = 256 / z;
   if (found) {
-    // auto re-centre (Jon 12/08): a few seconds after the last wheel step or drag the view goes back to following you; it can be turned off in the menu
+    // auto re-centre: a few seconds after the last wheel step or drag the view goes back to following you; it can be turned off in the menu
     if (!view.follow && !view.browse && live && cfg && cfg.autoRecentre !== false && !(pan && pan.moved) && view.userAt && Date.now() - view.userAt >= 1000 * Math.max(1, Number(cfg.autoRecentreSec) || 3)) { setFollow(true); view.userAt = 0; }
     if (view.follow && live && !view.browse) { const pp = toPic(found.d, mx, my); view.cu = pp.u; view.cv = pp.v; }
     view.cu = Math.max(half, Math.min(512 - half, view.cu)); view.cv = Math.max(half, Math.min(512 - half, view.cv));
@@ -1124,6 +1140,9 @@ function menuInfo() {
     info.zone = view.zone; info.key = view.found ? view.found.key : null; info.live = view.live;
     if (m && m.y < view.side && view.unproject) { const w = view.unproject(m.x, m.y); info.at = { x: Math.round(w.x * 10) / 10, y: Math.round(w.y * 10) / 10, z: (view.live && lastGood) ? num(lastGood.me.z) : 0 }; }
   } else { const d = lastGood; info.zone = d ? d.zone : null; info.key = miniFound ? miniFound.key : null; info.live = !!d; }
+  if (m && (mode !== 'big' || view.live)) {          // the monster under the mouse, for Mark / Unmark
+    let bd = 12; for (const v of lastVis) { const dd = Math.hypot(v.p.x - m.x, v.p.y - m.y); if (v.e.k === 'm' && dd < bd) { bd = dd; info.mob = { i: v.e.i, n: v.e.n || '' }; } }
+  }
   if (m) { let bd = 10; for (const h of markerHits) { const dd = Math.hypot(h.x - m.x, h.y - m.y); if (dd < bd) { bd = dd; info.marker = h.id; } } }
   return info;
 }

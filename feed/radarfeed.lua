@@ -6,7 +6,7 @@ addon.desc    = 'Writes live game positions to feed.json for the external XI Rad
 require('common');
 
 -- Written about 5 times a second: where you are, the zone, your party, and everything standing around you.
--- The XI Radar app (C:\FFXI Forever\XI Radar) reads this file and draws the map.
+-- The XI Radar app reads this file and draws the map.
 local FEED   = addon.path .. 'feed.json';
 local TMP    = addon.path .. 'feed.tmp';
 local EVERY  = 0.2;
@@ -27,9 +27,11 @@ local function num(v)
     return string.format('%.2f', v);
 end
 
--- What monsters are casting / using (AP Radar's "show spell / job ability"). Action packet 0x28: category 8 = spell start,
--- category 7 = weapon skill / monster skill / ability start (param 24931 = starting). Read with the same bit layout chains uses.
-casts = {};
+-- What monsters are casting / using (AP Radar's "show spell / job ability"). Action packet 0x28:
+-- category 8 = spell start,
+-- category 7 = weapon skill / monster skill / ability start (param 24931 = starting).
+-- Read with the same bit layout chains uses.
+local casts = {};
 local function castName(kind, id)
     local ok, name = pcall(function()
         local res = AshitaCore:GetResourceManager();
@@ -68,11 +70,6 @@ end
 -- 1.1 adds (all optional for readers, old XI Radar builds ignore them):
 --   me.s (own status 0 idle / 1 engaged / 2-3 dead), me.tp, me.mp, me.job, me.lvl, me.sj, me.slvl
 --   e[].anim (entity animation id), e[].flags (render flags, bit 0x200 = drawn)
-local function try(fn, default)
-    local ok, v = pcall(fn);
-    if ok and v ~= nil then return v; end
-    return default;
-end
 -- ',"key":number' when the call works, nothing when it does not (the app then treats the field as unknown, not as 0)
 local function kv(key, fn)
     local ok, v = pcall(fn);
@@ -110,7 +107,8 @@ local function snapshot()
     local hasAnim = pcall(function() return ent:GetAnimation(me); end);
 
     local out = {};
-    out[#out + 1] = string.format('{"t":%.2f,"zone":%d,"me":{"i":%d,"n":"%s","x":%s,"y":%s,"z":%s,"yaw":%s,"hp":%d%s},"target":%d,"e":[',
+    out[#out + 1] = string.format(
+        '{"t":%.2f,"zone":%d,"me":{"i":%d,"n":"%s","x":%s,"y":%s,"z":%s,"yaw":%s,"hp":%d%s},"target":%d,"e":[',
         os.clock(), party:GetMemberZone(0), me, esc(party:GetMemberName(0)),
         num(ent:GetLocalPositionX(me)), num(ent:GetLocalPositionY(me)), num(ent:GetLocalPositionZ(me)),
         num(ent:GetLocalPositionYaw(me)), party:GetMemberHPPercent(0), meExtra, tgt);
@@ -127,7 +125,8 @@ local function snapshot()
                     local kind = partyIdx[i] or kindOf(sf);
                     local anim = '';
                     if hasAnim then anim = kv('anim', function() return ent:GetAnimation(i); end); end
-                    out[#out + 1] = string.format('%s{"i":%d,"n":"%s","k":"%s","x":%s,"y":%s,"z":%s,"hp":%d,"s":%d%s,"flags":%d,"sf":%d}',
+                    out[#out + 1] = string.format(
+                        '%s{"i":%d,"n":"%s","k":"%s","x":%s,"y":%s,"z":%s,"hp":%d,"s":%d%s,"flags":%d,"sf":%d}',
                         first and '' or ',', i, esc(name), kind,
                         num(ent:GetLocalPositionX(i)), num(ent:GetLocalPositionY(i)), num(ent:GetLocalPositionZ(i)),
                         ent:GetHPPercent(i) or 0, st or 0, anim, rf, sf);
@@ -142,7 +141,8 @@ local function snapshot()
     for idx, c in pairs(casts) do
         if nowc - c.t > c.life then casts[idx] = nil;
         else
-            out[#out + 1] = string.format('%s{"i":%d,"a":"%s","k":"%s"}', firstc and '' or ',', idx, esc(c.name), c.kind);
+            out[#out + 1] = string.format('%s{"i":%d,"a":"%s","k":"%s"}',
+                firstc and '' or ',', idx, esc(c.name), c.kind);
             firstc = false;
         end
     end

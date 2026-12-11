@@ -20,6 +20,7 @@ The overlay on the game, marking your target in a fight:
 2. Download the map packs you want from the same release and unzip them **into the same folder**, so a `maps` folder sits next to `XI Radar.exe`:
    - `XI-Radar-maps-main.zip` (the main zone maps)
    - `XI-Radar-maps-native.zip` (maps read from the game files)
+   - `XI-Radar-maps-remapster.zip` (optional: sharper hand-drawn maps; turn on with right-click, Map version)
    - `XI-Radar-maps-special-sets.zip` (optional: Limbus, Sacrarium, ship and labeled versions)
 3. Start the game in Windowed or Borderless mode (exclusive fullscreen hides anything on top), then double-click **XI Radar.exe**.
 
@@ -32,7 +33,7 @@ The live data comes from the XI Helper plugin that your Ashita startup script lo
 ### Overlay radar (new in 1.2)
 - See-through, frameless layer drawn over the game, centered on your character and turning with your facing
 - Click-through by default, so clicks go to the game; a Move mode lets you drag it and change the range, and the big map stays clickable
-- Shows only monsters and ??? by default, plus the zone name, your walk trail and a re-center hint; every other part is a toggle
+- Shows only monsters and ??? by default, plus the zone name, a short walk trail of where you just came from and a re-center hint; every other part is a toggle
 - Monster names next to the dots, coloured by state
 - Your target gets a bold pulsing highlight
 - Doors, gates and objects (like the Priming Gate) shown as ??? diamonds; chests, points and lamps have their own colours
@@ -76,11 +77,25 @@ The live data comes from the XI Helper plugin that your Ashita startup script lo
 - A server module (`server-feed/`, read only, off by default) writes every monster in your zone, not just those in range
 - Gives spawn alerts anywhere in the zone, exact time of death and respawn timers from the server, and zone-wide placeholders
 
+## Map packs
+
+Right-click the map, **Map pack (all zones)**: Standard, Native game maps, or Remapster. Zones that a pack does not cover keep the standard map, and any single zone can still be set on its own under **Map version for this zone**. Packs you have not downloaded are greyed out.
+
+## Marking monsters
+
+To keep track of which ones you are killing, right-click a monster on the map and choose **Mark**, or target it in game and press **Ctrl+Alt+T**. It gets a numbered white ring on the map and the overlay, also after it respawns. The same action removes the mark.
+
+## Updates
+
+The radar checks GitHub for a newer release a few seconds after it starts. It asks before downloading, checks the file against the release's SHA-256, and installs it after you close the radar, keeping the old one as `resources\app.asar.bak`. Right-click for **Check for updates**, or to turn the startup check off. This updates the radar itself; map packs still come from the zips.
+
 ## This is a test release
 
 Version 1.2.0-test1. Please report problems as [issues](https://github.com/SirTanta/xi-radar/issues), and say what you were doing and which zone you were in.
 
 ## Credits
+
+The optional Remapster maps are by the [Remapster project](https://github.com/AkadenTK/remapster_maps), shared under CC BY-SA 4.0.
 
 FINAL FANTASY XI and its map artwork are (c) SQUARE ENIX CO., LTD.
 
@@ -89,6 +104,6 @@ AP Radar was written by Apnea. XI Radar began as a replacement for AP Radar 3 an
 ## For developers
 
 - `src/` app source (packed into `app.asar`): `main.js`, `renderer.js`, `lib.js` (pure helpers, unit tested), the windows, `mapdefs.json`, `NMList.txt`, `phdata.json`
-- `test/` unit tests (`npm test`); `scripts/build.js` packs `src/` into `dist/app.asar`; `scripts/smoke.js` runs the packed app against a sample feed
+- `test/` unit tests (`npm test`); `scripts/build.js` packs `src/` into `dist/app.asar` (attach it to every release under that name, or the updater will not see the release); `scripts/smoke.js` runs the packed app against a sample feed
 - `dev/` map import tools; `server-feed/` the server module; `feed/radarfeed.lua` the older Ashita addon feed
 - Build: `npm install && npm run build`. Release steps: [docs/RELEASE.md](docs/RELEASE.md). Change history: [CHANGELOG.md](CHANGELOG.md).

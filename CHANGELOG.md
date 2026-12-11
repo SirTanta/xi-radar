@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0-test4 (not released)
+
+- Added: **Map pack (all zones)** in the right-click menu: Standard, Native game maps or Remapster for every zone at once. A pack that is not in the maps folder is greyed out with a link to the download. Replaces the two checkboxes.
+- Added: marks. Right-click a monster on the map and choose Mark, or target it in game and press Ctrl+Alt+T. A marked monster gets a numbered white ring on the map and the overlay until you unmark it.
+- Fixed: placeholders for lottery NMs the server defines as spawn slots (Leaping Lizzy and about 150 others) were missing, so hunting those NMs highlighted nothing. All zones checked against the server's own placeholder calls.
+- Added: auto update. The radar checks GitHub for a newer release (can be turned off), asks before downloading, checks the file, and installs it after you close the radar. Menu: Check for updates. Map packs still come from the zips.
+- Changed: the walk trail shows only where you just came from. It clears itself after 60 seconds, and drops the steps from another floor.
+- Fixed: the overlay wrote "???" beside every door, chest and home point. Only unidentified ??? spots are labelled now; identified objects show their diamond.
+- Added: an optional "Remapster" map version, sharper hand-drawn maps for 160 zones (map window and map overlay). Maps by the Remapster project, CC BY-SA 4.0.
+- Fixed: ordinary monsters (Sand Lizard and 74 other names) showing as NMs. A name that is both an NM and a normal monster is no longer in the NM list.
+- Removed 7 older names that both the server and BG Wiki list as ordinary monsters. Monster and object data refreshed from server v0.4.18 (no changes in content).
+
 ## 1.2.0-test3 (test release)
 
 Objects and data: the radar now knows what a thing IS from the server's own data, instead of guessing from its name. Generated from XI: Forever Offline server v0.4.16 (commit ed9ccbd), 2026-12-08.
