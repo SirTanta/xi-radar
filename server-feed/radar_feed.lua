@@ -1,18 +1,22 @@
 -----------------------------------
--- radar_feed.lua  (Deed + Jon, 2026-11-23)  version 1.0.0
--- OUT-OF-RANGE SPAWN FEED for the XI Radar app. READ ONLY: this module only asks the server questions, it never changes a mob,
+-- radar_feed.lua  version 1.0.0
+-- OUT-OF-RANGE SPAWN FEED for the XI Radar app. READ ONLY: this module only asks the server questions,
+-- it never changes a mob,
 -- a player, the database or any setting. The only thing it writes is its own JSON file.
 --
 -- While at least one player is in a zone, about once a second it writes EVERY mob of that zone to a JSON file:
---   id / targid / name / position / alive or dead / NM flag / placeholder (PH) link / last death time / next respawn window.
+--   id / targid / name / position / alive or dead / NM flag / placeholder (PH) link / last death time /
+--   next respawn window.
 -- The XI Radar app reads that file and uses it for true out-of-range spawn alerts, exact respawn timers and zone-wide
--- placeholder tracking (see server-feed/README.md). Zones with nobody in them are not written (the server does not run them either).
+-- placeholder tracking (see server-feed/README.md). Zones with nobody in them are not written
+-- (the server does not run them either).
 --
 -- OFF BY DEFAULT. Turn it on with ONE of:
 --   settings (server\settings\main.lua):  xi.settings.main.RADAR_FEED_ENABLED = true
 --   in game, for this server run only:    !radarfeed on     (and  !radarfeed off, !radarfeed  for the status)
 -- Other settings (all optional):
---   xi.settings.main.RADAR_FEED_PATH         file to write, default 'radar_feed.json' (next to the server exe). Use a full path with forward slashes
+--   xi.settings.main.RADAR_FEED_PATH         file to write, default 'radar_feed.json' (next to the server exe).
+--                                            Use a full path with forward slashes
 --   xi.settings.main.RADAR_FEED_INTERVAL_MS  ms between writes, default 1000 (500 to 10000)
 -- One init.txt line:  custom/lua/radar_feed.lua
 -----------------------------------
@@ -20,12 +24,13 @@ require('modules/module_utils')
 -----------------------------------
 local m = Module:new('radar_feed')
 
-RADAR_FEED = RADAR_FEED or {}
-local RF = RADAR_FEED
+xi.radarFeed = xi.radarFeed or {}
+local RF = xi.radarFeed
 RF.VERSION  = '1.0.0'
 RF.SCHEMA   = 1
 RF.zones    = RF.zones or {}      -- zoneId -> { mobs = { [mobId] = { alive, death } }, ph = { [phId] = { nmIds } } }
-RF.seen     = RF.seen or {}       -- charId -> { zone = zoneId, t = seconds }   (who is where, refreshed by every player's timer)
+-- charId -> { zone = zoneId, t = seconds }   (who is where, refreshed by every player's timer)
+RF.seen     = RF.seen or {}
 RF.zoneObj  = RF.zoneObj or {}    -- zoneId -> the zone entity, kept from the players' timers
 RF.chain    = RF.chain or {}      -- charId -> generation of the live timer chain (a new chain replaces an older one)
 RF.override = RF.override         -- nil = follow the setting; true / false = set by !radarfeed on / off
@@ -33,7 +38,8 @@ RF.writes   = RF.writes or 0
 RF.lastErr  = nil
 RF.ACTIVE_S = 5                   -- a player counts as "in the zone" for this many seconds after his last timer pass
 
--- test seam: the tests replace the clock; in the game it is the wall clock (the app compares it with its own wall clock)
+-- test seam: the tests replace the clock; in the game it is the wall clock
+-- (the app compares it with its own wall clock)
 function RF.clock() return os.time() end
 
 local function try(f, ...)
@@ -65,9 +71,9 @@ function RF.interval()
     return v
 end
 
--- ---------------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
 -- JSON (hand written: the engine has no encoder, and this keeps the output compact and stable)
--- ---------------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
 local function esc(s)
     s = tostring(s or ''):gsub('[%c"\\]', function(c)
         if c == '"' then return '\\"' end
@@ -96,14 +102,14 @@ local function displayName(mob)
     return (n:gsub('_', ' '))
 end
 
--- ---------------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
 -- placeholders: every NM's lua entity carries phList { [phMobId] = nmId or { nmIds } }. Read once per zone.
--- ---------------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
 local function luaObject(mob)
     return try(function() return xi.zones[mob:getZoneName()].mobs[mob:getName()] end)
 end
 
-local function buildPH(zone, mobs)
+local function buildPH(mobs)
     local ph, nmIds = {}, {}
     for _, mob in pairs(mobs) do
         local obj = luaObject(mob)
@@ -111,7 +117,8 @@ local function buildPH(zone, mobs)
         if type(list) == 'table' then
             local nmId = mob:getID()
             for phId, link in pairs(list) do
-                -- phList is keyed by the PH's id; its value is this NM (a number) or a table of NM ids that share the slot
+                -- phList is keyed by the PH's id; its value is this NM (a number)
+                -- or a table of NM ids that share the slot
                 if type(phId) == 'number' then
                     local ok = false
                     if type(link) == 'number' then ok = (link == nmId)
@@ -130,7 +137,8 @@ local function buildPH(zone, mobs)
     return ph, nmIds
 end
 
--- Most mob files of this server carry the placeholder link as a comment in their first lines: "-- Note: PH for Jaggedy-Eared Jack".
+-- Most mob files of this server carry the placeholder link as a comment in their first lines:
+-- "-- Note: PH for Jaggedy-Eared Jack".
 -- Read once per mob name and kept (the files are static). Returns the NM's name or nil.
 local commentCache = {}
 local function commentPH(mob)
@@ -147,28 +155,30 @@ local function commentPH(mob)
     f:close()
     local line = head:match('%-%-[^\r\n]-[Pp][Hh]%s+for%s+([^\r\n]+)')
     if line ~= nil then
-        line = line:gsub('%s*%b()', ''):gsub('%s+or%s+.*$', ''):gsub('%s+and%s+.*$', ''):gsub('[,;/].*$', ''):gsub('[%s%.]+$', '')
+        line = line:gsub('%s*%b()', ''):gsub('%s+or%s+.*$', ''):gsub('%s+and%s+.*$', '')
+        line = line:gsub('[,;/].*$', ''):gsub('[%s%.]+$', '')
         if line ~= '' then commentCache[key] = line return line end
     end
     return nil
 end
 
--- the configured respawn length in seconds (0 = this server has none for it). Not mob:getRespawnTime(): that one counts down the time LEFT.
+-- the configured respawn length in seconds (0 = this server has none for it).
+-- Not mob:getRespawnTime(): that one counts down the time LEFT.
 local function respawnOf(mob)
     local r = try(function() return GetMobRespawnTime(mob:getID()) end)
     if type(r) ~= 'number' or r < 0 then r = 0 end
     return math.floor(r)
 end
 
--- ---------------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
 -- one zone, one moment: a list of plain tables (the writer turns it into JSON; the tests read it directly)
--- ---------------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
 function RF.snapshotZone(zid, zone, now)
     local zs = RF.zones[zid]
     if zs == nil then zs = { mobs = {} } RF.zones[zid] = zs end
     local mobs = try(function() return zone:getMobs() end) or {}
     if zs.ph == nil then
-        zs.ph, zs.nmIds = buildPH(zone, mobs)
+        zs.ph, zs.nmIds = buildPH(mobs)
         zs.byName = {}
         for _, mob in pairs(mobs) do
             local k, mid = displayName(mob):lower(), mob:getID()
@@ -184,15 +194,22 @@ function RF.snapshotZone(zid, zone, now)
             rec = { name = displayName(mob), nm = try(function() return mob:isNM() end) == true, r = respawnOf(mob) }
             zs.mobs[mid] = rec
         end
-        local alive = (try(function() return mob:isSpawned() end) == true) and (try(function() return mob:isAlive() end) == true)
-        if rec.alive == true and not alive then rec.death = now end         -- seen alive, now not: it died (or despawned) right now
+        local alive = (try(function() return mob:isSpawned() end) == true)
+            and (try(function() return mob:isAlive() end) == true)
+        -- seen alive, now not: it died (or despawned) right now
+        if rec.alive == true and not alive then rec.death = now end
         if alive then rec.death = nil rec.inferred = nil end
         rec.alive = alive
         local row = { id = mid, i = tid, n = rec.name, a = alive, nm = rec.nm, r = rec.r }
         local pos = try(function() return mob:getPos() end)
         if type(pos) == 'table' then row.x, row.y, row.z = pos.x, pos.y, pos.z
-        else row.x, row.y, row.z = try(function() return mob:getXPos() end), try(function() return mob:getYPos() end), try(function() return mob:getZPos() end) end
-        if not alive and (row.x or 0) == 0 and (row.y or 0) == 0 and (row.z or 0) == 0 then      -- not in the world: where it will appear
+        else
+            row.x = try(function() return mob:getXPos() end)
+            row.y = try(function() return mob:getYPos() end)
+            row.z = try(function() return mob:getZPos() end)
+        end
+        -- not in the world: where it will appear
+        if not alive and (row.x or 0) == 0 and (row.y or 0) == 0 and (row.z or 0) == 0 then
             local sp = try(function() return mob:getSpawnPos() end)
             if type(sp) == 'table' then row.x, row.y, row.z = sp.x, sp.y, sp.z end
         end
@@ -213,15 +230,20 @@ function RF.snapshotZone(zid, zone, now)
         -- a lottery NM that is a target of some PH is an NM even when the engine does not flag it
         if row.nm == false and zs.nmIds ~= nil and zs.nmIds[mid] then row.nm = true end
         if not alive then
-            -- next respawn window. The engine counts down the time left in mob:getRespawnTime(): that is exact. Without it:
-            -- death + the configured length. An NM held back by the lottery keeps its earliest pop time in the 'pop' variable.
-            rec.r = respawnOf(mob)                                          -- the server may change it while the monster is down
+            -- next respawn window. The engine counts down the time left in mob:getRespawnTime():
+            -- that is exact. Without it:
+            -- death + the configured length. An NM held back by the lottery keeps its earliest
+            -- pop time in the 'pop' variable.
+            rec.r = respawnOf(mob)             -- the server may change it while the monster is down
             row.r = rec.r
             local left = try(function() return mob:getRespawnTime() end)
             local pop = try(function() return mob:getLocalVar('pop') end)
             if type(left) == 'number' and left > 0 then
                 row.w = now + left
-                if rec.death == nil and rec.r > 0 and row.w - rec.r <= now then rec.death = row.w - rec.r rec.inferred = true end   -- died before we were watching
+                if rec.death == nil and rec.r > 0 and row.w - rec.r <= now then   -- died before we were watching
+                    rec.death = row.w - rec.r
+                    rec.inferred = true
+                end
             elseif rec.death ~= nil and rec.r > 0 then
                 row.w = rec.death + rec.r
             end
@@ -235,7 +257,8 @@ function RF.snapshotZone(zid, zone, now)
 end
 
 local function rowJson(r)
-    local s = string.format('{"id":%d,"i":%d,"n":"%s","x":%s,"y":%s,"z":%s,"a":%d,"nm":%d,"r":%d', r.id, r.i, esc(r.n), num(r.x), num(r.y), num(r.z), r.a and 1 or 0, r.nm and 1 or 0, r.r or 0)
+    local s = string.format('{"id":%d,"i":%d,"n":"%s","x":%s,"y":%s,"z":%s,"a":%d,"nm":%d,"r":%d',
+        r.id, r.i, esc(r.n), num(r.x), num(r.y), num(r.z), r.a and 1 or 0, r.nm and 1 or 0, r.r or 0)
     if r.ph ~= nil then s = s .. string.format(',"ph":"%s","phi":%d', esc(r.ph), r.phi or 0) end
     if r.d ~= nil then s = s .. ',"d":' .. int(r.d) end
     if r.w ~= nil then s = s .. ',"w":' .. int(r.w) end
@@ -261,13 +284,15 @@ function RF.render(now)
             local rows = RF.snapshotZone(zid, zone, now)
             local js = {}
             for k, r in ipairs(rows) do js[k] = rowJson(r) end
-            parts[#parts + 1] = string.format('"%d":{"players":%d,"mobs":[%s]}', zid, active[zid], table.concat(js, ','))
+            parts[#parts + 1] = string.format('"%d":{"players":%d,"mobs":[%s]}',
+                zid, active[zid], table.concat(js, ','))
         end
     end
     return string.format('{"v":%d,"t":%d,"zones":{%s}}', RF.SCHEMA, now, table.concat(parts, ','))
 end
 
--- write through a temp file; on Windows rename does not replace, so remove first. A reader that hits the gap just waits for the next write.
+-- write through a temp file; on Windows rename does not replace, so remove first.
+-- A reader that hits the gap just waits for the next write.
 function RF.write(now)
     local path = RF.path()
     local body = RF.render(now)
@@ -289,10 +314,11 @@ function RF.write(now)
     return true
 end
 
--- ---------------------------------------------------------------------------------------------------------------------------
--- the clock: every player in a zone runs one timer chain. They all refresh "who is where"; the lowest character id among the
+-- ---------------------------------------------------------------------------------------------------------------------
+-- the clock: every player in a zone runs one timer chain. They all refresh "who is where";
+-- the lowest character id among the
 -- active players is the one that writes, so there is exactly one write per interval however many players are on.
--- ---------------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
 function RF.touch(player, now)
     local pid = player:getID()
     local zone = try(function() return player:getZone() end)
@@ -335,7 +361,8 @@ end
 
 m:addOverride('xi.player.onGameIn', function(player, firstLogin, zoning)
     super(player, firstLogin, zoning)
-    pcall(RF.start, player)                                            -- a new chain on every zone-in: it replaces the one the zoning may have cut
+    -- a new chain on every zone-in: it replaces the one the zoning may have cut
+    pcall(RF.start, player)
 end)
 
 if xi ~= nil and xi.module ~= nil and xi.module.registerCommand ~= nil then
@@ -351,8 +378,10 @@ if xi ~= nil and xi.module ~= nil and xi.module.registerCommand ~= nil then
                 RF.override = false
                 player:printToPlayer('[radarfeed] OFF')
             else
-                player:printToPlayer(string.format('[radarfeed] %s, %d writes, file %s%s   (!radarfeed on | !radarfeed off)', RF.enabled() and 'ON' or 'off', RF.writes, RF.path(),
-                    RF.lastErr and (', last error: ' .. RF.lastErr) or ''))
+                local err = RF.lastErr and (', last error: ' .. RF.lastErr) or ''
+                player:printToPlayer(string.format(
+                    '[radarfeed] %s, %d writes, file %s%s   (!radarfeed on | !radarfeed off)',
+                    RF.enabled() and 'ON' or 'off', RF.writes, RF.path(), err))
             end
         end
         xi.module.registerCommand('radarfeed', command)

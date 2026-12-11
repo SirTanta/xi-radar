@@ -38,7 +38,7 @@ Bundled maps: the full map folder is now also in `XI Radar\maps` (190 MB, 742 PN
 Not imported: Data\ApRadarDB.sdf (57 MB SQL Server Compact mob/item/recipe database: needs a SQL CE reader, not available here), Themes (ApBar skins), Settings (old window positions and colours; nothing XI Radar needs).
 
 ## Eldieme Necropolis (zone 195, c3_*)
-Maps c3_0, c3_1, c3_2 were present in radarplus\maps, but ALL THREE calibration lines were missing from mapdefs.json (they are multi-box lines, dropped by the old importer). The radar showed "no map for this zone" there. Fixed: c3_0..c3_2 restored from AP Radar 3 map.ini with all boxes (5, 11 and 7 boxes). Checked with Jon's real position from feed.json (230.8, 99.5, -32): it lands on the corridor of the central building on c3_0, grid H-7. Native game maps for Eldieme (m_195_14..17) match the same positions.
+Maps c3_0, c3_1, c3_2 were present in radarplus\maps, but ALL THREE calibration lines were missing from mapdefs.json (they are multi-box lines, dropped by the old importer). The radar showed "no map for this zone" there. Fixed: c3_0..c3_2 restored from AP Radar 3 map.ini with all boxes (5, 11 and 7 boxes). Checked with a real position from feed.json (230.8, 99.5, -32): it lands on the corridor of the central building on c3_0, grid H-7. Native game maps for Eldieme (m_195_14..17) match the same positions.
 
 ## 2. Native maps from the game DATs
 - Map textures: the game's "menumap m_<zone>_<nn>" images (512 x 512, 8 bit palette or DXT3), found by scanning `XI Forever Offline\Game\SquareEnix\FINAL FANTASY XI\ROM\*` for DATs of 263424 / 262416 bytes (dev\scan_map_dats.py -> dev\native_map_dats.json, 855 textures). DAT list of xurion/ffxi-map-dats confirmed the locations (ROM/17, 18, 282-292...).
@@ -382,7 +382,7 @@ See AP_RADAR3_PARITY.md for the full matrix.
 - Spawn alerts (Hunt window > Alerts tab): NMs, hunted, placeholders of hunted NMs (phdata.json), ??? within N yalms, and a watch list (words, #id, 0x, /regex/, own sound per line). Events: "is here" (on zone in), "appeared", "popped" (dead to alive), "appeared" again after 10 s out of range, optional repeat every N s. Sounds: chime, beep, ding, alarm, low (generated, no files), volume, test, mute, quiet hours, edge flash, optional Windows toast. Log in `spawnlog.json` (last 300). Headless test: fake feed spawned an NM, killed and re-popped it, spawned a watch-list mob and a ???; the log shows appeared / popped / watch / ??? exactly once each.
 - Also new: monsters' spells / TP moves ("casting Blizzaga") from feed.cast.
 
-## What Jon should check in game
+## What to check in game
 1. Restart with Start XI Radar.bat. Eldieme: map shows, floors switch when you change level.
 2. Big map: drag, wheel at a spot, double click, Follow; Maps list; right click > Set flag / Add marker.
 3. Ctrl+Alt+O overlay over the game in borderless mode; lock it; check it never steals clicks when locked.

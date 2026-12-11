@@ -4,7 +4,7 @@
 
 It is read only: it asks the server questions and never changes a monster, a player, the database or a setting. The only thing it writes is its own JSON file. It is OFF by default.
 
-## Install (steps for Jon, nothing here is installed by the repo)
+## Install (nothing here is installed by the repo)
 
 1. Copy `server-feed/radar_feed.lua` to `<server>\modules\custom\lua\radar_feed.lua`.
 2. Add one line to `<server>\modules\init.txt`: `custom/lua/radar_feed.lua`
@@ -12,7 +12,7 @@ It is read only: it asks the server questions and never changes a monster, a pla
    - permanent: in `<server>\settings\main.lua` set `xi.settings.main.RADAR_FEED_ENABLED = true`
    - this server run only, in game: `!radarfeed on` (GM command, `!radarfeed off`, `!radarfeed` shows the status)
 4. Restart the server (module list is read at start).
-5. In XI Radar: right click > Server feed (omniscient). If the file is not at `C:\FFXI Forever\xi-forever-offline-server-v0.1.28\radar_feed.json`: Server feed options > Choose the feed file. The status line there tells you whether the file is arriving.
+5. In XI Radar: right click > Server feed (omniscient). If the file is not at the default location: Server feed options > Choose the feed file. The status line there tells you whether the file is arriving.
 
 Optional settings (same place as `RADAR_FEED_ENABLED`):
 
