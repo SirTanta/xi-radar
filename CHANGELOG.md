@@ -2,7 +2,7 @@
 
 ## 1.2.0-test4 (not released)
 
-- Fixed: placeholders for lottery NMs the server defines as spawn slots (Leaping Lizzy and 145 others) were missing, so hunting those NMs highlighted nothing.
+- Fixed: placeholders for lottery NMs the server defines as spawn slots (Leaping Lizzy and about 150 others) were missing, so hunting those NMs highlighted nothing. All zones checked against the server's own placeholder calls.
 - Added: auto update. The radar checks GitHub for a newer release (can be turned off), asks before downloading, checks the file, and installs it after you close the radar. Menu: Check for updates. Map packs still come from the zips.
 - Changed: the walk trail shows only where you just came from. It clears itself after 60 seconds, and drops the steps from another floor.
 - Fixed: the overlay wrote "???" beside every door, chest and home point. Only unidentified ??? spots are labelled now; identified objects show their diamond.
