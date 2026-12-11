@@ -4,7 +4,7 @@
 Sources: scripts/zones/<Zone>/mobs/<Mob>.lua  '-- Note: PH for <NM>, <NM>' header lines (the file is the PH's name; every spawn of that name in
 data/zones/<zone>/mobs.yaml is a PH), and 'entity.phList = { [ID.mob.X - 2] = ID.mob.NM }' in the NM's own file (resolved through the zone's IDs.lua).
 Format unchanged: { "<zoneId>": { "<NM name>": [ {"i": target index, "n": PH name} ] } }.
-Old entries the server no longer defines are KEPT (and counted as old-only): the old file is hand-checked data, the report tells Jon what differs.
+Old entries the server no longer defines are KEPT (and counted as old-only): the old file is hand-checked data, the report says what differs.
 Usage: python dev/build_phdata.py [server_dir] [--check]
 """
 import json

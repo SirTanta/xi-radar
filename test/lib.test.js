@@ -381,7 +381,7 @@ test('click-through: the overlay has its own lock, Move mode lifts it, and it ex
 });
 
 test('target: pick from the feed, handle none, self and missing position', () => {
-  const me = { i: 1, n: 'Jon', x: 0, y: 0, z: 0 };
+  const me = { i: 1, n: 'Tester', x: 0, y: 0, z: 0 };
   const e = [{ i: 5, n: 'Forest Hare', k: 'm', x: 3, y: 4, z: 0 }, { i: 6, n: 'Guard', k: 'n', x: 1, y: 2 }, { i: 7, n: 'Ghost', k: 'm' }];
   assert.equal(lib.pickTarget({ me, e, target: 5 }).n, 'Forest Hare');
   assert.equal(lib.pickTarget({ me, e, target: 6 }).k, 'n');            // NPCs count
@@ -389,7 +389,7 @@ test('target: pick from the feed, handle none, self and missing position', () =>
   assert.equal(lib.pickTarget({ me, e }), null); assert.equal(lib.pickTarget(null), null);
   assert.equal(lib.pickTarget({ me, e, target: 99 }), null);             // not in the list (out of range, filtered)
   assert.equal(lib.pickTarget({ me, e, target: 7 }), null);              // listed without a position
-  const self = lib.pickTarget({ me, e, target: 1 }); assert.equal(self.self, true); assert.equal(self.n, 'Jon');
+  const self = lib.pickTarget({ me, e, target: 1 }); assert.equal(self.self, true); assert.equal(self.n, 'Tester');
   assert.equal(lib.pickTarget({ me: { i: 1 }, e, target: 1 }), null);
 });
 test('target: mark sits on the dot inside the ring, on the rim beyond it; other floors fade but stay', () => {
@@ -409,7 +409,7 @@ test('objects: kinds from the name, per-kind switches, ??? always its own switch
   assert.equal(lib.objectKind(n('Home Point #1')), 'point'); assert.equal(lib.objectKind(n('Ethereal Junction')), 'point'); assert.equal(lib.objectKind(n('Survival Guide')), 'point');
   assert.equal(lib.objectKind(n('Iron Gate')), 'gate'); assert.equal(lib.objectKind(n('Door: Priming Gate')), 'gate'); assert.equal(lib.objectKind(n('Runic Lamp')), 'gate');
   assert.equal(lib.objectKind(n('Cid')), 'npc');
-  assert.equal(lib.objectKind(n('Goblin Smithy', 'm')), null); assert.equal(lib.objectKind(n('Jon', 'c')), null); assert.equal(lib.objectKind(null), null);
+  assert.equal(lib.objectKind(n('Goblin Smithy', 'm')), null); assert.equal(lib.objectKind(n('Tester', 'c')), null); assert.equal(lib.objectKind(null), null);
   const x = lib.overlayExtras({ extras: lib.extrasPreset('minimal') });
   assert.equal(lib.objectShown('unknown', x), true); assert.equal(lib.objectShown('gate', x), true); assert.equal(lib.objectShown('chest', x), true); assert.equal(lib.objectShown('npc', x), false);
   assert.equal(lib.objectShown('gate', Object.assign({}, x, { objGates: false })), false); assert.equal(lib.objectShown('chest', Object.assign({}, x, { objects: false })), false);

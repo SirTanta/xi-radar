@@ -163,7 +163,7 @@ function recreateWindows() {
 const mapdefs = JSON.parse(fs.readFileSync(path.join(__dirname, 'mapdefs.json'), 'utf8'));
 let nmList = [];
 function loadNM() {
-  // an NMList.txt next to the exe wins (so Jon can edit it), else the bundled one
+  // an NMList.txt next to the exe wins (so you can edit it), else the bundled one
   for (const p of [path.join(dataDir, 'NMList.txt'), path.join(__dirname, 'NMList.txt')]) {
     try { nmList = lib.nmMatchList(lib.parseNMText(fs.readFileSync(p, 'utf8'))); return; } catch (e) {}
   }
