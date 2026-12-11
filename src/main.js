@@ -6,6 +6,7 @@ const fs = require('fs');
 
 const lib = require('./lib');
 const sfeed = require('./serverfeed');
+const updater = require('./update');
 const APP_VERSION = require('./package.json').version;
 const argOf = (name) => { const a = process.argv.find((x) => x.startsWith('--' + name + '=')); return a ? a.slice(name.length + 3) : null; };
 if (process.argv.includes('--app-version')) { console.log('XI Radar ' + APP_VERSION); try { const o = argOf('out'); if (o) fs.writeFileSync(o, 'XI Radar ' + APP_VERSION); } catch (e) {} process.exit(0); }
@@ -41,7 +42,7 @@ const defaults = {
   mapSet: {}, mapSetDefault: '', flag: null, flagLog: [], recentZones: [], showTrail: true, showGrid: false, rangeRing: 0, fadeAway: false, fadeOpacity: 0.35, mapSmooth: true, bigView: {},
   // 1.0: info panel, objects, ranges, clock, refresh, profiles
   hideTargetInCombat: false, targetPanel: true, hideObjects: false, showLamps: true, rangesOn: [], showClock: false, campColor: '#4fbf86',
-  refreshMs: 100, fps: 60, smooth: false, textQuality: 'normal', hideAltTab: false,
+  refreshMs: 100, fps: 60, smooth: false, textQuality: 'normal', hideAltTab: false, checkUpdates: true,
 };
 const WIDE = 1.6;                                      // the radar is a rectangle: this many times as wide as it is tall
 const FOOT = 60 + 24;                                 // zone/coords under the circle + the 24 px top bar
@@ -747,6 +748,31 @@ ipcMain.on('overlay:set', (e, p) => {
 
 // Hotkeys another program already owns do not register. Say so on screen and give a tray icon with the same actions, so a locked overlay can always be unlocked.
 let tray = null;
+// ---- auto update (see update.js): ask first, download, swap the new app.asar in after the radar closes ----
+let staged = null, updateBusy = false;
+const canUpdate = () => process.platform === 'win32' && !SMOKE && path.basename(app.getAppPath()) === 'app.asar';   // not when run from the source folder
+const say = (message, detail, buttons) => dialog.showMessageBox({ type: 'info', title: 'XI Radar update', message, detail, buttons: buttons || ['OK'], defaultId: 0, cancelId: (buttons || ['OK']).length - 1, noLink: true });
+async function checkForUpdates(asked) {                 // asked: from the menu, so also say "up to date" and errors
+  if (updateBusy) return;
+  if (!canUpdate()) { if (asked) say('Updates work only in the installed radar.'); return; }
+  if (staged) { if (asked) say('XI Radar ' + staged.version + ' is ready.', 'Close the radar to install it, then start it again.'); return; }
+  updateBusy = true;
+  try {
+    const { net } = require('electron'), fetchFn = (url, o) => net.fetch(url, o);
+    const up = await updater.check(fetchFn, APP_VERSION);
+    if (!up) { if (asked) say('XI Radar ' + APP_VERSION + ' is up to date.'); return; }
+    const r = await say('XI Radar ' + up.version + ' is out. Download it?', 'You have ' + APP_VERSION + '. It installs when you close the radar; nothing restarts while you play.', ['Download', 'Later']);
+    if (r.response !== 0) return;
+    const file = await updater.download(fetchFn, up, path.join(app.getPath('userData'), 'update'), require('original-fs'));
+    staged = { version: up.version, file };
+    await say('XI Radar ' + up.version + ' is ready.', 'Close the radar to install it, then start it again.');
+  } catch (err) { if (asked) say('Could not update.', String(err && err.message || err)); }
+  finally { updateBusy = false; }
+}
+const updateItems = () => [
+  { label: 'Check for updates (version ' + APP_VERSION + ')', click: () => checkForUpdates(true) },
+  { label: 'Check for updates when XI Radar starts', type: 'checkbox', checked: cfg.checkUpdates !== false, click: () => { cfg.checkUpdates = cfg.checkUpdates === false; save(); } },
+];
 function makeTray() {
   if (tray) return;
   try {
@@ -767,6 +793,7 @@ function makeTray() {
       { label: 'Re-center overlay on me', click: () => { setOverlay({ offsetX: 0, offsetY: 0 }); centerOverlayNow(); } },
       { label: 'Map window (Mappy style)', click: toggleBig }, { label: 'Hunt list', click: () => createHunt() },
       { label: 'Full menu...', click: showFullMenu },
+      ...updateItems(),
       { type: 'separator' }, { label: 'Quit XI Radar', click: () => app.quit() },
     ]);
     tray.on('click', () => tray.popUpContextMenu(build())); tray.on('right-click', () => tray.popUpContextMenu(build()));
@@ -1094,6 +1121,7 @@ function menuTemplate(info, win) {
     { label: 'Show / hide map    Ctrl+Alt+M', click: toggleBig },
     { type: 'separator' },
     { label: 'Open config folder', click: () => shell.showItemInFolder(cfgPath) },
+    ...updateItems(),
     { label: 'Quit', click: () => app.quit() },
   ];
 }
@@ -1317,6 +1345,7 @@ app.whenReady().then(() => {
   try { const { powerMonitor } = require('electron'); for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, () => setTimeout(() => recreateOverlay('power: ' + ev), 1500)); } catch (e) {}
   makeTray();
   if (bad.length) hotkeyFallback(bad);
+  if (cfg.checkUpdates !== false) setTimeout(() => checkForUpdates(false), 8000);
   screen.on('display-removed', () => { if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
   screen.on('display-metrics-changed', () => { if (cfg.overlay.on) setTimeout(() => recreateOverlay('display-metrics-changed'), 800); centerOverlayNow(); if (mini && !mini.isDestroyed()) setMiniBounds(onScreen(miniBounds())); });
 });
@@ -1324,5 +1353,5 @@ app.on('second-instance', () => { if (cfg.locked) { cfg.locked = false; applyLoc
 app.on('before-quit', () => { quitting = true; clearTimeout(saveTimer); writeCfg(); clearTimeout(mSaveTimer); writeMarkers(); });
 app.on('child-process-gone', (e, d) => { if (d && (d.type === 'GPU' || d.type === 'Utility')) recreateOverlay('child-process-gone: ' + d.type + ' ' + (d.reason || '')); });
 app.on('render-process-gone', (e, wc, d) => { if (overlay && !overlay.isDestroyed() && wc === overlay.webContents) return; });
-app.on('will-quit', () => { stopGamePoll(); globalShortcut.unregisterAll(); stopFocusWatch(); });
+app.on('will-quit', () => { stopGamePoll(); globalShortcut.unregisterAll(); stopFocusWatch(); if (staged) { try { updater.applyAfterExit(process.pid, app.getAppPath(), staged.file); } catch (e) {} } });
 app.on('window-all-closed', () => { if (!recreating) app.quit(); });
