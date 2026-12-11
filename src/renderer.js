@@ -393,14 +393,14 @@ function drawOvTarget(project, cx, cy, R, me, data) {
   if (left) { ctx.font = '11px Segoe UI, Arial'; labelR(txt, pl.x - 14, pl.y, col); } else label(txt, pl.x + 14, pl.y, col);
   muteLabels = sv; ctx.restore();
 }
-// object labels on the overlay: '???' (or the real name when the Labels extra is on) for the nearest N objects
+// object labels on the overlay, nearest N: the real name with the Labels extra on, else '???' for unknown ??? only
 // what to call an object: the server's own name for it when its id is known, else the feed name
 const objLabel = (e, idn) => (idn && idn.src === 'id' && idn.label) || e.n || '???';
 function drawObjLabels(vis) {
   const max = Number((cfg.overlay || {}).maxNames), items = [], by = new Map();
-  for (const v of vis) if (v.obj) { items.push({ id: v.e.i, dist: Math.hypot(num(v.e.x) - num(feed.me.x), num(v.e.y) - num(feed.me.y)), must: false }); by.set(v.e.i, v); }
+  for (const v of vis) if (v.obj && lib.overlayObjText(v.obj, ovx.labels, objLabel(v.e, v.idn))) { items.push({ id: v.e.i, dist: Math.hypot(num(v.e.x) - num(feed.me.x), num(v.e.y) - num(feed.me.y)), must: false }); by.set(v.e.i, v); }
   const keep = lib.pickNames(items, isNaN(max) ? 12 : max), saved = muteLabels; muteLabels = false;
-  for (const it of items) { if (!keep.has(it.id)) continue; const v = by.get(it.id); ctx.globalAlpha = v.fa; label(ovx.labels ? lib.truncName(objLabel(v.e, v.idn), 18) : '???', v.p.x + 9, v.p.y, v.obj === 'chest' ? '#ffdc66' : (v.obj === 'point' ? '#8ff5dc' : '#e6dc9a')); }
+  for (const it of items) { if (!keep.has(it.id)) continue; const v = by.get(it.id); ctx.globalAlpha = v.fa; label(lib.truncName(lib.overlayObjText(v.obj, ovx.labels, objLabel(v.e, v.idn)), 18), v.p.x + 9, v.p.y, v.obj === 'chest' ? '#ffdc66' : (v.obj === 'point' ? '#8ff5dc' : '#e6dc9a')); }
   ctx.globalAlpha = 1; muteLabels = saved;
 }
 // overlay monster names: small outlined text next to the dot, upright, coloured like the dot; the nearest few plus target / NM / ???

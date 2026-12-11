@@ -118,3 +118,10 @@ test('NMList.txt keeps its format and the server NMs; phdata keeps a known place
   assert.ok(ph['100']['Jaggedy-Eared Jack'].length > 10);          // the old hand-checked row is still there
   for (const rows of Object.values(ph)) for (const l of Object.values(rows)) for (const r of l) assert.ok(Number.isInteger(r.i) && typeof r.n === 'string');
 });
+
+test('overlay writes ??? only beside real unknowns', () => {
+  const { overlayObjText } = require('../src/lib.js');
+  for (const kind of ['gate', 'chest', 'point', 'quest']) assert.strictEqual(overlayObjText(kind, false, 'Door'), '');
+  assert.strictEqual(overlayObjText('unknown', false, '???'), '???');
+  assert.strictEqual(overlayObjText('gate', true, 'Door'), 'Door');
+});
