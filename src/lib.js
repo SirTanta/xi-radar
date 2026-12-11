@@ -427,6 +427,8 @@ function objectKind(e, opts) {
   return 'npc';
 }
 const DESCR = { H: 'Home point', G: 'Survival guide', J: 'Ethereal junction', W: 'Waypoint', P: 'Warp pad', T: 'Teleporter / portal', D: 'Door or gate', O: 'Object', R: 'Gathering spot or footprint', C: 'Chest / crate / pyxis', N: '??? NM placeholder or pop point', Q: '??? quest or treasure object (not an NM)', X: '??? (server data does not say what)' };
+// overlay text beside an object: its name with Labels on; otherwise '???' only for a real unknown ??? ('' = the diamond alone)
+const overlayObjText = (kind, labelsOn, label) => (labelsOn ? label : (kind === 'unknown' ? '???' : ''));
 // one line for the tooltip and the target panel: what the server data says this is (null when nothing is known)
 const identDescr = (id) => (id ? (DESCR[id.code] || 'Object') + (id.src === 'id' ? '  (server data)' : '  (by name)') : null);
 // text for the Show IDs option and the tooltips: '#2' (target index) and, where the zone is known, the server id npcs.yaml uses
@@ -506,7 +508,7 @@ function ruleHit(rule, e, nmNames) {
   }
 }
 
-module.exports = {
+module.exports = { overlayObjText,
   isNum, clamp, normalizeFeed, parseFeed, JOBS, jobAbbr, inCombat, findMob, fmtLevel, fmtDur, selfLines, infoPanel,
   isObjectName, isLampName, hideObject, createObjTracker,
   DEFAULT_RANGES, parseRangeTable, loadRangeTable, writeDefaultRanges, activeRings,
