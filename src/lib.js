@@ -352,6 +352,15 @@ function floorAlpha(dz, range) {
 // Walk trail: only where you just came from. A point goes for good once it is older than TRAIL_MS or on another floor (height).
 const TRAIL_MS = 60000, TRAIL_FLOOR = 8;
 const trimTrail = (pts, z, now) => pts.filter((p) => now - p.t <= TRAIL_MS && Math.abs(p.z - z) <= TRAIL_FLOOR);
+// Marks you put on single monsters (by zone and index): numbered, the lowest free number first. Marking again removes it.
+const markOf = (marks, zone, i) => (Array.isArray(marks) ? marks : []).find((m) => m.zone === zone && m.i === i) || null;
+function toggleMark(marks, zone, i, n) {
+  const list = Array.isArray(marks) ? marks : [];
+  if (markOf(list, zone, i)) return list.filter((m) => !(m.zone === zone && m.i === i));
+  const used = new Set(list.filter((m) => m.zone === zone).map((m) => m.no));
+  let no = 1; while (used.has(no)) no++;
+  return list.concat({ zone, i, n: String(n || ''), no });
+}
 // Monster names on the overlay. Truncate to maxChars with an ellipsis; level tag optional.
 function truncName(name, maxChars) {
   name = String(name == null ? '' : name).replace(/\s+/g, ' ').trim(); maxChars = Math.max(4, Math.round(Number(maxChars) || 18));
@@ -513,7 +522,7 @@ function ruleHit(rule, e, nmNames) {
 
 module.exports = { overlayObjText,
   isNum, clamp, normalizeFeed, parseFeed, JOBS, jobAbbr, inCombat, findMob, fmtLevel, fmtDur, selfLines, infoPanel,
-  isObjectName, isLampName, hideObject, createObjTracker, trimTrail,
+  isObjectName, isLampName, hideObject, createObjTracker, trimTrail, markOf, toggleMark,
   DEFAULT_RANGES, parseRangeTable, loadRangeTable, writeDefaultRanges, activeRings,
   SKIP_IN_PROFILE, profileName, saveProfile, loadProfile, listProfiles, deleteProfile, applyProfile,
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,

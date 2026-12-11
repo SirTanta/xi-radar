@@ -357,11 +357,25 @@ function drawEntities(project, R, big) {
     ctx.globalAlpha = 1;
     if (drawn && feed.target && e.i === feed.target) tgt = p;
   }
+  drawMarks(vis);
   if (ovx && ovx.mobNames) drawMobNames(vis, nm);
   if (ovx && ovx.objects) drawObjLabels(vis);
   if (!ovx || ovx.timers) { const liveIdx = new Set(); for (const e of list) if (e && e.s !== 2 && e.s !== 3) liveIdx.add(e.i); drawCamped(project, liveIdx); }
   if (tgt && (ovx ? ovx.targetLine : cfg.targetLine)) { const mp = project(num(feed.me.x), num(feed.me.y)); if (mp) { ctx.save(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(mp.x, mp.y); ctx.lineTo(tgt.x, tgt.y); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.restore(); } }
   if (tgt && (!ovx || ovx.targetLine)) { ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+}
+// your marks: a white ring with the mark's number above the dot. Drawn on the map and the overlay, names on or off.
+function drawMarks(vis) {
+  if (!cfg.marks || !cfg.marks.length) return;
+  ctx.save(); ctx.font = 'bold 11px Segoe UI, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const { e, p } of vis) {
+    const m = lib.markOf(cfg.marks, Number(feed.zone), e.i);
+    if (!m) continue;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x, p.y - 20, 8, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke();
+    ctx.fillStyle = '#000'; ctx.fillText(String(m.no), p.x, p.y - 19.5);
+  }
+  ctx.restore();
 }
 // your target: a pulsing ring (cyan, not an aggro colour) round its dot, its name and distance always shown, an edge arrow when beyond the ring,
 // faded on another floor, and a dot of its own for NPCs and players even when those are switched off
@@ -1126,6 +1140,9 @@ function menuInfo() {
     info.zone = view.zone; info.key = view.found ? view.found.key : null; info.live = view.live;
     if (m && m.y < view.side && view.unproject) { const w = view.unproject(m.x, m.y); info.at = { x: Math.round(w.x * 10) / 10, y: Math.round(w.y * 10) / 10, z: (view.live && lastGood) ? num(lastGood.me.z) : 0 }; }
   } else { const d = lastGood; info.zone = d ? d.zone : null; info.key = miniFound ? miniFound.key : null; info.live = !!d; }
+  if (m && (mode !== 'big' || view.live)) {          // the monster under the mouse, for Mark / Unmark
+    let bd = 12; for (const v of lastVis) { const dd = Math.hypot(v.p.x - m.x, v.p.y - m.y); if (v.e.k === 'm' && dd < bd) { bd = dd; info.mob = { i: v.e.i, n: v.e.n || '' }; } }
+  }
   if (m) { let bd = 10; for (const h of markerHits) { const dd = Math.hypot(h.x - m.x, h.y - m.y); if (dd < bd) { bd = dd; info.marker = h.id; } } }
   return info;
 }
