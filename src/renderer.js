@@ -495,9 +495,11 @@ function drawFlash(x0, y0, w, h) {                     // edge glow for a fresh 
 const trail = { zone: null, pts: [] };
 function feedTrail(d) {
   if (trail.zone !== d.zone) { trail.zone = d.zone; trail.pts = []; }
-  const x = num(d.me.x), y = num(d.me.y), z = num(d.me.z), L = trail.pts[trail.pts.length - 1];
+  const x = num(d.me.x), y = num(d.me.y), z = num(d.me.z), now = Date.now();
+  trail.pts = lib.trimTrail(trail.pts, z, now);                      // old steps and other floors drop off
+  const L = trail.pts[trail.pts.length - 1];
   if (L && Math.hypot(L.x - x, L.y - y) > 60) trail.pts = [];        // warped / teleported: start a new trail
-  if (!L || Math.hypot(L.x - x, L.y - y) >= 1.5) { trail.pts.push({ x, y, z }); if (trail.pts.length > 400) trail.pts.shift(); }
+  if (!L || Math.hypot(L.x - x, L.y - y) >= 1.5) { trail.pts.push({ x, y, z, t: now }); if (trail.pts.length > 400) trail.pts.shift(); }
 }
 function drawTrail(project) {
   if (!cfg || (cfg.showTrail === false && !ovx) || trail.pts.length < 2) return;
