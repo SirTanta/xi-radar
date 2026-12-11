@@ -349,6 +349,9 @@ function floorAlpha(dz, range) {
   const d = Math.abs(dz), band = clamp(range * 0.5, 2, 6);
   return d <= range ? 1 : (d >= range + band ? 0 : 1 - (d - range) / band);
 }
+// Walk trail: only where you just came from. A point goes for good once it is older than TRAIL_MS or on another floor (height).
+const TRAIL_MS = 60000, TRAIL_FLOOR = 8;
+const trimTrail = (pts, z, now) => pts.filter((p) => now - p.t <= TRAIL_MS && Math.abs(p.z - z) <= TRAIL_FLOOR);
 // Monster names on the overlay. Truncate to maxChars with an ellipsis; level tag optional.
 function truncName(name, maxChars) {
   name = String(name == null ? '' : name).replace(/\s+/g, ' ').trim(); maxChars = Math.max(4, Math.round(Number(maxChars) || 18));
@@ -510,7 +513,7 @@ function ruleHit(rule, e, nmNames) {
 
 module.exports = { overlayObjText,
   isNum, clamp, normalizeFeed, parseFeed, JOBS, jobAbbr, inCombat, findMob, fmtLevel, fmtDur, selfLines, infoPanel,
-  isObjectName, isLampName, hideObject, createObjTracker,
+  isObjectName, isLampName, hideObject, createObjTracker, trimTrail,
   DEFAULT_RANGES, parseRangeTable, loadRangeTable, writeDefaultRanges, activeRings,
   SKIP_IN_PROFILE, profileName, saveProfile, loadProfile, listProfiles, deleteProfile, applyProfile,
   VANA_EPOCH_MS, vanaTime, fmtVana, campColors, CAMP_DEFAULT,

@@ -33,7 +33,7 @@ The live data comes from the XI Helper plugin that your Ashita startup script lo
 ### Overlay radar (new in 1.2)
 - See-through, frameless layer drawn over the game, centered on your character and turning with your facing
 - Click-through by default, so clicks go to the game; a Move mode lets you drag it and change the range, and the big map stays clickable
-- Shows only monsters and ??? by default, plus the zone name, your walk trail and a re-center hint; every other part is a toggle
+- Shows only monsters and ??? by default, plus the zone name, a short walk trail of where you just came from and a re-center hint; every other part is a toggle
 - Monster names next to the dots, coloured by state
 - Your target gets a bold pulsing highlight
 - Doors, gates and objects (like the Priming Gate) shown as ??? diamonds; chests, points and lamps have their own colours
