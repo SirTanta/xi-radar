@@ -2,6 +2,7 @@
 
 ## 1.2.0-test4 (not released)
 
+- Added: **Map pack (all zones)** in the right-click menu: Standard, Native game maps or Remapster for every zone at once. A pack that is not in the maps folder is greyed out with a link to the download. Replaces the two checkboxes.
 - Added: marks. Right-click a monster on the map and choose Mark, or target it in game and press Ctrl+Alt+T. A marked monster gets a numbered white ring on the map and the overlay until you unmark it.
 - Fixed: placeholders for lottery NMs the server defines as spawn slots (Leaping Lizzy and about 150 others) were missing, so hunting those NMs highlighted nothing. All zones checked against the server's own placeholder calls.
 - Added: auto update. The radar checks GitHub for a newer release (can be turned off), asks before downloading, checks the file, and installs it after you close the radar. Menu: Check for updates. Map packs still come from the zips.

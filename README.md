@@ -77,6 +77,10 @@ The live data comes from the XI Helper plugin that your Ashita startup script lo
 - A server module (`server-feed/`, read only, off by default) writes every monster in your zone, not just those in range
 - Gives spawn alerts anywhere in the zone, exact time of death and respawn timers from the server, and zone-wide placeholders
 
+## Map packs
+
+Right-click the map, **Map pack (all zones)**: Standard, Native game maps, or Remapster. Zones that a pack does not cover keep the standard map, and any single zone can still be set on its own under **Map version for this zone**. Packs you have not downloaded are greyed out.
+
 ## Marking monsters
 
 To keep track of which ones you are killing, right-click a monster on the map and choose **Mark**, or target it in game and press **Ctrl+Alt+T**. It gets a numbered white ring on the map and the overlay, also after it respawns. The same action removes the mark.
