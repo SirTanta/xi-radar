@@ -77,6 +77,10 @@ The live data comes from the XI Helper plugin that your Ashita startup script lo
 - A server module (`server-feed/`, read only, off by default) writes every monster in your zone, not just those in range
 - Gives spawn alerts anywhere in the zone, exact time of death and respawn timers from the server, and zone-wide placeholders
 
+## Updates
+
+The radar checks GitHub for a newer release a few seconds after it starts. It asks before downloading, checks the file against the release's SHA-256, and installs it after you close the radar, keeping the old one as `resources\app.asar.bak`. Right-click for **Check for updates**, or to turn the startup check off. This updates the radar itself; map packs still come from the zips.
+
 ## This is a test release
 
 Version 1.2.0-test1. Please report problems as [issues](https://github.com/SirTanta/xi-radar/issues), and say what you were doing and which zone you were in.
@@ -92,6 +96,6 @@ AP Radar was written by Apnea. XI Radar began as a replacement for AP Radar 3 an
 ## For developers
 
 - `src/` app source (packed into `app.asar`): `main.js`, `renderer.js`, `lib.js` (pure helpers, unit tested), the windows, `mapdefs.json`, `NMList.txt`, `phdata.json`
-- `test/` unit tests (`npm test`); `scripts/build.js` packs `src/` into `dist/app.asar`; `scripts/smoke.js` runs the packed app against a sample feed
+- `test/` unit tests (`npm test`); `scripts/build.js` packs `src/` into `dist/app.asar` (attach it to every release under that name, or the updater will not see the release); `scripts/smoke.js` runs the packed app against a sample feed
 - `dev/` map import tools; `server-feed/` the server module; `feed/radarfeed.lua` the older Ashita addon feed
 - Build: `npm install && npm run build`. Release steps: [docs/RELEASE.md](docs/RELEASE.md). Change history: [CHANGELOG.md](CHANGELOG.md).
