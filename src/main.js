@@ -918,6 +918,28 @@ function markTarget() {                                 // from the game: mark o
   const e = (d.e || []).find((x) => x.i === d.target);
   if (e && e.k === 'm') mark(d.zone, e.i, e.n);
 }
+// map packs you can choose for every zone at once: the standard maps, the native game maps, Remapster.
+// A pack whose pictures are not in the maps folder yet is listed greyed out, with where to get it.
+const MAP_PACKS = ['native', 'remapster'];
+function packInstalled(id) {
+  const s = mapdefs.sets && mapdefs.sets[id], first = s && s.img && Object.values(s.img)[0];
+  if (!first) return false;
+  return [cfg.maps, cfg.mapsBundled].some((dir) => dir && fs.existsSync(path.join(dir, first + '.png')));
+}
+function mapPackMenu() {
+  const pick = (id) => () => { cfg.mapSetDefault = id; save(); pushCfg(); };
+  const packs = MAP_PACKS.filter((id) => mapdefs.sets && mapdefs.sets[id]);
+  return { label: 'Map pack (all zones)', submenu: [
+    { label: 'Standard (AP Radar 3 maps)', type: 'radio', checked: !packs.includes(cfg.mapSetDefault), click: pick('') },
+    ...packs.map((id) => {
+      const s = mapdefs.sets[id], ok = packInstalled(id);
+      return { label: s.name + '  (' + s.zones.length + ' zones)' + (ok ? '' : '   not installed'), type: 'radio', checked: cfg.mapSetDefault === id, enabled: ok, click: pick(id) };
+    }),
+    { type: 'separator' },
+    { label: 'Zones without that pack keep the standard map. Pick one zone below.', enabled: false },
+    { label: 'Get map packs (opens the download page)...', click: () => shell.openExternal('https://github.com/SirTanta/xi-radar/releases') },
+  ] };
+}
 function mapMenu(info, isBig) {
   info = info || {};
   const out = [], zone = info.zone != null ? Number(info.zone) : (lastFeedData ? Number(lastFeedData.zone) : null);
@@ -958,14 +980,14 @@ function mapMenu(info, isBig) {
   if (fl.length) out.push({ label: 'Recent flags', submenu: fl.map((f) => ({ label: 'X ' + f.x + '  Y ' + f.y + '   ' + new Date(f.t).toLocaleTimeString(), click: () => setFlag(f) })) });
   out.push({ label: 'Follow me (re-centre)    double click / Home', click: () => sendBig({ follow: true }) });
   out.push({ label: 'Zone maps: search, recent    M', click: () => sendBig({ browser: true }) });
+  out.push(mapPackMenu());
   if (zone != null) {
     const sets = Object.entries(mapdefs.sets || {}).filter(([id, s]) => Array.isArray(s.zones) && s.zones.includes(zone));
     if (sets.length) {
       const v = cfg.mapSet[String(zone)], cur = v !== undefined ? v : (sets.some(([id]) => id === cfg.mapSetDefault) ? cfg.mapSetDefault : '');
       const pick = (id) => () => { cfg.mapSet[String(zone)] = id; save(); pushCfg(); };
       out.push({ label: 'Map version for this zone', submenu: [{ label: 'Standard (AP Radar 3 map)', type: 'radio', checked: !cur, click: pick('') }].concat(sets.map(([id, s]) => ({ label: s.name, type: 'radio', checked: cur === id, click: pick(id) })))
-        .concat([{ type: 'separator' }, { label: 'Use native game maps in every zone that has them', type: 'checkbox', checked: cfg.mapSetDefault === 'native', click: () => { cfg.mapSetDefault = cfg.mapSetDefault === 'native' ? '' : 'native'; save(); pushCfg(); } },
-          { label: 'Use Remapster maps in every zone that has them', type: 'checkbox', checked: cfg.mapSetDefault === 'remapster', click: () => { cfg.mapSetDefault = cfg.mapSetDefault === 'remapster' ? '' : 'remapster'; save(); pushCfg(); } },
+        .concat([{ type: 'separator' },
           { label: 'Reset this zone to the default', click: () => { delete cfg.mapSet[String(zone)]; save(); pushCfg(); } }]) });
     }
   }
