@@ -42,7 +42,7 @@ const defaults = {
   mapSet: {}, mapSetDefault: '', flag: null, flagLog: [], recentZones: [], showTrail: true, showGrid: false, rangeRing: 0, fadeAway: false, fadeOpacity: 0.35, mapSmooth: true, bigView: {},
   // 1.0: info panel, objects, ranges, clock, refresh, profiles
   hideTargetInCombat: false, targetPanel: true, hideObjects: false, showLamps: true, rangesOn: [], showClock: false, campColor: '#4fbf86',
-  refreshMs: 100, fps: 60, smooth: false, textQuality: 'normal', hideAltTab: false, checkUpdates: true,
+  refreshMs: 100, fps: 60, smooth: false, textQuality: 'normal', hideAltTab: false, checkUpdates: true, marks: [],
 };
 const WIDE = 1.6;                                      // the radar is a rectangle: this many times as wide as it is tall
 const FOOT = 60 + 24;                                 // zone/coords under the circle + the 24 px top bar
@@ -912,10 +912,21 @@ function addHuntTarget() {
   if (!cfg.hunt.some((h) => h.name.toLowerCase() === name.toLowerCase())) { cfg.hunt.push({ name }); save(); pushCfg(); }
 }
 ipcMain.on('zoom', (e, z) => setZoom(Number(z) || 1));
+function mark(zone, i, n) { cfg.marks = lib.toggleMark(cfg.marks, Number(zone), i, n); save(); pushCfg(); }
+function markTarget() {                                 // from the game: mark or unmark the monster you have targeted
+  const d = lastFeedData; if (!d || !d.target) return;
+  const e = (d.e || []).find((x) => x.i === d.target);
+  if (e && e.k === 'm') mark(d.zone, e.i, e.n);
+}
 function mapMenu(info, isBig) {
   info = info || {};
   const out = [], zone = info.zone != null ? Number(info.zone) : (lastFeedData ? Number(lastFeedData.zone) : null);
   const sendBig = (msg) => { if (big && !big.isDestroyed()) { big.show(); big.webContents.send('view', msg); } else createBig(); };
+  const live = lastFeedData && zone === Number(lastFeedData.zone);
+  if (info.mob && live) out.push({ label: (lib.markOf(cfg.marks, zone, info.mob.i) ? 'Unmark ' : 'Mark ') + info.mob.n + ' #' + info.mob.i, click: () => mark(zone, info.mob.i, info.mob.n) });
+  if (live) out.push({ label: 'Mark / unmark my target    Ctrl+Alt+T', click: markTarget });
+  const marked = (cfg.marks || []).filter((m) => m.zone === zone);
+  if (marked.length) out.push({ label: 'Clear my marks in this zone (' + marked.length + ')', click: () => { cfg.marks = cfg.marks.filter((m) => m.zone !== zone); save(); pushCfg(); } });
   if (info.at && zone != null) {
     out.push({ label: 'Set flag here', click: () => setFlag({ zone, x: info.at.x, y: info.at.y, z: info.at.z, key: info.key }) });
     out.push({ label: 'Add marker here...', click: () => openMarkerForm({ mode: 'add', zone, x: info.at.x, y: info.at.y, z: info.at.z, key: info.key }) });
@@ -1336,6 +1347,7 @@ app.whenReady().then(() => {
   reg('Control+Alt+Shift+L', toggleLock, 'lock the map windows');
   reg('Control+Alt+M', toggleBig, 'map');
   reg('Control+Alt+H', toggleHunt, 'hunt list');
+  reg('Control+Alt+T', markTarget, 'mark my target');
   reg('Control+Alt+O', toggleOverlay, 'overlay on/off');
   if (cfg.overlay.on) createOverlay();
   overlayLog('start v' + APP_VERSION + ' overlay=' + (cfg.overlay.on ? 'on' : 'off'));

@@ -22,7 +22,7 @@ PHL = re.compile(r'entity\.phList\s*=\s*\{')
 ENT = re.compile(r'\[\s*([^\]\n]*(?:\[\d+\])?[^\]\n]*?)\s*\]\s*=\s*(\{[^}]*\}|[^,\n]+)')
 EXPR = re.compile(r'^(?:ID\.mob\.(\w+)(?:\[(\d+)\])?|(\d{7,9}))\s*(?:([+-])\s*(\d+))?$')
 # NMs whose script picks the placeholder in code, so no table says it: (zone folder name, NM, offsets from the NM's server id)
-IN_CODE = [('Ranguemont_Pass', 'Taisaijin', (-1, -2, -3)), ('The_Sanctuary_of_ZiTah', 'Noble Mold', (-1,)), ('Xarcabard', 'Ereshkigal', (-1,))]
+IN_CODE = [('Ship_bound_for_Selbina_Pirates', 'Blackbeard', (-1,)), ('Ship_bound_for_Mhaura_Pirates', 'Silverhook', (-1,)), ('VeLugannon_Palace', 'Steam Cleaner', (-26, -24, -22, -20, -18, -16, -14, -12)), ('Ranguemont_Pass', 'Taisaijin', (-1, -2, -3)), ('The_Sanctuary_of_ZiTah', 'Noble Mold', (-1,)), ('Xarcabard', 'Ereshkigal', (-1,))]
 
 
 def zone_ids(text, mobs):

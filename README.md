@@ -77,6 +77,10 @@ The live data comes from the XI Helper plugin that your Ashita startup script lo
 - A server module (`server-feed/`, read only, off by default) writes every monster in your zone, not just those in range
 - Gives spawn alerts anywhere in the zone, exact time of death and respawn timers from the server, and zone-wide placeholders
 
+## Marking monsters
+
+To keep track of which ones you are killing, right-click a monster on the map and choose **Mark**, or target it in game and press **Ctrl+Alt+T**. It gets a numbered white ring on the map and the overlay, also after it respawns. The same action removes the mark.
+
 ## Updates
 
 The radar checks GitHub for a newer release a few seconds after it starts. It asks before downloading, checks the file against the release's SHA-256, and installs it after you close the radar, keeping the old one as `resources\app.asar.bak`. Right-click for **Check for updates**, or to turn the startup check off. This updates the radar itself; map packs still come from the zips.

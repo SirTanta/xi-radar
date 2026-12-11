@@ -12,3 +12,12 @@ test('trail keeps only recent steps on this floor', () => {
   ];
   assert.deepStrictEqual(lib.trimTrail(pts, 0, now).map((p) => p.x), [2, 3]);
 });
+
+test('marks take the lowest free number per zone and toggle off', () => {
+  let m = lib.toggleMark([], 107, 379, 'Rock Lizard');
+  m = lib.toggleMark(m, 107, 380, 'Rock Lizard');
+  m = lib.toggleMark(m, 107, 379, 'Rock Lizard');
+  m = lib.toggleMark(m, 107, 381, 'Rock Lizard');
+  assert.deepStrictEqual(m.map((k) => [k.i, k.no]), [[380, 2], [381, 1]]);
+  assert.strictEqual(lib.markOf(m, 106, 380), null);
+});
