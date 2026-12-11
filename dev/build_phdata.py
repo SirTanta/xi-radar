@@ -13,13 +13,43 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from serverlib import norm, server_dir, write_json, zone_folders, zone_mobs
+from serverlib import load_yaml, norm, server_dir, write_json, zone_folders, zone_mobs
 
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'phdata.json')
 NOTE = re.compile(r'--\s*Note:\s*PH for\s+(.+)', re.I)
 IDS = re.compile(r"(\w+)\s*=\s*Get(?:FirstID|TableOfIDs)\(\s*'([^']+)'")
 PHL = re.compile(r'entity\.phList\s*=\s*\{(.*?)\n\}', re.S)
 ENT = re.compile(r'\[\s*ID\.mob\.(\w+)\s*(?:([+-])\s*(\d+))?\s*\]\s*=\s*([^,\n]+)')
+
+
+def zone_slots(srv, folder):
+    """The zone's spawn slots (lottery pops): data/zones/<zone>/mobs.yaml, replaced whole by any module that restates them (modules/init.txt order)."""
+    paths = [os.path.join(folder, 'mobs.yaml')]
+    init = os.path.join(srv, 'modules', 'init.txt')
+    if os.path.exists(init):
+        with open(init, encoding='utf8') as f:
+            for line in f:
+                entry = line.strip().strip('/')
+                if entry and not entry.startswith('#'):
+                    paths.append(os.path.join(srv, 'modules', entry, 'zones', os.path.basename(folder), 'mobs.yaml'))
+    slots = []
+    for p in paths:
+        if os.path.exists(p):
+            with open(p, encoding='utf8') as f:
+                if 'slots:' not in f.read():
+                    continue
+            slots = (load_yaml(p) or {}).get('slots') or slots
+    return slots
+
+
+def slot_phs(slots, mobs):
+    """[(NM name, PH mob)] : in a slot with an NM that pops by chance, the ordinary monsters are its placeholders"""
+    by_id, out = {m['id']: m for m in mobs}, []
+    for slot in slots:
+        members = [(by_id[int(i)], o or {}) for i, o in (slot.get('members') or {}).items() if int(i) in by_id]
+        nms = {m['name'] for m, o in members if m['nm'] and 'chance' in o}
+        out += [(nm, m) for nm in sorted(nms) for m, o in members if not m['nm']]
+    return out
 
 
 def build(srv):
@@ -66,6 +96,8 @@ def build(srv):
                     ph = by_tid.get(base & 0xFFF)
                     if ph:
                         add(nm, ph)
+        for nm, ph in slot_phs(zone_slots(srv, folder), mobs):
+            add(nm, ph)
         if not rows:
             del out[str(zid)]
         else:
