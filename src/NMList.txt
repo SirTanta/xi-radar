@@ -44,7 +44,6 @@ Ah Puch
 Ahtu
 Aiatar
 Aipaloovik
-Air Elemental
 Air Pot
 Airi
 Aither
@@ -59,7 +58,6 @@ Albumens Korrigan
 Albumens Lycopodium
 Albumens Pachypodium
 Alectryon
-Alexander
 Alexander Image
 Alfard
 Alklha
@@ -187,7 +185,6 @@ Archer Pugil
 Archlich Taber'quoan
 Archlich Taberquoan
 Archmages
-Arcus Blades
 Argus
 Aries
 Arimaspi
@@ -205,7 +202,6 @@ Ark Angel's Wyvern
 Ark Angels Gnat
 Ark Angels Mandragora
 Ark Angels Tiger
-Ark Angels Wyvern
 Arke
 Armed Gears
 Armillaria
@@ -265,7 +261,6 @@ Atrophy
 Attack Ziz
 Audhumbla
 Audumbla
-Auspicious Entity
 Australis Shadow
 Autarch
 Avalerion
@@ -294,7 +289,6 @@ Awoken Vampyr Jarl
 Axesarion the Wanderer
 Ayakashi
 Ayapec
-Aynu-kaysey
 Ayravata
 Azdaja
 Azi Dahaka
@@ -323,7 +317,6 @@ Bandrix Rockjaw
 Banespore
 Baobhan Sith
 Barakbok
-Barbaric Weapon
 Barbastelle
 Bardha
 Baron Avnas
@@ -464,7 +457,6 @@ Bounding Belinda
 BoWho Warmonger
 Brami
 Brass Borer
-Brass Quadav
 Brazen Bones
 Brekekekex
 Bres
@@ -517,13 +509,10 @@ Cactrot Veloz
 Cactuar Cantautor
 Caedarva Toad
 Cailleach Bheur
-Cait Sith
 Cait Sith Ceithir
 Caithleann
 Calcabrina
-Calchas
 Caldera Crab
-Calydontis
 Camahueto
 Came-cruse
 Canal Moocher
@@ -574,7 +563,6 @@ Chahnameeds Stomach
 Chamrosh
 Chandelier
 Chaneque
-Chaos
 Chaos Elemental
 Chaos Wyvern
 Chariotbuster Byakzak
@@ -585,14 +573,12 @@ Cheese Hoarder Gigiroon
 Chekochuk
 Chelicerata
 Chepelle
-Cherti
 Cherufe
 Cherukiki
 Chesma
 Chest OPlenty
 Chhir Batti
 Chickcharney
-Chigoe
 Chigoes Nit
 Chigre
 Chillgaze Foddrud
@@ -649,8 +635,6 @@ Cook Minberry
 Cook Nalberry
 Cook Solberry
 Cookieduster Lipiroon
-Copper Borer
-Copper Quadav
 Coquecigrue
 Coral Sahagin
 Corrupt Einherjar
@@ -713,7 +697,6 @@ Dame Blanche
 Danzo
 Dark Bugler
 Dark Dragon
-Dark Elemental
 Dark Esquire
 Dark Ixion
 Dark Rider
@@ -722,7 +705,6 @@ Darkness
 Darokbok of Clan Reaper
 Darting Kachaal Ja
 Dawon
-Dazbog
 Dazzling Dolores
 De'Pha Unscarred
 Dea
@@ -790,14 +772,11 @@ Diamond Quadav
 DiDha Adamantfist
 Dimensional Tether
 Dimgruzub
-Diremite
-Diremite Dominator
 Dirtyhanded Gochakzuk
 Disaster Idol
 Distilix Stickytoes
 Distraught Draugar
 Div-e Sepid
-Divagating Jagil
 Dive-Puk
 DiZho Spongeshell
 Djigga
@@ -869,13 +848,10 @@ Dynamis Tombstone
 Dynast Beetle
 Ea'Tho Cruelheart
 Eald'narche
-Ealdnarche
-Earth Elemental
 Earth Golem
 Earth Pot
 Eastern Shadow
 Eastern Sphinx
-EaTho Cruelheart
 Eba
 Eccentric Eve
 Echion
@@ -904,7 +880,6 @@ Emela-ntouka
 Emergent Elm
 Empathic Flan
 Emperador de Altepa
-Emperor Arthro
 Empousa
 Emputa
 Enagakure
@@ -928,7 +903,6 @@ Eurymedon
 Eurytos
 Evil Armory
 Evil Oscar
-Excenmille
 Executioner Antlion
 Exoplates
 Experimental Lamia
@@ -936,7 +910,6 @@ Experimental Poroggo
 Expunger
 Eyegouger
 Eyy Mon the Ironbreaker
-Faded Craklaw
 Fafnir
 Fahrafahr the Bloodied
 Fairy Ring
@@ -964,7 +937,6 @@ Feuerunke
 Fighting Flan
 Fighting Sheep
 Fingerfilcher Dradzad
-Fire Elemental
 Fire Golem
 Fire Pot
 Fire Pukis
@@ -992,7 +964,6 @@ Fomorian Spear
 Foo Peku the Bloodcloak
 Foreseer Oramix
 Forger
-Foul Meat
 Fradubio
 Fraelissa
 Freke
@@ -1068,12 +1039,10 @@ Gerwitzs Axe
 Gerwitzs Scythe
 Gerwitzs Soul
 Gerwitzs Sword
-Gespenst
 Gessho
 Gestalt
 Geush Urvan
 Geyser Lizard
-Gharial
 Gherrmoga
 Ghillie Dhu
 Ghost Clot
@@ -1110,7 +1079,6 @@ Glavoid
 Glazemane
 Gloam Servitor
 Globster
-Gloom Eye
 Gloom Phantom
 Gloomanita
 Gloombound Lurker
@@ -1162,7 +1130,6 @@ Gotoh Zha the Redolent
 GoTyo Magenapper
 Goublefaupe
 Gowam
-Gramk-Droog
 Grand Duke Batym
 Grand Marquis Chomiel
 GrandGoule
@@ -1204,7 +1171,6 @@ GuNhi Noondozer
 Gurfurlur the Menacing
 Guu Waji the Preacher
 Guytrash
-Gwyllgi
 Gwyn Ap Knudd
 Gwynn ap Nudd
 Gyre-Carlin
@@ -1222,7 +1188,6 @@ Hadding the Younger
 Hadhayosh
 Hafgygr
 Hahava
-Hakawai
 Hakenmann
 Hakutaku
 Halforc Black Mage
@@ -1252,7 +1217,6 @@ Hazhalm Bat
 Hazhalm Bats
 Hazhalm Leech
 Hazhdiha
-Hazmat
 Heavenly Veela
 Heavy Metal Crab
 Heavymail Djidzbad
@@ -1332,14 +1296,12 @@ Hydra
 Hyndla
 Hyohh the Conchblowe
 Hyohh the Conchblower
-Ice Elemental
 Ice Pot
 Ichorous Ire
 Icon Prototype
 Idun
 Ifrit Prime
 Ig-Alima
-Ignamoth
 Ignominy
 Ika-Roa
 Ikatere
@@ -1376,7 +1338,6 @@ Iratham
 Iriri Samariri
 Iriz Ima
 Iron Cranium
-Ironbeak Inguza
 Ironclad Animus
 Ironclad Cleaver
 Ironclad Executioner
@@ -1462,7 +1423,6 @@ Kalasutrax
 Kaliya
 Kalos Eunomia
 Kam'lanaut
-Kamlanaut
 Kammavaca
 Kammavacas Amoeban
 Kammavacas Clionid
@@ -1504,7 +1464,6 @@ Khromasoul Bhurborlor
 Khun
 Kikklix Longlegs
 Kilioa
-Killer Jonny
 Killer Korrigan
 Killing Claw
 Kinepikwa
@@ -1536,10 +1495,8 @@ Korroloka Leech
 Kotan-kor Kamuy
 Koura
 Kouryu
-Krabakarpo
 Krabimanjaro
 Krabkatoa
-Kraken
 Kreutzet
 Ku'Tya Hotblood
 KuJhu Graniteskin
@@ -1548,7 +1505,6 @@ Kukulkan
 Kulili
 Kumhau
 Kur
-Kurma
 Kurrea
 Kusa
 Kutharei
@@ -1560,7 +1516,6 @@ Laa Yaku the Austere
 Lachrymater
 Lacovie
 Lacus
-Lady Lilith
 Laelaps
 Laidly Laurence
 Laksamanas
@@ -1598,7 +1553,6 @@ Lanun
 Largantua
 Large Box
 Larkish Opo-opo
-Larzos
 Lead Quadav
 Leaping Lizzy
 Leech King
@@ -1612,13 +1566,11 @@ Leucosia
 Leviathan Prime
 Lich C Magnus
 Ligeia
-Light Elemental
 Lightning Gremlin
 Lightning Wyvern
 Lii Jixa the Somnolist
 Likho
 Lil Apkallu
-Lilith Ascendant
 Lindwurm
 Lioumere
 Liquidbone Leech
@@ -1661,7 +1613,6 @@ Lost Barong
 Lost Fairy Ring
 Lost Nantina
 Lost Scolopendra
-Lost Soul
 Lost Stcemqestcint
 Lost Stihi
 Lost Stringes
@@ -1694,7 +1645,6 @@ Macroplasm
 Mad Bomber
 Madthrasher Zradbodd
 Maere
-Magh Bihu
 Magic Shields
 Magic Sludge
 Magma
@@ -1755,7 +1705,6 @@ Marquis Sabnock
 Martial Maestro Megomak
 Martinet
 Masan
-Mastop
 Matamata
 Matron Crawler
 Mauled Murdock
@@ -1835,7 +1784,6 @@ Mired Khrysokhimaira
 Mired Mantis
 Mired Orthrus
 MiRhe Whisperblade
-Mirka
 Mischievous Micholas
 Miser Murphy
 Missabikong
@@ -1872,7 +1820,6 @@ Morbolger
 Morgmox Moldnoggin
 Morille Mortelle
 Morion Worm
-Morseiu
 Morta
 Mortilox Wartpaws
 Moshdahn
@@ -1944,7 +1891,6 @@ Nephiyl Rampartbreacher
 Nepionic Bladmall
 Nepionic Parata
 Nepionic Soulflayer
-Nerrivik
 Nguruvilu
 Ni'Ghu Nestfender
 Nickel Quadav
@@ -2001,7 +1947,6 @@ Observant Zekka
 Occidentalis Shadow
 Ocean Sahagin
 Ocythoe
-Odin Prime
 Odins Fool
 Odins Jester
 Odontotyrannus
@@ -2012,9 +1957,7 @@ Ogmios
 Ogopogo
 Ogygos
 Oko
-Okyupete
 Old Professor Mariselle
-Old Quadav
 Old Sabertooth
 Old Shuck
 Old Two-Wings
@@ -2042,7 +1985,6 @@ Orcish Atlatl
 Orcish Axeman
 Orcish Bewitcher
 Orcish Bloodletter
-Orcish Chasseur
 Orcish Fighterchief
 Orcish Hexspinner
 Orcish Onager
@@ -2123,7 +2065,6 @@ Peon Pounder
 Pepper
 Percipient Zoraal Ja
 Pernicious Pachypodium
-Peryton
 Petro Pukis
 Petrocrab
 Pevv the Riverleaper
@@ -2136,7 +2077,6 @@ Phantom Worm
 Phoedme
 Piasa
 Picklix Longindex
-Picolaton
 Piety
 Pignonpausard
 Pil
@@ -2150,7 +2090,6 @@ Plague Chigoe
 Platoon Scorpion
 Plodding Funguar
 Plunderers
-Podarge
 Poison Pukis
 Poisonhand Gnadgad
 Polevik
@@ -2197,7 +2136,6 @@ Pudding
 Pulverized Pfeffer
 Pummelers
 Punctured Percy
-Pungent Fungus
 Pungent Ovim
 Pungent Patricia
 Puretos
@@ -2214,7 +2152,6 @@ Qiqirn Mine
 Qiqirn Treasure Hunter
 Qn'xzomit
 Qn'zdei
-Qnaern
 Qnhpemde
 Qnxzomit
 Qnzdei
@@ -2296,7 +2233,6 @@ Rhoitos
 Rictusgrin Prakpok
 Riftweaver Pomaal Ja
 Roc
-Rogue Receptacle
 Rohemolipaud
 Rojgnoj's Left Hand
 Rojgnoj's Right Hand
@@ -2344,7 +2280,6 @@ Sakonji
 Salamander
 Sallow Seymour
 Saltopus
-Sand Lizard
 Sand Tarantula
 Sandworm
 Sang Buaya
@@ -2448,7 +2383,6 @@ Shikaree Z HW
 Shikaree Z's Wyvern
 Shikaree Zs Wyvern
 Shikigami Weapon
-Shimmering Tarichuk
 Shinryu
 Shisox Widebrow
 Shiva Prime
@@ -2516,7 +2450,6 @@ Solicitor
 Son of Anansi
 Soo Jopo the Fiendking
 Sordid Lizard
-Soulflayer
 Soulsender Fugbrag
 Soulstealer Skullnix
 Southern Piranu
@@ -2534,7 +2467,6 @@ Spellspear Djokvukk
 Spelunking Sabotender
 Spinalsucker Galflmall
 Spiny Spipi
-Splacknuck
 Splinterspine Grukjuk
 Spotter
 Stabnix Skewerfinger
@@ -2568,7 +2500,6 @@ Sugaar
 Sunderclaw
 Suparna
 Suparna Fledgling
-Supernal Chapuli
 Supplespine Mujwuj
 Sureshot Snatgat
 Surly Craklaw
@@ -2606,7 +2537,6 @@ Tarutaru Automaton
 Tatzlwurm
 Taweret
 Tawny-fingered Mugberry
-Taxet
 Taxim
 Tee Zaksa the Ceaseless
 Teekesselchen
@@ -2638,7 +2568,6 @@ Thousandarm Deshglesh
 Three-Eyed Prozpuz
 Three-eyed Prozpuz
 Thuban
-Thunder Elemental
 Thunder Gremlin
 Thunder Pot
 Thunderclaw Thuban
@@ -2679,7 +2608,6 @@ Totemic
 Tottering Toby
 Toxic Tamlyn
 Trailblix Goatmug
-Transcendent Scorpion
 Treble Noctules
 Trembler Tabitha
 Tres Duendes
@@ -2690,7 +2618,6 @@ Triarius XIII-LIX
 Tribunus VII-I
 Trickster Kinetix
 Trikotrak
-Trion
 Tristitia
 Trna
 Troll Cannoneer
@@ -2718,7 +2645,6 @@ Tungs'iton
 Tungsiton
 Turul
 Tuskertrap
-Tutewehiwehi
 Twilotak
 Twinkling Treant
 Two-Faced Flan
@@ -2756,7 +2682,6 @@ Upas-Kamuy
 Uprooted Sapling
 Uptala
 Upyri
-Uran-Mafran
 Urayuli
 Urd
 Uriri Samariri
@@ -2830,7 +2755,6 @@ Voidstreaker Butchnotch
 Voidwrought
 Voirloup
 Volatile Cluster
-Volker
 Voll the Sharkfinned
 Voluptuous Vilma
 Voluptuous Vivian
@@ -2851,7 +2775,6 @@ Wakido
 Waldgeist
 Wandering Ghost
 Wandering Wamoura
-War Lynx
 War Wamoura
 War Wamouracampa
 War Wyvern
@@ -2884,7 +2807,6 @@ Wasserspeier
 Watch Hippogryph
 Watch Imp
 Watch Wamoura
-Water Elemental
 Water Golem
 Water Leaper
 Water Pot
@@ -2951,7 +2873,6 @@ Yacumama
 Yaguarogui
 Yagudo Avatar
 Yagudo Centurion
-Yagudo Condottiere
 Yagudo Follower
 Yagudo High Priest
 Yagudo Lookout
@@ -2960,7 +2881,6 @@ Yagudo Templar
 Yagudo Underling
 Yagudo Vicar
 Yahhta
-Yal-un Eke
 Yali
 Yallery Brown
 Yang
@@ -2981,13 +2901,11 @@ Yukvok of Clan Death
 Yum Kimil
 Yuu Mjuu the Awakened
 Za'Dha Adamantking
-ZaDha Adamantking
 Zagh
 Zareehkl the Jubilant
 Zduhac
 Ze'Vho Fallsplitter
 Zebra Zachary
-Zeid
 Zeid 2
 Zerde
 Zerdes Drisheen

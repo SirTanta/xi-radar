@@ -4,7 +4,7 @@
 Sources: scripts/zones/<Zone>/mobs/<Mob>.lua  '-- Note: PH for <NM>, <NM>' header lines (the file is the PH's name; every spawn of that name in
 data/zones/<zone>/mobs.yaml is a PH), and 'entity.phList = { [ID.mob.X - 2] = ID.mob.NM }' in the NM's own file (resolved through the zone's IDs.lua).
 Format unchanged: { "<zoneId>": { "<NM name>": [ {"i": target index, "n": PH name} ] } }.
-Old entries the server no longer defines are KEPT (and counted as old-only): the old file is hand-checked data, the report tells Jon what differs.
+Old entries the server no longer defines are KEPT (and counted as old-only): the old file is hand-checked data, the report says what differs.
 Usage: python dev/build_phdata.py [server_dir] [--check]
 """
 import json
@@ -13,13 +13,99 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from serverlib import norm, server_dir, write_json, zone_folders, zone_mobs
+from serverlib import load_yaml, norm, server_dir, write_json, zone_folders, zone_mobs
 
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'phdata.json')
 NOTE = re.compile(r'--\s*Note:\s*PH for\s+(.+)', re.I)
-IDS = re.compile(r"(\w+)\s*=\s*Get(?:FirstID|TableOfIDs)\(\s*'([^']+)'")
-PHL = re.compile(r'entity\.phList\s*=\s*\{(.*?)\n\}', re.S)
-ENT = re.compile(r'\[\s*ID\.mob\.(\w+)\s*(?:([+-])\s*(\d+))?\s*\]\s*=\s*([^,\n]+)')
+IDS = re.compile(r"(\w+)\s*=\s*(?:(?:zones?\.)?Get(FirstID|TableOfIDs)\(\s*'([^']+)'\s*\)(?:\s*([+-])\s*(\d+))?|(\d{7,9}))")
+PHL = re.compile(r'entity\.phList\s*=\s*\{')
+ENT = re.compile(r'\[\s*([^\]\n]*(?:\[\d+\])?[^\]\n]*?)\s*\]\s*=\s*(\{[^}]*\}|[^,\n]+)')
+EXPR = re.compile(r'^(?:ID\.mob\.(\w+)(?:\[(\d+)\])?|(\d{7,9}))\s*(?:([+-])\s*(\d+))?$')
+# NMs whose script picks the placeholder in code, so no table says it: (zone folder name, NM, offsets from the NM's server id)
+IN_CODE = [('Ship_bound_for_Selbina_Pirates', 'Blackbeard', (-1,)), ('Ship_bound_for_Mhaura_Pirates', 'Silverhook', (-1,)), ('VeLugannon_Palace', 'Steam Cleaner', (-26, -24, -22, -20, -18, -16, -14, -12)), ('Ranguemont_Pass', 'Taisaijin', (-1, -2, -3)), ('The_Sanctuary_of_ZiTah', 'Noble Mold', (-1,)), ('Xarcabard', 'Ereshkigal', (-1,))]
+
+
+def zone_ids(text, mobs):
+    """IDs.lua constant -> server id, or list of ids for GetTableOfIDs"""
+    by_name = {}
+    for m in mobs:
+        by_name.setdefault(norm(m['name']), []).append(m['id'])
+    out = {}
+    for key, fn, name, sign, off, number in IDS.findall(text):
+        if number:
+            out[key] = int(number)
+            continue
+        ids = sorted(by_name.get(norm(name), []))
+        if not ids:
+            continue
+        n = int(off or 0) * (-1 if sign == '-' else 1)
+        out[key] = [i + n for i in ids] if fn == 'TableOfIDs' else ids[0] + n
+    return out
+
+
+def lua_id(expr, ids):
+    """'ID.mob.X', 'ID.mob.X[2] - 1' or a number -> server id, None when it cannot be read"""
+    m = EXPR.match(expr.strip())
+    if not m:
+        return None
+    key, index, number, sign, off = m.groups()
+    if number:
+        v = int(number)
+    else:
+        v = ids.get(key)
+        if isinstance(v, list):
+            v = v[int(index) - 1] if index and 0 < int(index) <= len(v) else (v[0] if not index else None)
+    return None if v is None else v + int(off or 0) * (-1 if sign == '-' else 1)
+
+
+def ph_entries(txt):
+    """(key expression, value expression) of every entry of every phList table in a mob script"""
+    for start in PHL.finditer(txt):
+        depth, i = 1, start.end()
+        while i < len(txt) and depth:
+            depth += {'{': 1, '}': -1}.get(txt[i], 0)
+            i += 1
+        yield from ENT.findall(re.sub(r'--[^\n]*', '', txt[start.end():i - 1]))
+
+
+def zone_slots(srv, folder):
+    """The zone's spawn slots (lottery pops): data/zones/<zone>/mobs.yaml, replaced whole by any module that restates them (modules/init.txt order)."""
+    paths = [os.path.join(folder, 'mobs.yaml')]
+    init = os.path.join(srv, 'modules', 'init.txt')
+    if os.path.exists(init):
+        with open(init, encoding='utf8') as f:
+            for line in f:
+                entry = line.strip().strip('/')
+                if entry and not entry.startswith('#'):
+                    paths.append(os.path.join(srv, 'modules', entry, 'zones', os.path.basename(folder), 'mobs.yaml'))
+    slots = []
+    for p in paths:
+        if os.path.exists(p):
+            with open(p, encoding='utf8') as f:
+                if 'slots:' not in f.read():
+                    continue
+            slots = (load_yaml(p) or {}).get('slots') or slots
+    return slots
+
+
+def slot_phs(slots, mobs):
+    """[(NM name, PH mob)] : in a slot with an NM that pops by chance, the ordinary monsters are its placeholders"""
+    by_id, out = {m['id']: m for m in mobs}, []
+    for slot in slots:
+        members = [(by_id[int(i)], o or {}) for i, o in (slot.get('members') or {}).items() if int(i) in by_id]
+        nms = {m['name'] for m, o in members if m['nm'] and 'chance' in o}
+        out += [(nm, m) for nm in sorted(nms) for m, o in members if not m['nm']]
+    return out
+
+
+def drop_guards(rows, pops):
+    """NMs that block each other are listed in both directions; only the one whose script can pop the other is a placeholder.
+    pops: names (normalised) of the mobs whose script calls phOnDespawn"""
+    ids = {norm(nm): {norm(p['n']) for p in lst} for nm, lst in rows.items()}
+    for nm in list(rows):
+        rows[nm] = [p for p in rows[nm] if not (norm(nm) in ids.get(norm(p['n']), ()) and norm(p['n']) not in pops)]
+        if not rows[nm]:
+            del rows[nm]
 
 
 def build(srv):
@@ -35,12 +121,13 @@ def build(srv):
         mdir = os.path.join(srv, 'scripts', 'zones', sname, 'mobs')
         if not os.path.isdir(mdir):
             continue
-        idmap = {}
+        ids, by_id = {}, {m['id']: m for m in mobs}
         ip = os.path.join(srv, 'scripts', 'zones', sname, 'IDs.lua')
         if os.path.exists(ip):
             with open(ip, encoding='utf8', errors='replace') as f:
-                idmap = {k: v for k, v in IDS.findall(f.read())}
+                ids = zone_ids(f.read(), mobs)
         rows = out.setdefault(str(zid), {})
+        pops = set()
 
         def add(nm, ph):
             lst = rows.setdefault(nm, [])
@@ -50,22 +137,30 @@ def build(srv):
             with open(os.path.join(mdir, fn), encoding='utf8', errors='replace') as f:
                 txt = f.read()
             phname = fn[:-4].replace('_', ' ')
+            if 'phOnDespawn(' in txt:
+                pops.add(norm(phname))
             for nmtxt in NOTE.findall(txt):
                 for nm in [s.strip().rstrip('.') for s in nmtxt.split(',') if s.strip()]:
                     for ph in by_name.get(norm(phname), []):
                         add(nm, ph)
-            ml = PHL.search(txt)
-            if ml:
-                for key, sign, off, val in ENT.findall(ml.group(1)):
-                    first = [m for m in mobs if norm(m['name']) == norm(idmap.get(key, ''))]
-                    vkey = re.sub(r'^ID\.mob\.', '', val.strip().split('--')[0].strip())
-                    nm = (idmap.get(vkey) or vkey).replace('_', ' ')
-                    if not first:
-                        continue
-                    base = min(m['id'] for m in first) + (int(off) * (1 if sign == '+' else -1) if off else 0)
-                    ph = by_tid.get(base & 0xFFF)
-                    if ph:
-                        add(nm, ph)
+            for key, val in ph_entries(txt):
+                ph = by_id.get(lua_id(key, ids))
+                if not ph:
+                    continue
+                for v in val.strip().strip('{}').split(','):
+                    nm = by_id.get(lua_id(v, ids))
+                    if nm:
+                        add(nm['name'], ph)
+        for zone, nm, offsets in IN_CODE:
+            if zone != sname:
+                continue
+            for m in by_name.get(norm(nm), []):
+                for off in offsets:
+                    if m['id'] + off in by_id:
+                        add(m['name'], by_id[m['id'] + off])
+        for nm, ph in slot_phs(zone_slots(srv, folder), mobs):
+            add(nm, ph)
+        drop_guards(rows, pops)
         if not rows:
             del out[str(zid)]
         else:
