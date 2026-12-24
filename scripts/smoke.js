@@ -8,7 +8,7 @@ const asar = require('@electron/asar');
 const root = path.join(__dirname, '..');
 const runtime = process.env.XIR_RUNTIME || path.join(root, 'node_modules', 'electron', 'dist');
 if (/ffxi forever/i.test(path.resolve(runtime))) { console.error('refusing to use the installed app as the test runtime'); process.exit(2); }
-const exe = ['XI Radar.exe', 'electron.exe', 'electron'].map((n) => path.join(runtime, n)).find((p) => fs.existsSync(p));
+const exe = ['XI AP Radar.exe', 'XI Radar.exe', 'electron.exe', 'electron'].map((n) => path.join(runtime, n)).find((p) => fs.existsSync(p));
 if (!exe) { console.error('no Electron runtime found in ' + runtime + ' (set XIR_RUNTIME)'); process.exit(2); }
 
 (async () => {
@@ -23,7 +23,7 @@ if (!exe) { console.error('no Electron runtime found in ' + runtime + ' (set XIR
   const v = spawnSync(exe, ['--app-version', '--out=' + path.join(tmp, 'version.txt')], { timeout: 30000 });
   const ver = fs.existsSync(path.join(tmp, 'version.txt')) ? fs.readFileSync(path.join(tmp, 'version.txt'), 'utf8') : '(no output)';
   console.log('version:', ver, 'exit', v.status);
-  if (v.status !== 0 || !/^XI Radar \d+\.\d+\.\d+/.test(ver)) process.exit(1);
+  if (v.status !== 0 || !/^XI AP Radar \d+\.\d+\.\d+/.test(ver)) process.exit(1);
 
   const res = path.join(tmp, 'smoke.json');
   const r = spawnSync(exe, ['--smoke=' + res, '--data-dir=' + path.join(tmp, 'data')], { timeout: 60000 });

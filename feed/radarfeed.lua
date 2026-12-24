@@ -1,12 +1,12 @@
 addon.name    = 'radarfeed';
 addon.author  = 'Deed';
 addon.version = '1.1';
-addon.desc    = 'Writes live game positions to feed.json for the external XI Radar app. Draws nothing in game.';
+addon.desc    = 'Writes live game positions to feed.json for the external XI AP Radar app. Draws nothing in game.';
 
 require('common');
 
 -- Written about 5 times a second: where you are, the zone, your party, and everything standing around you.
--- The XI Radar app reads this file and draws the map.
+-- The XI AP Radar app reads this file and draws the map.
 local FEED   = addon.path .. 'feed.json';
 local TMP    = addon.path .. 'feed.tmp';
 local EVERY  = 0.2;
@@ -67,7 +67,7 @@ local function kindOf(sf)
     return 'n';
 end
 
--- 1.1 adds (all optional for readers, old XI Radar builds ignore them):
+-- 1.1 adds (all optional for readers, old XI AP Radar builds ignore them):
 --   me.s (own status 0 idle / 1 engaged / 2-3 dead), me.tp, me.mp, me.job, me.lvl, me.sj, me.slvl
 --   e[].anim (entity animation id), e[].flags (render flags, bit 0x200 = drawn)
 -- ',"key":number' when the call works, nothing when it does not (the app then treats the field as unknown, not as 0)
@@ -150,7 +150,7 @@ local function snapshot()
     return table.concat(out);
 end
 
--- XI Radar's right-click menu drops 'on' or 'off' into cmd.txt to switch the in-game radar (radarplus) on or off.
+-- XI AP Radar's right-click menu drops 'on' or 'off' into cmd.txt to switch the in-game radar (radarplus) on or off.
 local CMD, cmdLast = addon.path .. 'cmd.txt', 0;
 local function checkCmd(now)
     if now - cmdLast < 0.5 then return; end

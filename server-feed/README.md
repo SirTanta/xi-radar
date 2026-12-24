@@ -1,6 +1,6 @@
-# Server feed (omniscient) for XI Radar
+# Server feed (omniscient) for XI AP Radar
 
-`radar_feed.lua` is a server module for the XI Forever Offline game server. While a player is in a zone it writes a JSON file about once a second with EVERY monster of that zone, in range or not. XI Radar 1.1 reads that file ("Server feed (omniscient)" in the right click menu) for out-of-range spawn alerts, exact time of death / respawn timers and zone-wide placeholder tracking.
+`radar_feed.lua` is a server module for the XI Forever Offline game server. While a player is in a zone it writes a JSON file about once a second with EVERY monster of that zone, in range or not. XI AP Radar 1.1 reads that file ("Server feed (omniscient)" in the right click menu) for out-of-range spawn alerts, exact time of death / respawn timers and zone-wide placeholder tracking.
 
 It is read only: it asks the server questions and never changes a monster, a player, the database or a setting. The only thing it writes is its own JSON file. It is OFF by default.
 
@@ -12,7 +12,7 @@ It is read only: it asks the server questions and never changes a monster, a pla
    - permanent: in `<server>\settings\main.lua` set `xi.settings.main.RADAR_FEED_ENABLED = true`
    - this server run only, in game: `!radarfeed on` (GM command, `!radarfeed off`, `!radarfeed` shows the status)
 4. Restart the server (module list is read at start).
-5. In XI Radar: right click > Server feed (omniscient). If the file is not at the default location: Server feed options > Choose the feed file. The status line there tells you whether the file is arriving.
+5. In XI AP Radar: right click > Server feed (omniscient). If the file is not at the default location: Server feed options > Choose the feed file. The status line there tells you whether the file is arriving.
 
 Optional settings (same place as `RADAR_FEED_ENABLED`):
 
@@ -44,7 +44,7 @@ One row per monster of a zone that has a player in it (zones nobody is in are no
 | `d` | death time, server seconds, only while dead. Seen when it dies, or worked out from the engine's own countdown for deaths the module did not see |
 | `w` | next respawn window, server seconds, only while dead and known. The engine's own remaining time when it has one, otherwise `d + r`; an NM held back by the lottery uses its `pop` time |
 
-Times are plain epoch seconds of the machine the server runs on; XI Radar compares them with its own clock (same PC).
+Times are plain epoch seconds of the machine the server runs on; XI AP Radar compares them with its own clock (same PC).
 
 How it runs: every player in a zone runs one timer chain (started in `xi.player.onGameIn`, so on every zone-in). They refresh "who is in which zone"; the player with the lowest character id writes, so there is exactly one write per interval however many players are on. The file is written through `radar_feed.json.tmp` and renamed.
 
