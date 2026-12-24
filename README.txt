@@ -108,7 +108,9 @@ MAPPY STYLE MAP + AP RADAR 3 FEATURES (added 2026-11-20, notes in MAPPY_AND_AP_I
   Maps: XI Radar\maps holds its own copy of every map (used when a picture is not in the "maps" folder),
     maps\sets = AP Radar map versions, maps\native = maps taken from the game's DATs (dev\native_maps.py).
 
-VERSION 1.1.0 (server feed; 1.0.0 was 2026-11-21, notes in CHANGELOG.md and AP_RADAR3_PARITY.md)
+VERSION 1.2.0-test4. Marks: right-click a monster, or Ctrl+Alt+T on your target. Map packs: right-click, Map pack
+(all zones). The radar offers newer releases itself and installs them after you close it.
+Earlier: 1.1.0 (server feed; 1.0.0 was 2026-11-21, notes in CHANGELOG.md and AP_RADAR3_PARITY.md)
   All of this is in the right click menu of any radar window unless it says otherwise.
   Needs radarfeed 1.1 (feed\radarfeed.lua in the source repo, Ashita\addons\radarfeed\ in the game) for: job / MP / TP,
   "hide target info while engaged", lamp state. With the old addon those switch themselves off, nothing breaks.

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0-test4 (not released)
+## 1.2.0-test4 (test release)
 
 - Added: **Map pack (all zones)** in the right-click menu: Standard, Native game maps or Remapster for every zone at once. A pack that is not in the maps folder is greyed out with a link to the download. Replaces the two checkboxes.
 - Added: marks. Right-click a monster on the map and choose Mark, or target it in game and press Ctrl+Alt+T. A marked monster gets a numbered white ring on the map and the overlay until you unmark it.
@@ -10,7 +10,7 @@
 - Fixed: the overlay wrote "???" beside every door, chest and home point. Only unidentified ??? spots are labelled now; identified objects show their diamond.
 - Added: an optional "Remapster" map version, sharper hand-drawn maps for 160 zones (map window and map overlay). Maps by the Remapster project, CC BY-SA 4.0.
 - Fixed: ordinary monsters (Sand Lizard and 74 other names) showing as NMs. A name that is both an NM and a normal monster is no longer in the NM list.
-- Removed 7 older names that both the server and BG Wiki list as ordinary monsters. Monster and object data refreshed from server v0.4.18 (no changes in content).
+- Removed 7 older names that both the server and BG Wiki list as ordinary monsters. Monster and object data refreshed from server v0.5.0.
 
 ## 1.2.0-test3 (test release)
 

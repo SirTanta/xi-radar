@@ -16,7 +16,7 @@ The overlay on the game, marking your target in a fight:
 
 ## Install
 
-1. Download `XI-Radar-1.2.0-test3-full.zip` from [Releases](https://github.com/SirTanta/xi-radar/releases) and unzip it somewhere (not inside Program Files).
+1. Download `XI-Radar-1.2.0-test4-full.zip` from [Releases](https://github.com/SirTanta/xi-radar/releases) and unzip it somewhere (not inside Program Files).
 2. Download the map packs you want from the same release and unzip them **into the same folder**, so a `maps` folder sits next to `XI Radar.exe`:
    - `XI-Radar-maps-main.zip` (the main zone maps)
    - `XI-Radar-maps-native.zip` (maps read from the game files)
@@ -91,7 +91,7 @@ The radar checks GitHub for a newer release a few seconds after it starts. It as
 
 ## This is a test release
 
-Version 1.2.0-test1. Please report problems as [issues](https://github.com/SirTanta/xi-radar/issues), and say what you were doing and which zone you were in.
+Version 1.2.0-test4. Please report problems as [issues](https://github.com/SirTanta/xi-radar/issues), and say what you were doing and which zone you were in.
 
 ## Credits
 
