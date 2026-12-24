@@ -57,11 +57,11 @@ Totals (1.0.0): 45 done, 3 partial, 2 not possible without more game data, 10 sk
 | Select process (several FFXI windows) | no | no | feed path in config.json | partial |
 | Database browser (mobs, drops, items, recipes, synth, weaknesses) | hunt list | partial | Hunt window lists zone mobs with level/respawn/NM/PH; AP's ApRadarDB.sdf (SQL CE, 57 MB) not read | partial (sdf not imported) |
 | Dat item browser / scan dats for new mobs | no | no |  | skipped |
-| FFXIAH price check (/check) | no | no | needs internet | skipped by Jon (online) |
-| ApRadar chat / remote chat server | no | no | online service | skipped by Jon (online) |
-| RSS news | no | no | online | skipped by Jon (online) |
-| Auto updater | no | no | deploy is app.asar.new + Start XI Radar.bat | skipped by Jon |
-| Themes / ApBar (docked bar, auto hide) | fixed theme | no | XI Radar has its own title bars | skipped by Jon (themed bar) |
+| FFXIAH price check (/check) | no | no | needs internet | skipped (online) |
+| ApRadar chat / remote chat server | no | no | online service | skipped (online) |
+| RSS news | no | no | online | skipped (online) |
+| Auto updater | no | no | deploy is app.asar.new + Start XI Radar.bat | skipped |
+| Themes / ApBar (docked bar, auto hide) | fixed theme | no | XI Radar has its own title bars | skipped (themed bar) |
 | Save / load settings files | config.json | yes | Right click > Settings profiles: save the current settings under a name (profiles\NAME.json next to config.json), load, overwrite, delete. Loading applies at once (windows move, overlay and round radar open or close). Camp timers, seen codes, flag and zoom memory stay as they are | done |
 | Refresh rate, smoothing, text rendering quality | fixed | yes | Right click > Refresh, smoothing and text: feed read every 50 / 100 / 200 / 500 ms, redraw cap 15 / 30 / 60 per second, smooth movement between feed updates (adds up to one update of lag, off by default), text quality low / normal / high | done |
 | Hide from Alt-Tab | no | yes | Option makes every radar window (map, round radar, overlay, hunt, NM editor, legend) a tool window: no Alt-Tab entry, no taskbar button. Windows are rebuilt when it is switched | done (confirm in Alt-Tab on your machine) |

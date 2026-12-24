@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Update src/NMList.txt from the server: every monster whose template is type notorious is added. Nothing is removed (the file is also
+"""Update src/NMList.txt from the server: every monster whose template is type notorious is added,
+unless the same name is also an ordinary monster somewhere. Nothing is removed (the file is also
 hand data: a name the server does not flag stays), the one-name-per-line format and sort order stay. A user's own NMList.txt still wins in the app.
 Prints old / new / added / old-only counts. Usage: python dev/build_nmlist.py [server_dir] [--check]  (--check = report only, write nothing)
 """
@@ -19,13 +20,15 @@ def main():
         raw = f.read()
     crlf = '\r\n' in raw
     old = [l.strip() for l in raw.replace('\r\n', '\n').split('\n') if l.strip()]
-    srv_nm = {}
+    srv_nm, ordinary = {}, set()      # the list matches by name only, so a name that is also a normal monster cannot go in
     for _, folder, _ in zone_folders(srv):
         for m in zone_mobs(folder, srv):
             if m['nm']:
                 srv_nm[m['name'].lower()] = m['name']
+            else:
+                ordinary.add(m['name'].lower())
     oldl = {n.lower() for n in old}
-    added = sorted(v for k, v in srv_nm.items() if k not in oldl)
+    added = sorted(v for k, v in srv_nm.items() if k not in oldl and k not in ordinary)
     only_old = sorted(n for n in set(oldl) if n not in srv_nm)
     new = sorted(set(old) | set(added), key=lambda s: s.lower())
     print('NMList.txt: old %d lines (%d distinct), server NMs %d, added %d, old-only (kept, server does not flag them) %d, new %d lines'
