@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>XI Radar - NM list</title>
+<html><head><meta charset="utf-8"><title>XI AP Radar - NM list</title>
 <style>
   html, body { margin: 0; height: 100%; background: #14120d; color: #e8e0c8; font: 12px Segoe UI, Arial; }
   body { display: flex; flex-direction: column; padding: 8px; box-sizing: border-box; gap: 6px; }
@@ -17,7 +17,7 @@
 <div id="top"><b>Notorious monsters (one name per line)</b><span id="count"></span></div>
 <div id="bar"><input id="find" placeholder="find a name" spellcheck="false" style="flex:1"><button id="addt" title="Add the monster you are targeting">Add target</button><button id="sort">Sort A-Z</button></div>
 <textarea id="t" spellcheck="false"></textarea>
-<div id="bar"><span id="msg"></span><button id="reset" title="Delete your NMList.txt and use the list built into XI Radar">Use built-in list</button><button id="revert">Revert</button><button id="save">Save</button></div>
+<div id="bar"><span id="msg"></span><button id="reset" title="Delete your NMList.txt and use the list built into XI AP Radar">Use built-in list</button><button id="revert">Revert</button><button id="save">Save</button></div>
 <script>
 const { ipcRenderer } = require('electron');
 const $ = (id) => document.getElementById(id);
@@ -27,7 +27,7 @@ function count() { const n = new Set($('t').value.split(/\r?\n/).map((s) => s.tr
 async function load() {
   const r = await ipcRenderer.invoke('nm:get');
   original = r.text; $('t').value = r.text; count();
-  msg(r.custom ? 'Using your NMList.txt: ' + r.path : 'Using the list built into XI Radar. Saving creates ' + r.path);
+  msg(r.custom ? 'Using your NMList.txt: ' + r.path : 'Using the list built into XI AP Radar. Saving creates ' + r.path);
 }
 $('t').addEventListener('input', count);
 $('find').addEventListener('input', () => {

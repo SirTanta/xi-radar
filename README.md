@@ -1,14 +1,14 @@
-# XI Radar
+# XI AP Radar
 
 **Apnea's old AP Radar, rebuilt for 2026 to 2027.** A radar and map for FFXI on XI Forever Offline. It keeps what made AP Radar useful (live monster dots, NMs, ??? spots, a hunt list, camping timers) and adds a see-through overlay that sits right on the game, a Mappy-style big map, and a live feed that works with the current server.
 
-XI Radar is a fan project built on the ideas of AP Radar. It is not made by or affiliated with Apnea or Square Enix.
+XI AP Radar is a fan project built on the ideas of AP Radar. It is not made by or affiliated with Apnea or Square Enix.
 
 ## Screenshots
 
 The overlay on the game, marking your target in a fight:
 
-![XI Radar overlay over a party fight, with the target highlighted](docs/images/overlay.webp)
+![XI AP Radar overlay over a party fight, with the target highlighted](docs/images/overlay.webp)
 
 | Map window | Hunt window |
 |---|---|
@@ -16,13 +16,13 @@ The overlay on the game, marking your target in a fight:
 
 ## Install
 
-1. Download `XI-Radar-1.2.0-test4-full.zip` from [Releases](https://github.com/SirTanta/xi-radar/releases) and unzip it somewhere (not inside Program Files).
-2. Download the map packs you want from the same release and unzip them **into the same folder**, so a `maps` folder sits next to `XI Radar.exe`:
-   - `XI-Radar-maps-main.zip` (the main zone maps)
-   - `XI-Radar-maps-native.zip` (maps read from the game files)
-   - `XI-Radar-maps-remapster.zip` (optional: sharper hand-drawn maps; turn on with right-click, Map version)
-   - `XI-Radar-maps-special-sets.zip` (optional: Limbus, Sacrarium, ship and labeled versions)
-3. Start the game in Windowed or Borderless mode (exclusive fullscreen hides anything on top), then double-click **XI Radar.exe**.
+1. Download `XI-AP-Radar-1.2.0-test4-full.zip` from [Releases](https://github.com/SirTanta/xi-radar/releases) and unzip it somewhere (not inside Program Files).
+2. Download the map packs you want from the same release and unzip them **into the same folder**, so a `maps` folder sits next to `XI AP Radar.exe`:
+   - `XI-AP-Radar-maps-main.zip` (the main zone maps)
+   - `XI-AP-Radar-maps-native.zip` (maps read from the game files)
+   - `XI-AP-Radar-maps-remapster.zip` (optional: sharper hand-drawn maps; turn on with right-click, Map version)
+   - `XI-AP-Radar-maps-special-sets.zip` (optional: Limbus, Sacrarium, ship and labeled versions)
+3. Start the game in Windowed or Borderless mode (exclusive fullscreen hides anything on top), then double-click **XI AP Radar.exe**.
 
 The live data comes from the XI Helper plugin that your Ashita startup script loads. There is nothing else to install. Every shortcut and setting is in [README.txt](README.txt).
 
@@ -99,7 +99,7 @@ The optional Remapster maps are by the [Remapster project](https://github.com/Ak
 
 FINAL FANTASY XI and its map artwork are (c) SQUARE ENIX CO., LTD.
 
-AP Radar was written by Apnea. XI Radar began as a replacement for AP Radar 3 and keeps its spirit and many of its features. The map pictures in the map packs come from AP Radar's map set and from the game's own files, and belong to their original authors. NM data and calibrations were imported from AP Radar 3. See [MAPPY_AND_AP_IMPORT_NOTES.md](MAPPY_AND_AP_IMPORT_NOTES.md) and [AP_RADAR3_PARITY.md](AP_RADAR3_PARITY.md).
+AP Radar was written by Apnea. XI AP Radar began as a replacement for AP Radar 3 and keeps its spirit and many of its features. The map pictures in the map packs come from AP Radar's map set and from the game's own files, and belong to their original authors. NM data and calibrations were imported from AP Radar 3. See [MAPPY_AND_AP_IMPORT_NOTES.md](MAPPY_AND_AP_IMPORT_NOTES.md) and [AP_RADAR3_PARITY.md](AP_RADAR3_PARITY.md).
 
 ## For developers
 

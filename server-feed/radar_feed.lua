@@ -1,13 +1,13 @@
 -----------------------------------
 -- radar_feed.lua  version 1.0.0
--- OUT-OF-RANGE SPAWN FEED for the XI Radar app. READ ONLY: this module only asks the server questions,
+-- OUT-OF-RANGE SPAWN FEED for the XI AP Radar app. READ ONLY: this module only asks the server questions,
 -- it never changes a mob,
 -- a player, the database or any setting. The only thing it writes is its own JSON file.
 --
 -- While at least one player is in a zone, about once a second it writes EVERY mob of that zone to a JSON file:
 --   id / targid / name / position / alive or dead / NM flag / placeholder (PH) link / last death time /
 --   next respawn window.
--- The XI Radar app reads that file and uses it for true out-of-range spawn alerts, exact respawn timers and zone-wide
+-- The XI AP Radar app reads that file and uses it for true out-of-range spawn alerts, exact respawn timers and zone-wide
 -- placeholder tracking (see server-feed/README.md). Zones with nobody in them are not written
 -- (the server does not run them either).
 --

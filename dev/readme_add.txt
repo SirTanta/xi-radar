@@ -27,5 +27,5 @@ MAPPY STYLE MAP + AP RADAR 3 FEATURES (added 2026-11-20, notes in MAPPY_AND_AP_I
     toast, repeat. Spawn log with times (spawnlog.json). Camping: alert when a ToD timer is due.
   Legend additions: violet dot = alliance member, "casting X" / "using X" under monsters, red flag = your
     flag, coloured icons = your markers, light blue line = your trail.
-  Maps: XI Radar\maps holds its own copy of every map (used when a picture is not in the "maps" folder),
+  Maps: XI AP Radar\maps holds its own copy of every map (used when a picture is not in the "maps" folder),
     maps\sets = AP Radar map versions, maps\native = maps taken from the game's DATs (dev\native_maps.py).

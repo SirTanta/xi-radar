@@ -104,7 +104,7 @@ function compass(dx, dy) {                              // dy = north
   const a = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
   return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(a / 45) % 8];
 }
-// maps come from cfg.maps (the radarplus folder by default); if a picture is not there, XI Radar's own maps folder is tried
+// maps come from cfg.maps (the radarplus folder by default); if a picture is not there, XI AP Radar's own maps folder is tried
 function getImage(rel) {
   const file = path.join(cfg.maps || '', rel + '.png');
   const hit = images[rel];
@@ -861,7 +861,7 @@ function drawBig(W, H) {
   if (view.browse) found = zoneMaps(zoneShown).find((m) => m.key === view.browse.key) || null;
   if (view.browse && !found) { view.browse = null; view.follow = true; syncFollow(); feed = saved; return; }
   if (!found && live) found = pickMap(zoneShown, mx, my, mz);
-  document.title = zoneName(zoneShown) + '  -  XI Radar';
+  document.title = zoneName(zoneShown) + '  -  XI AP Radar';
   if (found && found.key !== view.key) loadView(found.key);
   const z = Math.max(ZMIN, Math.min(ZMAX, (cfg && cfg.bigZoom) || 1)), sc = side / 512 * z, half = 256 / z;
   if (found) {
@@ -993,7 +993,7 @@ function drawOverlay(W, H) {
     if (ovx.hint) { centerText('Drag = move   corner = size   wheel = range', cx, H - 40, '11px Segoe UI, Arial', '#fff'); centerText('Right-click > Re-center on me   Ctrl+Alt+L locks', cx, H - 26, '11px Segoe UI, Arial', '#fff'); }
     ctx.strokeStyle = '#cdbb8a'; for (let i = 0; i < 3; i++) { const q = 4 + i * 4; ctx.beginPath(); ctx.moveTo(W - 2, H - q); ctx.lineTo(W - q, H - 2); ctx.stroke(); }
   }
-  if (!me) { if (ovx.ring) drawOvRing(cx, cy, R); if (ovx.info) centerText('XI Radar overlay: waiting for the game', cx, cy, 'bold 12px Segoe UI, Arial', '#fff'); drawOvBadge(cx, H); ovs = ovx = null; return; }
+  if (!me) { if (ovx.ring) drawOvRing(cx, cy, R); if (ovx.info) centerText('XI AP Radar overlay: waiting for the game', cx, cy, 'bold 12px Segoe UI, Arial', '#fff'); drawOvBadge(cx, H); ovs = ovx = null; return; }
   const saved = feed; feed = data;
   ctx.globalAlpha = ovs.opacity;
   const mx = num(me.x), my = num(me.y), mz = num(me.z), h = num(me.yaw);
