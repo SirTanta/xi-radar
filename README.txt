@@ -2,11 +2,11 @@ XI RADAR
 ========
 
 INSTALLING
-1. Download XI-Radar-<version>-full.zip from the Releases page and unzip it anywhere (not inside Program Files).
-2. Download the map packs you want and unzip them INTO the same folder, so a maps folder sits next to XI Radar.exe:
-     XI-Radar-maps-main.zip         the main zone maps (needed)
-     XI-Radar-maps-native.zip       maps read from the game files (needed for zones the main pack lacks)
-     XI-Radar-maps-special-sets.zip optional alternative map versions (Limbus, Sacrarium, ships, labeled)
+1. Download XI-AP-Radar-<version>-full.zip from the Releases page and unzip it anywhere (not inside Program Files).
+2. Download the map packs you want and unzip them INTO the same folder, so a maps folder sits next to XI AP Radar.exe:
+     XI-AP-Radar-maps-main.zip         the main zone maps (needed)
+     XI-AP-Radar-maps-native.zip       maps read from the game files (needed for zones the main pack lacks)
+     XI-AP-Radar-maps-special-sets.zip optional alternative map versions (Limbus, Sacrarium, ships, labeled)
 3. The feed folder holds radarfeed.lua, only for the older addon feed; the XI Helper plugin feed needs nothing.
 
 A map radar for XI Forever Offline. It floats on top of the game and shows
@@ -17,7 +17,7 @@ STARTING IT
    script, no addon needed) writes the live data to:
    C:\FFXI Forever\XI Forever Offline\Ashita\addons\radarfeed\feed.json
    (In game, a line "[xihelper] ready" shows when the plugin is up.)
-2. Double click XI Radar.exe in this folder (make a desktop shortcut to it if you like).
+2. Double click XI AP Radar.exe in this folder (make a desktop shortcut to it if you like).
 3. The game must run in Windowed or Borderless mode. Exclusive fullscreen hides anything on top.
    Start order does not matter. Before the game is up the radar says "Waiting for the game...".
    If the game stops sending (closed, zoning) it keeps the last picture and says "paused".
@@ -32,7 +32,7 @@ SHORTCUTS (work while the game has focus)
   Ctrl+Alt+Shift+L  lock / unlock the map window. Locked = click-through, clicks go to the game.
   Ctrl+Alt+L        overlay move mode
   Ctrl+Alt+M        map window on / off
-  Stuck locked? Start XI Radar.exe again: it unlocks the running radar.
+  Stuck locked? Start XI AP Radar.exe again: it unlocks the running radar.
 
 LEGEND
   Blue arrow + cone   you and your facing
@@ -43,7 +43,7 @@ LEGEND
   White ring          your current target
 
 SETTINGS: config.json (in this folder, created on first run)
-  Close XI Radar before editing it by hand. Windows paths need double backslashes.
+  Close XI AP Radar before editing it by hand. Windows paths need double backslashes.
   "feed"  where radarfeed writes feed.json
   "maps"  folder with the zone map PNGs (AP Radar map set, named like 64_0.png)
   "big"   map window position and size
@@ -54,7 +54,7 @@ IF YOUR INSTALL MOVES
   Edit "feed" and "maps" in config.json, for example:
     "feed": "D:\\Games\\XI Forever Offline\\Ashita\\addons\\radarfeed\\feed.json",
     "maps": "D:\\Games\\XI Forever Offline\\Ashita\\addons\\radarplus\\maps",
-  The XI Radar folder itself can live anywhere.
+  The XI AP Radar folder itself can live anywhere.
 
 NM LIST
   A NMList.txt placed in this folder (one name per line) replaces the built in list.
@@ -105,7 +105,7 @@ MAPPY STYLE MAP + AP RADAR 3 FEATURES (added 2026-11-20, notes in MAPPY_AND_AP_I
     toast, repeat. Spawn log with times (spawnlog.json). Camping: alert when a ToD timer is due.
   Legend additions: violet dot = alliance member, "casting X" / "using X" under monsters, red flag = your
     flag, coloured icons = your markers, light blue line = your trail.
-  Maps: XI Radar\maps holds its own copy of every map (used when a picture is not in the "maps" folder),
+  Maps: XI AP Radar\maps holds its own copy of every map (used when a picture is not in the "maps" folder),
     maps\sets = AP Radar map versions, maps\native = maps taken from the game's DATs (dev\native_maps.py).
 
 VERSION 1.2.0-test4. Marks: right-click a monster, or Ctrl+Alt+T on your target. Map packs: right-click, Map pack
@@ -135,8 +135,8 @@ Earlier: 1.1.0 (server feed; 1.0.0 was 2026-11-21, notes in CHANGELOG.md and AP_
                     With the module on and this ticked: spawn alerts for monsters that pop anywhere in your zone (not only in range),
                     exact time of death and respawn timers from the server (Hunt > Timers shows "server"), placeholders of a hunted NM
                     zone-wide. Out of range monsters are drawn fainter. Off by default. Server feed options: what to use, which file.
-  Command line: "XI Radar.exe" --app-version prints the version. --data-dir=<folder> keeps config and lists elsewhere.
+  Command line: "XI AP Radar.exe" --app-version prints the version. --data-dir=<folder> keeps config and lists elsewhere.
 
 CREDITS
 FINAL FANTASY XI and its map artwork are (c) SQUARE ENIX CO., LTD.
-AP Radar was written by Apnea. XI Radar is a fan project, not affiliated with Apnea or Square Enix.
+AP Radar was written by Apnea. XI AP Radar is a fan project, not affiliated with Apnea or Square Enix.

@@ -1,5 +1,5 @@
 'use strict';
-// Pure helpers for XI Radar 1.0 (no Electron, no DOM): feed parsing, range rings, profiles, clocks, target info, NM list text.
+// Pure helpers for XI AP Radar 1.0 (no Electron, no DOM): feed parsing, range rings, profiles, clocks, target info, NM list text.
 // Both main.js and renderer.js require this file, and test/*.test.js runs it under plain node.
 const fs = require('fs');
 const path = require('path');

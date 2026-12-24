@@ -9,11 +9,11 @@ const sfeed = require('./serverfeed');
 const updater = require('./update');
 const APP_VERSION = require('./package.json').version;
 const argOf = (name) => { const a = process.argv.find((x) => x.startsWith('--' + name + '=')); return a ? a.slice(name.length + 3) : null; };
-if (process.argv.includes('--app-version')) { console.log('XI Radar ' + APP_VERSION); try { const o = argOf('out'); if (o) fs.writeFileSync(o, 'XI Radar ' + APP_VERSION); } catch (e) {} process.exit(0); }
+if (process.argv.includes('--app-version')) { console.log('XI AP Radar ' + APP_VERSION); try { const o = argOf('out'); if (o) fs.writeFileSync(o, 'XI AP Radar ' + APP_VERSION); } catch (e) {} process.exit(0); }
 const SMOKE = argOf('smoke');                              // --smoke=<result file>: start, draw a sample feed for a moment, write a result, quit
 if (!SMOKE && !app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
-// ---- config.json lives next to XI Radar.exe (falls back to %APPDATA%\xi-radar if that folder is read-only) ----
+// ---- config.json lives next to XI AP Radar.exe (falls back to %APPDATA%\xi-radar if that folder is read-only) ----
 // --data-dir=<folder> keeps config, markers, profiles and lists somewhere else (tests, a second copy)
 const exeDir = app.isPackaged ? path.dirname(process.execPath) : __dirname;
 const dataDir = argOf('data-dir') || (SMOKE ? path.join(require('os').tmpdir(), 'xi-radar-smoke') : exeDir);   // a smoke run never touches the real config
@@ -38,7 +38,7 @@ const defaults = {
             mute: false, quiet: false, quietFrom: '23:00', quietTo: '07:00', toast: false, flash: true, respawnDue: true, toastSec: 8, pc: false, pcRange: 60, overlayLabel: true },
   // 1.1: server feed (omniscient): the file server-feed/radar_feed.lua writes on the game server. Off by default.
   serverFeed: { on: false, path: 'C:\\FFXI Forever\\xi-forever-offline-server-v0.1.28\\radar_feed.json', alerts: true, timers: true, ph: true },
-  hideUnfocused: false, gameProcs: ['pol', 'ffxi', 'xiloader', 'ashita-cli', 'ashita', 'windower', 'XI Radar', 'electron'],
+  hideUnfocused: false, gameProcs: ['pol', 'ffxi', 'xiloader', 'ashita-cli', 'ashita', 'windower', 'XI AP Radar', 'XI Radar', 'electron'],
   mapSet: {}, mapSetDefault: '', flag: null, flagLog: [], recentZones: [], showTrail: true, showGrid: false, rangeRing: 0, fadeAway: false, fadeOpacity: 0.35, mapSmooth: true, bigView: {},
   // 1.0: info panel, objects, ranges, clock, refresh, profiles
   hideTargetInCombat: false, targetPanel: true, hideObjects: false, showLamps: true, rangesOn: [], showClock: false, campColor: '#4fbf86',
@@ -65,7 +65,7 @@ cfg.zoom = Math.max(0.25, Math.min(8, n(cfg.zoom, 1)));
 cfg.opacity = Math.max(0.2, Math.min(1, n(cfg.opacity, 1)));
 cfg.bigSide = Math.max(240, Math.min(1400, n(cfg.bigSide, 520))); cfg.bigOpacity = Math.max(0.2, Math.min(1, n(cfg.bigOpacity, 0.8)));
 cfg.bigZoom = Math.max(1, Math.min(6, n(cfg.bigZoom, 1)));
-cfg.mapsBundled = path.join(exeDir, 'maps');              // XI Radar's own copy of the maps (used when a picture is not in cfg.maps)
+cfg.mapsBundled = path.join(exeDir, 'maps');              // XI AP Radar's own copy of the maps (used when a picture is not in cfg.maps)
 for (const k of ['overlay', 'alerts', 'serverFeed']) cfg[k] = Object.assign({}, defaults[k], (cfg[k] && typeof cfg[k] === 'object') ? cfg[k] : {});
 if (!Array.isArray(cfg.alerts.rules)) cfg.alerts.rules = [];
 lib.migrateOverlay(cfg.overlay);
@@ -139,7 +139,7 @@ function setFlag(f) {
 let legendWin = null;
 function showLegend() {
   if (legendWin && !legendWin.isDestroyed()) { legendWin.show(); legendWin.focus(); return; }
-  legendWin = new BrowserWindow({ width: 540, height: 600, title: 'XI Radar - Map legend', alwaysOnTop: true, autoHideMenuBar: true, backgroundColor: '#14120d', ...altTabOpts() });
+  legendWin = new BrowserWindow({ width: 540, height: 600, title: 'XI AP Radar - Map legend', alwaysOnTop: true, autoHideMenuBar: true, backgroundColor: '#14120d', ...altTabOpts() });
   legendWin.setMenuBarVisibility(false);
   legendWin.loadFile(path.join(__dirname, 'legend.html'));
   legendWin.on('closed', () => { legendWin = null; });
@@ -327,7 +327,7 @@ function createMini() {
   mini = new BrowserWindow({
     x: b.x, y: b.y, width: Math.round(cfg.mini.size * WIDE), height: cfg.mini.size + FOOT,
     frame: false, transparent: true, alwaysOnTop: true, resizable: false, maximizable: false, fullscreenable: false,
-    hasShadow: false, skipTaskbar: false, title: 'XI Radar', backgroundColor: '#00000000', ...altTabOpts(),
+    hasShadow: false, skipTaskbar: false, title: 'XI AP Radar', backgroundColor: '#00000000', ...altTabOpts(),
     webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false },
   });
   mini.setAlwaysOnTop(true, 'screen-saver');
@@ -349,7 +349,7 @@ function createBig() {
   big = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height,
     frame: false, transparent: true, alwaysOnTop: true, resizable: false, maximizable: false, fullscreenable: false,
-    hasShadow: false, skipTaskbar: false, title: 'XI Radar - Map', backgroundColor: '#00000000', ...altTabOpts(),
+    hasShadow: false, skipTaskbar: false, title: 'XI AP Radar - Map', backgroundColor: '#00000000', ...altTabOpts(),
     webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false },
   });
   big.setAlwaysOnTop(true, 'screen-saver');
@@ -367,7 +367,7 @@ function createOverlay() {
   const b = c0 || onScreen(b0); cfg.overlay.x = b.x; cfg.overlay.y = b.y;
   overlay = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height, frame: false, transparent: true, alwaysOnTop: true, resizable: false, maximizable: false, fullscreenable: false,
-    hasShadow: false, thickFrame: false, skipTaskbar: true, focusable: false, title: 'XI Radar - Overlay', backgroundColor: '#00000000', show: false, ...(cfg.hideAltTab ? { type: 'toolbar' } : {}),
+    hasShadow: false, thickFrame: false, skipTaskbar: true, focusable: false, title: 'XI AP Radar - Overlay', backgroundColor: '#00000000', show: false, ...(cfg.hideAltTab ? { type: 'toolbar' } : {}),
     webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false },
   });
   overlay.setAlwaysOnTop(true, 'screen-saver'); overlay.setBackgroundColor('#00000000');
@@ -395,7 +395,7 @@ function findGameRect(cb) {
   gameBusy = true;
   const { execFile } = require('child_process');
   execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', GAME_RECT_PS], {
-    windowsHide: true, timeout: 8000, env: Object.assign({}, process.env, { XIR_TITLE: cfg.overlay.gameTitle || '', XIR_PROCS: (cfg.gameProcs || []).map((p) => String(p).toLowerCase()).join(',') }),
+    windowsHide: true, timeout: 8000, env: Object.assign({}, process.env, { XIR_TITLE: cfg.overlay.gameTitle || '', XIR_PROCS: (cfg.gameProcs || []).concat(path.basename(process.execPath, '.exe')).map((p) => String(p).toLowerCase()).join(',') }),
   }, (err, out) => {
     gameBusy = false;
     const r = err ? null : lib.parseGameRect(out);
@@ -424,7 +424,7 @@ let noticeTimes = {};
 function overlayNotice(text, force) {                         // a visible message on every radar window, once per distinct text per minute
   const now = Date.now(); if (!force && noticeTimes[text] && now - noticeTimes[text] < 60000) return; noticeTimes[text] = now;
   for (const w of [overlay, mini, big]) if (w && !w.isDestroyed()) w.webContents.send('spawnAlert', { text, color: '#ff6b6b', flash: false, play: false });
-  try { if (Notification.isSupported()) new Notification({ title: 'XI Radar', body: text, silent: true }).show(); } catch (e) {}
+  try { if (Notification.isSupported()) new Notification({ title: 'XI AP Radar', body: text, silent: true }).show(); } catch (e) {}
 }
 const EXTRA_LABELS = {
   objects: 'Objects and points of interest (??? markers: doors, gates, chests, home points)', objGates: '  Objects: gates, doors and other objects', objChests: '  Objects: treasure chests', objPoints: '  Objects: home points, junctions, guides', objUnknown: '??? placeholders and unnamed spots',
@@ -580,7 +580,7 @@ function loadProfileNamed(name) {
 let askWin = null;
 function askName(title, initial, cb) {
   if (askWin && !askWin.isDestroyed()) askWin.close();
-  askWin = new BrowserWindow({ width: 360, height: 150, title: 'XI Radar', alwaysOnTop: true, autoHideMenuBar: true, resizable: false, minimizable: false, maximizable: false, backgroundColor: '#14120d',
+  askWin = new BrowserWindow({ width: 360, height: 150, title: 'XI AP Radar', alwaysOnTop: true, autoHideMenuBar: true, resizable: false, minimizable: false, maximizable: false, backgroundColor: '#14120d',
     webPreferences: { nodeIntegration: true, contextIsolation: false } });
   askWin.setMenuBarVisibility(false);
   askWin.loadFile(path.join(__dirname, 'namebox.html'), { query: { title, v: initial || '' } });
@@ -595,7 +595,7 @@ let nmWin = null;
 const nmFile = () => path.join(dataDir, 'NMList.txt');
 function openNMEditor() {
   if (nmWin && !nmWin.isDestroyed()) { nmWin.show(); nmWin.focus(); return; }
-  nmWin = new BrowserWindow({ width: 420, height: 640, title: 'XI Radar - NM list', alwaysOnTop: true, autoHideMenuBar: true, backgroundColor: '#14120d', ...altTabOpts(),
+  nmWin = new BrowserWindow({ width: 420, height: 640, title: 'XI AP Radar - NM list', alwaysOnTop: true, autoHideMenuBar: true, backgroundColor: '#14120d', ...altTabOpts(),
     webPreferences: { nodeIntegration: true, contextIsolation: false } });
   nmWin.setMenuBarVisibility(false);
   nmWin.loadFile(path.join(__dirname, 'nmedit.html'));
@@ -660,7 +660,7 @@ function fireAlert(entry, hit) {
   if (player === huntWin && !silent) huntWin.webContents.send('playSound', { sound: hit.sound, volume: A.volume });
   if (A.toast && !silent && Notification.isSupported()) {
     try {
-      const nt = new Notification({ title: 'XI Radar: ' + entry.name + ' ' + entry.ev, body: (entry.why || '') + (entry.zoneName ? '  in ' + entry.zoneName : '') + (entry.d != null ? ', ' + entry.d + ' yalms' : ''), silent: true });
+      const nt = new Notification({ title: 'XI AP Radar: ' + entry.name + ' ' + entry.ev, body: (entry.why || '') + (entry.zoneName ? '  in ' + entry.zoneName : '') + (entry.d != null ? ', ' + entry.d + ' yalms' : ''), silent: true });
       nt.show();
       setTimeout(() => { try { nt.close(); } catch (e2) {} }, lib.toastMs(cfg));        // our own timeout: Windows would pick one itself
     } catch (e) {}
@@ -751,34 +751,34 @@ let tray = null;
 // ---- auto update (see update.js): ask first, download, swap the new app.asar in after the radar closes ----
 let staged = null, updateBusy = false;
 const canUpdate = () => process.platform === 'win32' && !SMOKE && path.basename(app.getAppPath()) === 'app.asar';   // not when run from the source folder
-const say = (message, detail, buttons) => dialog.showMessageBox({ type: 'info', title: 'XI Radar update', message, detail, buttons: buttons || ['OK'], defaultId: 0, cancelId: (buttons || ['OK']).length - 1, noLink: true });
+const say = (message, detail, buttons) => dialog.showMessageBox({ type: 'info', title: 'XI AP Radar update', message, detail, buttons: buttons || ['OK'], defaultId: 0, cancelId: (buttons || ['OK']).length - 1, noLink: true });
 async function checkForUpdates(asked) {                 // asked: from the menu, so also say "up to date" and errors
   if (updateBusy) return;
   if (!canUpdate()) { if (asked) say('Updates work only in the installed radar.'); return; }
-  if (staged) { if (asked) say('XI Radar ' + staged.version + ' is ready.', 'Close the radar to install it, then start it again.'); return; }
+  if (staged) { if (asked) say('XI AP Radar ' + staged.version + ' is ready.', 'Close the radar to install it, then start it again.'); return; }
   updateBusy = true;
   try {
     const { net } = require('electron'), fetchFn = (url, o) => net.fetch(url, o);
     const up = await updater.check(fetchFn, APP_VERSION);
-    if (!up) { if (asked) say('XI Radar ' + APP_VERSION + ' is up to date.'); return; }
-    const r = await say('XI Radar ' + up.version + ' is out. Download it?', 'You have ' + APP_VERSION + '. It installs when you close the radar; nothing restarts while you play.', ['Download', 'Later']);
+    if (!up) { if (asked) say('XI AP Radar ' + APP_VERSION + ' is up to date.'); return; }
+    const r = await say('XI AP Radar ' + up.version + ' is out. Download it?', 'You have ' + APP_VERSION + '. It installs when you close the radar; nothing restarts while you play.', ['Download', 'Later']);
     if (r.response !== 0) return;
     const file = await updater.download(fetchFn, up, path.join(app.getPath('userData'), 'update'), require('original-fs'));
     staged = { version: up.version, file };
-    await say('XI Radar ' + up.version + ' is ready.', 'Close the radar to install it, then start it again.');
+    await say('XI AP Radar ' + up.version + ' is ready.', 'Close the radar to install it, then start it again.');
   } catch (err) { if (asked) say('Could not update.', String(err && err.message || err)); }
   finally { updateBusy = false; }
 }
 const updateItems = () => [
   { label: 'Check for updates (version ' + APP_VERSION + ')', click: () => checkForUpdates(true) },
-  { label: 'Check for updates when XI Radar starts', type: 'checkbox', checked: cfg.checkUpdates !== false, click: () => { cfg.checkUpdates = cfg.checkUpdates === false; save(); } },
+  { label: 'Check for updates when XI AP Radar starts', type: 'checkbox', checked: cfg.checkUpdates !== false, click: () => { cfg.checkUpdates = cfg.checkUpdates === false; save(); } },
 ];
 function makeTray() {
   if (tray) return;
   try {
     const { Tray, nativeImage } = require('electron');
     const img = nativeImage.createFromPath(path.join(__dirname, 'tray.png')).resize({ width: 16, height: 16 });
-    tray = new Tray(img); tray.setToolTip('XI Radar');
+    tray = new Tray(img); tray.setToolTip('XI AP Radar');
     const build = () => Menu.buildFromTemplate([
       { label: 'Overlay click-through', type: 'checkbox', checked: cfg.overlay.clickThrough !== false, click: () => setOverlayClickThrough(cfg.overlay.clickThrough === false) },
       { label: 'Move overlay (15 s)', type: 'checkbox', checked: overlayMoving, click: () => setOverlayMoving(!overlayMoving) },
@@ -794,15 +794,15 @@ function makeTray() {
       { label: 'Map window (Mappy style)', click: toggleBig }, { label: 'Hunt list', click: () => createHunt() },
       { label: 'Full menu...', click: showFullMenu },
       ...updateItems(),
-      { type: 'separator' }, { label: 'Quit XI Radar', click: () => app.quit() },
+      { type: 'separator' }, { label: 'Quit XI AP Radar', click: () => app.quit() },
     ]);
     tray.on('click', () => tray.popUpContextMenu(build())); tray.on('right-click', () => tray.popUpContextMenu(build()));
   } catch (e) { tray = null; }
 }
 function hotkeyFallback(bad) {
   makeTray();
-  const msg = 'Hotkey not available: ' + bad.join(', ') + '. Use the XI Radar tray icon (Lock, Overlay) instead.';
-  try { if (tray) tray.setToolTip('XI Radar (hotkeys unavailable: ' + bad.length + ')'); } catch (e) {}
+  const msg = 'Hotkey not available: ' + bad.join(', ') + '. Use the XI AP Radar tray icon (Lock, Overlay) instead.';
+  try { if (tray) tray.setToolTip('XI AP Radar (hotkeys unavailable: ' + bad.length + ')'); } catch (e) {}
   console.error(msg);
   setTimeout(() => overlayNotice(msg), 2500);
 }
@@ -813,7 +813,7 @@ function createHunt() {
   const b = onScreen({ x: hw.x, y: hw.y, width: hw.w, height: hw.h });
   huntWin = new BrowserWindow({
     x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 340, minHeight: 320, backgroundColor: '#14120d',
-    alwaysOnTop: true, title: 'XI Radar - Hunt', autoHideMenuBar: true, ...altTabOpts(),
+    alwaysOnTop: true, title: 'XI AP Radar - Hunt', autoHideMenuBar: true, ...altTabOpts(),
     webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false },
   });
   huntWin.setMenuBarVisibility(false);
